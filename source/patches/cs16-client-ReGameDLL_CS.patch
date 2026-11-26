@@ -1,0 +1,38 @@
+diff --git a/regamedll/public/FileSystem.cpp b/regamedll/public/FileSystem.cpp
+index 3b0f033..6fedd72 100644
+--- a/regamedll/public/FileSystem.cpp
++++ b/regamedll/public/FileSystem.cpp
+@@ -28,12 +28,33 @@
+ 
+ #include "precompiled.h"
+ 
++#ifdef __APPLE__
++#include <mach-o/dyld.h>
++#endif
++
+ IFileSystem *g_pFileSystem = nullptr;
+ CSysModule *g_pFileSystemModule = nullptr;
+ 
+ bool FileSystem_Init()
+ {
+ 	g_pFileSystemModule = Sys_LoadModule(STDIO_FILESYSTEM_LIB);
++#ifdef __APPLE__
++	// Mac app: the engine has already loaded it from the app bundle (Contents/MacOS); the game folder
++	// (the current directory) has no copy of its own
++	if (!g_pFileSystemModule)
++	{
++		for (uint32_t i = 0; i < _dyld_image_count(); i++)
++		{
++			const char *path = _dyld_get_image_name(i);
++			const char *slash = path ? strrchr(path, '/') : nullptr;
++			if (slash && !strcmp(slash + 1, STDIO_FILESYSTEM_LIB))
++			{
++				g_pFileSystemModule = Sys_LoadModule(path);
++				break;
++			}
++		}
++	}
++#endif
+ 	if (!g_pFileSystemModule)
+ 	{
+ 		return false;

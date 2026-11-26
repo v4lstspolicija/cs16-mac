@@ -1,0 +1,28 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 5544e5f..38c3817 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -51,6 +51,10 @@ else()
+ endif()
+ 
+ set(_PROC "${CMAKE_SYSTEM_PROCESSOR}")
++# a Mac build for one other CPU (an Intel build on Apple Silicon): the CPU being built for
++if(APPLE AND CMAKE_OSX_ARCHITECTURES MATCHES "^[^;]+$")
++  set(_PROC "${CMAKE_OSX_ARCHITECTURES}")
++endif()
+ if(_PROC MATCHES "^(arm64|ARM64)$")
+   set(_PROC "aarch64")
+ endif()
+diff --git a/cmake/YapbVersion.cmake b/cmake/YapbVersion.cmake
+index d4452ad..ba72a43 100644
+--- a/cmake/YapbVersion.cmake
++++ b/cmake/YapbVersion.cmake
+@@ -12,7 +12,7 @@ if(NOT GIT_FOUND)
+   return()
+ endif()
+ 
+-cmake_host_system_information(RESULT BUILD_MACHINE QUERY HOSTNAME)
++set(BUILD_MACHINE "build")
+ execute_process(COMMAND git -C ${PROJECT_SOURCE_DIR} rev-parse --short HEAD OUTPUT_VARIABLE BUILD_HASH OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+ execute_process(COMMAND git -C ${PROJECT_SOURCE_DIR} rev-list --count HEAD OUTPUT_VARIABLE BUILD_COUNT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+ execute_process(COMMAND git -C ${PROJECT_SOURCE_DIR} log --pretty="%ae" -1 OUTPUT_VARIABLE BUILD_AUTHOR OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
