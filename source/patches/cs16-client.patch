@@ -1,0 +1,1145 @@
+diff --git a/.gitmodules b/.gitmodules
+index e6fcfb9..2cbc4ec 100644
+--- a/.gitmodules
++++ b/.gitmodules
+@@ -1,12 +1,15 @@
+ [submodule "3rdparty/yapb"]
+ 	path = 3rdparty/yapb
+-	url = https://github.com/yapb/yapb
++	url = https://github.com/v4lstspolicija/yapb
++	branch = mac
+ [submodule "3rdparty/mainui_cpp"]
+ 	path = 3rdparty/mainui_cpp
+-	url = https://github.com/FWGS/mainui_cpp
++	url = https://github.com/v4lstspolicija/mainui_cpp
++	branch = mac
+ [submodule "3rdparty/ReGameDLL_CS"]
+ 	path = 3rdparty/ReGameDLL_CS
+-	url = https://github.com/Vladislav4KZ/ReGameDLL_CS
++	url = https://github.com/v4lstspolicija/ReGameDLL_CS
++	branch = mac
+ [submodule "3rdparty/miniutl"]
+ 	path = 3rdparty/miniutl
+ 	url = https://github.com/FWGS/MiniUTL
+diff --git a/cl_dll/GameStudioModelRenderer.cpp b/cl_dll/GameStudioModelRenderer.cpp
+index 9b28a0e..52640d4 100644
+--- a/cl_dll/GameStudioModelRenderer.cpp
++++ b/cl_dll/GameStudioModelRenderer.cpp
+@@ -664,7 +664,7 @@ void CGameStudioModelRenderer::SetupClientAnimation(entity_state_t *pplayer)
+ 	if (!ent)
+ 		return;
+ 
+-	curtime = gEngfuncs.GetClientTime();
++	IEngineStudio.GetTimes(NULL, &curtime, NULL);
+ 	dt = bound( 0.0, (curtime - oldtime), 1.0 );
+ 
+ 	oldtime = curtime;
+diff --git a/cl_dll/StudioModelRenderer.cpp b/cl_dll/StudioModelRenderer.cpp
+index 69fdf44..6c3a5dd 100644
+--- a/cl_dll/StudioModelRenderer.cpp
++++ b/cl_dll/StudioModelRenderer.cpp
+@@ -1190,11 +1190,9 @@ int CStudioModelRenderer::StudioDrawPlayer(int flags, entity_state_t *pplayer)
+ 
+ 	if (flags & STUDIO_RENDER)
+ 	{
+-		if (m_pCvarHiModels->value && m_pRenderModel != m_pCurrentEntity->model)
+-			m_pCurrentEntity->curstate.body = 255;
+-
+-		if (!(m_pCvarDeveloper->value == 0 && gEngfuncs.GetMaxClients() == 1) && (m_pRenderModel == m_pCurrentEntity->model))
+-			m_pCurrentEntity->curstate.body = 1;
++		// (Half-Life's cl_himodels picked the high body of player models: CS models have one body, and
++		// "255" / "1" turned on their backpack part, the defuse kit / bomb pack, on every player.
++		// The server's body is kept: the pack shows on the players who have one)
+ 
+ 		alight_t lighting;
+ 		vec3_t dir;
+diff --git a/cl_dll/ammohistory.cpp b/cl_dll/ammohistory.cpp
+index a92fd1c..071a7c2 100644
+--- a/cl_dll/ammohistory.cpp
++++ b/cl_dll/ammohistory.cpp
+@@ -133,6 +133,8 @@ int HistoryResource :: DrawAmmoHistory( float flTime )
+ 				// Draw the pic
+ 				int ypos = ScreenHeight - (AMMO_PICKUP_PICK_HEIGHT + (AMMO_PICKUP_GAP * i));
+ 				int xpos = ScreenWidth - 24;
++				if ( !spr || !*spr )
++					continue; // no ammo icon yet (weapons not sent at spawn): a bare "24" on screen, so nothing
+ 				if ( spr && *spr )    // weapon isn't loaded yet so just don't draw the pic
+ 				{ // the dll has to make sure it has sent info the weapons you need
+ 					SPR_Set( *spr, r, g, b );
+diff --git a/cl_dll/cdll_int.cpp b/cl_dll/cdll_int.cpp
+index 4f5a9e8..fcf3c12 100644
+--- a/cl_dll/cdll_int.cpp
++++ b/cl_dll/cdll_int.cpp
+@@ -494,8 +494,11 @@ int DLLEXPORT HUD_MobilityInterface( mobile_engfuncs_t *mobileapi )
+ 	return 0;
+ }
+ 
++void SayText_InputPosition( int *x, int *y );
++// where the engine draws the line you type (HUD units): right under the chat lines, like Windows
+ extern "C" void DLLEXPORT HUD_ChatInputPosition( int *x, int *y )
+ {
++	SayText_InputPosition( x, y );
+ }
+ 
+ extern "C" int DLLEXPORT HUD_GetPlayerTeam(int iplayer)
+@@ -646,3 +649,46 @@ private:
+ };
+ 
+ EXPOSE_SINGLE_INTERFACE(CClientExports, IGameClientExports, GAMECLIENTEXPORTS_INTERFACE_VERSION)
++
++// ---------------------------------------------------------------------
++// Steam-style Player List dialog in mainui (looked up with dlsym)
++extern "C" DLLEXPORT int CS16Client_GetPlayers( int *indexes, char ( *names )[64], int max )
++{
++	int count = 0;
++	if( !gEngfuncs.pfnGetPlayerInfo )
++		return 0;
++	for( int i = 1; i < MAX_PLAYERS + 1 && count < max; i++ )
++	{
++		hud_player_info_t info = {};
++		GetPlayerInfo( i, &info );
++		if( !info.name || !info.name[0] )
++			continue;
++		indexes[count] = i;
++		strncpy( names[count], info.name, 63 );
++		names[count][63] = 0;
++		count++;
++	}
++	return count;
++}
++
++// returns -1 for the local player, 1 if muted, 0 otherwise
++extern "C" DLLEXPORT int CS16Client_IsPlayerMuted( int index )
++{
++	hud_player_info_t info = {};
++	GetPlayerInfo( index, &info );
++	if( info.thisplayer )
++		return -1;
++	return GetClientVoice() && GetClientVoice()->IsPlayerBlocked( index ) ? 1 : 0;
++}
++
++// server name for the player list title ("Current players - <server>")
++extern "C" DLLEXPORT const char *CS16Client_GetServerName( void )
++{
++	return gHUD.m_szServerName;
++}
++
++extern "C" DLLEXPORT void CS16Client_SetPlayerMuted( int index, int muted )
++{
++	if( GetClientVoice())
++		GetClientVoice()->SetPlayerBlockedState( index, muted != 0 );
++}
+diff --git a/cl_dll/death.cpp b/cl_dll/death.cpp
+index 4a47e75..1886cea 100644
+--- a/cl_dll/death.cpp
++++ b/cl_dll/death.cpp
+@@ -101,14 +101,18 @@ int CHudDeathNotice :: Draw( float flTime )
+ 		//if ( gViewPort && gViewPort->AllowedToPrintText() )
+ 		//if ( !gHUD.m_iNoConsolePrint )
+ 		{
++			// line spacing follows the text size (hud_textsize), at least the old 20
++			int lw = 0, lh = 0;
++			DrawUtils::ConsoleStringSize( "M", &lw, &lh );
++			int gap = max( 20, lh + 4 );
+ 			// Draw the death notice
+ 			if( !g_iUser1 )
+ 			{
+-				y = YRES(DEATHNOTICE_TOP) + 2 + (20 * i);  //!!!
++				y = YRES(DEATHNOTICE_TOP) + 2 + (gap * i);  //!!!
+ 			}
+ 			else
+ 			{
+-				y = ScreenHeight / 5 + 2 + (20 * i);
++				y = ScreenHeight / 5 + 2 + (gap * i);
+ 			}
+ 
+ 			int id = (rgDeathNoticeList[i].iId == -1) ? m_HUD_d_skull : rgDeathNoticeList[i].iId;
+diff --git a/cl_dll/hud.h b/cl_dll/hud.h
+index 0047462..13060ff 100644
+--- a/cl_dll/hud.h
++++ b/cl_dll/hud.h
+@@ -538,6 +538,13 @@ public:
+ 	CHudUserCmd(OldStyleMenuClose);
+ 	CHudUserCmd(OldStyleMenuOpen);
+ 	CHudUserCmd(ShowVGUIMenu);
++	CHudUserCmd(CommandMenuDown);
++	CHudUserCmd(CommandMenuUp);
++
++	// the command menu (H, commandmenu.txt) as a numbered menu: -1 closed, else the submenu shown
++	int m_iCmdMenu;
++	void CommandMenuShow( int node );
++	bool CommandMenuSelect( int item );
+ 
+ 	void ShowVGUIMenu( int menuType ); // cs16client extension
+ 
+@@ -574,6 +581,8 @@ private:
+ 	struct cvar_s *	m_HUD_saytext_time;
+ 	struct cvar_s *	m_HUD_saytext_console;
+ 	struct cvar_s * m_HUD_saytext_sound;
++	struct cvar_s * m_HUD_saytext_fontsize;
++	struct cvar_s * m_HUD_saytext_scale;
+ };
+ 
+ //
+diff --git a/cl_dll/hud/MOTD.cpp b/cl_dll/hud/MOTD.cpp
+index 83208f5..f1d1cf5 100644
+--- a/cl_dll/hud/MOTD.cpp
++++ b/cl_dll/hud/MOTD.cpp
+@@ -28,6 +28,9 @@
+ #include "draw_util.h"
+ #include "build.h"
+ 
++#include "cl_dll/IGameMenuExports.h"
++extern IGameMenuExports *g_pMenu;
++
+ #if XASH_WIN32 == 1 || XASH_PSVITA == 1
+ #define strcasestr strstr
+ #endif
+@@ -145,7 +148,18 @@ int CHudMOTD :: MsgFunc_MOTD( const char *pszName, int iSize, void *pbuf )
+ 	int is_finished = reader.ReadByte();
+ 	m_szMOTD.Append( reader.ReadString() );
+ 
+-	// we still don't support html tags in motd :(
++	if ( is_finished && g_pMenu )
++	{
++		// Steam-style MOTD window in the menu library (handles HTML and web page MOTDs)
++		g_pMenu->ShowMOTD( gHUD.m_szServerName, m_szMOTD.String() );
++		Reset();
++		return 1;
++	}
++
++	if( g_pMenu )
++		return 1; // more chunks follow, the window gets the whole text
++
++	// legacy text-only fallback without the menu library: HTML can't be drawn here
+ 	if( strcasestr( m_szMOTD.String(), "<!DOCTYPE HTML>" ) )
+ 	{
+ 		Reset();
+diff --git a/cl_dll/hud/scoreboard.cpp b/cl_dll/hud/scoreboard.cpp
+index 598f8ea..27e89a0 100644
+--- a/cl_dll/hud/scoreboard.cpp
++++ b/cl_dll/hud/scoreboard.cpp
+@@ -207,7 +207,32 @@ bool CHudScoreboard :: ShouldDrawScoreboard() const
+ }
+ 
+ // Y positions
+-#define ROW_GAP  15
++// row height: follows the HUD font size, tighter on a full server so every player fits (Draw)
++static int s_iRowGap = 15;
++#define ROW_GAP  ( s_iRowGap )
++
++// rows the board needs (as DrawTeams counts them: title 2.8, per team 1.6 + players + 2)
++static float ScoreboardSlots( void )
++{
++	int players = 0, teams = 0;
++	char seen[MAX_TEAMS][MAX_TEAM_NAME];
++	for( int i = 1; i < MAX_PLAYERS; i++ )
++	{
++		if( !g_PlayerInfoList[i].name || !g_PlayerInfoList[i].name[0] || !g_PlayerExtraInfo[i].teamname[0] )
++			continue;
++		players++;
++		int t;
++		for( t = 0; t < teams; t++ )
++			if( !stricmp( seen[t], g_PlayerExtraInfo[i].teamname )) break;
++		if( t == teams && teams < MAX_TEAMS )
++		{
++			strncpy( seen[teams], g_PlayerExtraInfo[i].teamname, MAX_TEAM_NAME - 1 );
++			seen[teams][MAX_TEAM_NAME - 1] = 0;
++			teams++;
++		}
++	}
++	return 2.8f + teams * 3.6f + players;
++}
+ 
+ int CHudScoreboard :: Draw( float flTime )
+ {
+@@ -243,6 +268,19 @@ int CHudScoreboard :: Draw( float flTime )
+ 		if( yend > safe[1] + safe[3] ) yend = safe[1] + safe[3];
+ 	}
+ 
++	// a full server didn't fit (the last players were cut off): taller board, then tighter rows
++	GetAllPlayersInfo();
++	int natural = max( 15, gHUD.GetCharHeight() + 3 );
++	float slots = ScoreboardSlots() - 1.0f;
++	s_iRowGap = natural;
++	if( !m_bForceDraw && slots * natural > yend - ystart - 4 )
++	{
++		ystart = max( (int)safe[1] + 8, 36 );
++		yend = min( (int)( safe[1] + safe[3] ) - 8, ScreenHeight - 36 );
++		int fit = (int)(( yend - ystart - 4 ) / slots );
++		s_iRowGap = max( gHUD.GetCharHeight() + 1, min( natural, fit ));
++	}
++
+ 	return DrawScoreboard(flTime);
+ }
+ 
+@@ -485,6 +523,60 @@ int CHudScoreboard :: DrawTeams( float list_slot )
+ 	return 1;
+ }
+ 
++// Steam avatars: with Steam login on, the engine asks the Steam helper for each player whose Steam
++// ID the server sends ("*sid", not every server does), which saves avatars/<steamid>.tga
++static struct { char sid[24]; int tex; float next; int asked; bool isFriend; } s_av[MAX_PLAYERS + 1];
++
++static int AvatarTexture( int slot )
++{
++	const char *sid = gEngfuncs.PlayerInfo_ValueForKey( slot, "*sid" );
++	if( !sid || !isdigit( (unsigned char)sid[0] ) || !strcmp( sid, "0" ))
++		return 0;
++	if( strcmp( s_av[slot].sid, sid ))
++	{
++		strncpy( s_av[slot].sid, sid, sizeof( s_av[slot].sid ) - 1 );
++		s_av[slot].tex = 0; s_av[slot].next = 0; s_av[slot].asked = 0;
++	}
++	if( s_av[slot].tex > 0 || s_av[slot].tex < 0 )
++		return s_av[slot].tex > 0 ? s_av[slot].tex : 0;
++	float now = gEngfuncs.GetClientTime();
++	if( now < s_av[slot].next && s_av[slot].next - now < 5.0f )
++		return 0;
++	s_av[slot].next = now + 1.0f;
++	char path[64];
++	snprintf( path, sizeof( path ), "avatars/%s.none", sid );
++	{
++		int len = 0; byte *f = gEngfuncs.COM_LoadFile( path, 5, &len );
++		if( f ) { gEngfuncs.COM_FreeFile( f ); s_av[slot].tex = -1; return 0; }
++	}
++	snprintf( path, sizeof( path ), "avatars/%s.tga", sid );
++	int len = 0; byte *f = gEngfuncs.COM_LoadFile( path, 5, &len );
++	if( f )
++	{
++		gEngfuncs.COM_FreeFile( f );
++		char fp[64];
++		snprintf( fp, sizeof( fp ), "avatars/%s.friend", sid );
++		byte *ff = gEngfuncs.COM_LoadFile( fp, 5, &len );
++		s_av[slot].isFriend = ff != NULL;
++		if( ff ) gEngfuncs.COM_FreeFile( ff );
++		s_av[slot].tex = gRenderAPI.GL_LoadTexture( path, NULL, 0, TF_NOMIPMAP | TF_CLAMP | TF_HAS_ALPHA );
++		return s_av[slot].tex;
++	}
++	return 0;
++}
++
++static void DrawAvatar( int tex, int x, int y, int size )
++{
++	float s = gHUD.m_flScale;
++	gEngfuncs.pTriAPI->RenderMode( kRenderTransAlpha );
++	gEngfuncs.pTriAPI->CullFace( TRI_NONE );
++	gEngfuncs.pTriAPI->Color4f( 1, 1, 1, 1 );
++	gRenderAPI.GL_SelectTexture( 0 );
++	gRenderAPI.GL_Bind( 0, tex );
++	DrawUtils::Draw2DQuad( x * s, y * s, ( x + size ) * s, ( y + size ) * s );
++	gEngfuncs.pTriAPI->RenderMode( kRenderNormal );
++}
++
+ // returns the ypos where it finishes drawing
+ int CHudScoreboard :: DrawPlayers( float list_slot, int nameoffset, const char *team )
+ {
+@@ -535,7 +627,19 @@ int CHudScoreboard :: DrawPlayers( float list_slot, int nameoffset, const char *
+ 			FillRGBABlend( xstart, ypos, xend - xstart, ROW_GAP, 255, 255, 255, 15 );
+ 		}
+ 
+-		DrawUtils::DrawHudString( g_Columns[COL_NAME].start + nameoffset, ypos, g_Columns[COL_NAME].start + 350, pl_info->name, r, g, b );
++		// the avatar left of the name when the Steam helper saved one (Steam login on)
++		int avatarShift = 0;
++		int tex = AvatarTexture( best_player );
++		if( tex > 0 )
++		{
++			int size = ROW_GAP - 2;
++			// a Steam friend: green frame around the avatar, like in Steam's CS
++			if( s_av[best_player].isFriend )
++				FillRGBABlend( g_Columns[COL_NAME].start + nameoffset - 1, ypos, size + 2, size + 2, 90, 200, 60, 255 );
++			DrawAvatar( tex, g_Columns[COL_NAME].start + nameoffset, ypos + 1, size );
++			avatarShift = size + 4;
++		}
++		DrawUtils::DrawHudString( g_Columns[COL_NAME].start + nameoffset + avatarShift, ypos, g_Columns[COL_NAME].start + 350, pl_info->name, r, g, b );
+ 
+ 		if( cl_showplayerversion->value == 0.0f )
+ 		{
+diff --git a/cl_dll/hud/sniperscope.cpp b/cl_dll/hud/sniperscope.cpp
+index 3d46067..e24b617 100644
+--- a/cl_dll/hud/sniperscope.cpp
++++ b/cl_dll/hud/sniperscope.cpp
+@@ -54,10 +54,10 @@ int CHudSniperScope::VidInit()
+ 		return 0;
+ 	}
+ 
+-	m_iScopeArc[0] = gRenderAPI.GL_LoadTexture("sprites/scope_arc_nw.tga", NULL, 0, TF_NEAREST|TF_NOMIPMAP|TF_CLAMP);
+-	m_iScopeArc[1] = gRenderAPI.GL_LoadTexture("sprites/scope_arc_ne.tga", NULL, 0, TF_NEAREST|TF_NOMIPMAP|TF_CLAMP);
+-	m_iScopeArc[2] = gRenderAPI.GL_LoadTexture("sprites/scope_arc.tga",    NULL, 0, TF_NEAREST|TF_NOMIPMAP|TF_CLAMP);
+-	m_iScopeArc[3] = gRenderAPI.GL_LoadTexture("sprites/scope_arc_sw.tga", NULL, 0, TF_NEAREST|TF_NOMIPMAP|TF_CLAMP);
++	m_iScopeArc[0] = gRenderAPI.GL_LoadTexture("sprites/scope_arc_nw.tga", NULL, 0, TF_NOMIPMAP|TF_CLAMP);
++	m_iScopeArc[1] = gRenderAPI.GL_LoadTexture("sprites/scope_arc_ne.tga", NULL, 0, TF_NOMIPMAP|TF_CLAMP);
++	m_iScopeArc[2] = gRenderAPI.GL_LoadTexture("sprites/scope_arc.tga",    NULL, 0, TF_NOMIPMAP|TF_CLAMP);
++	m_iScopeArc[3] = gRenderAPI.GL_LoadTexture("sprites/scope_arc_sw.tga", NULL, 0, TF_NOMIPMAP|TF_CLAMP);
+ 
+ 	if( !m_iScopeArc[0] || !m_iScopeArc[1] || !m_iScopeArc[2] || !m_iScopeArc[3] )
+ 	{
+diff --git a/cl_dll/hud/spectator_gui.cpp b/cl_dll/hud/spectator_gui.cpp
+index 991ebdd..12f326e 100644
+--- a/cl_dll/hud/spectator_gui.cpp
++++ b/cl_dll/hud/spectator_gui.cpp
+@@ -98,12 +98,12 @@ int CHudSpectatorGui::VidInit()
+ 		return 0;
+ 	}
+ 
+-	m_hTimerTexture = gRenderAPI.GL_LoadTexture("gfx/vgui/timer.tga", NULL, 0, TF_NEAREST |TF_NOMIPMAP|TF_CLAMP );
+-	m_hChecked     = gRenderAPI.GL_LoadTexture("gfx/vgui/640_checked.tga", NULL, 0, TF_NEAREST | TF_NOMIPMAP | TF_CLAMP );
+-	m_hArrowDown   = gRenderAPI.GL_LoadTexture("gfx/vgui/1920_arrowdown.tga", NULL, 0, TF_NEAREST | TF_NOMIPMAP | TF_CLAMP );
+-	m_hArrowUp     = gRenderAPI.GL_LoadTexture("gfx/vgui/1920_arrowup.tga", NULL, 0, TF_NEAREST | TF_NOMIPMAP | TF_CLAMP );
+-	m_hArrowLeft   = gRenderAPI.GL_LoadTexture("gfx/vgui/1920_arrowleft.tga", NULL, 0, TF_NEAREST | TF_NOMIPMAP | TF_CLAMP );
+-	m_hArrowRight  = gRenderAPI.GL_LoadTexture("gfx/vgui/1920_arrowright.tga", NULL, 0, TF_NEAREST | TF_NOMIPMAP | TF_CLAMP );
++	m_hTimerTexture = gRenderAPI.GL_LoadTexture("gfx/vgui/timer.tga", NULL, 0, TF_NOMIPMAP|TF_CLAMP );
++	m_hChecked     = gRenderAPI.GL_LoadTexture("gfx/vgui/640_checked.tga", NULL, 0, TF_NOMIPMAP | TF_CLAMP );
++	m_hArrowDown   = gRenderAPI.GL_LoadTexture("gfx/vgui/1920_arrowdown.tga", NULL, 0, TF_NOMIPMAP | TF_CLAMP );
++	m_hArrowUp     = gRenderAPI.GL_LoadTexture("gfx/vgui/1920_arrowup.tga", NULL, 0, TF_NOMIPMAP | TF_CLAMP );
++	m_hArrowLeft   = gRenderAPI.GL_LoadTexture("gfx/vgui/1920_arrowleft.tga", NULL, 0, TF_NOMIPMAP | TF_CLAMP );
++	m_hArrowRight  = gRenderAPI.GL_LoadTexture("gfx/vgui/1920_arrowright.tga", NULL, 0, TF_NOMIPMAP | TF_CLAMP );
+ 	return 1;
+ }
+ 
+diff --git a/cl_dll/menu.cpp b/cl_dll/menu.cpp
+index 6775e27..5dee1ce 100644
+--- a/cl_dll/menu.cpp
++++ b/cl_dll/menu.cpp
+@@ -53,6 +53,9 @@ int CHudMenu :: Init( void )
+ 	HOOK_COMMAND( gHUD.m_Menu, "client_buy_open", OldStyleMenuOpen );
+ 	HOOK_COMMAND( gHUD.m_Menu, "client_buy_close", OldStyleMenuClose );
+ 	HOOK_COMMAND( gHUD.m_Menu, "showvguimenu", ShowVGUIMenu );
++	HOOK_COMMAND( gHUD.m_Menu, "+commandmenu", CommandMenuDown );
++	HOOK_COMMAND( gHUD.m_Menu, "-commandmenu", CommandMenuUp );
++	m_iCmdMenu = -1;
+ 
+ 	_extended_menus = CVAR_CREATE("_extended_menus", "1", FCVAR_ARCHIVE);
+ 
+@@ -109,7 +112,8 @@ int CHudMenu :: Draw( float flTime )
+ 	}
+ 
+ 	// center it
+-	int y = (ScreenHeight/2) - ((nlc/2)*12) - 40; // make sure it is above the say text
++	const int lineGap = max( 24, gHUD.GetCharHeight() + 6 ); // follows the HUD font size
++	int y = (ScreenHeight/2) - ((nlc/2)*lineGap/2) - 40; // make sure it is above the say text
+ 	const int margin = 20;
+ 	int x = margin;
+ 
+@@ -117,7 +121,7 @@ int CHudMenu :: Draw( float flTime )
+ 	while ( i < MAX_MENU_STRING && g_szMenuString[i] != '\0' )
+ 	{
+ 		DrawUtils::DrawHudString( x, y, ScreenWidth - margin, g_szMenuString + i, 255, 255, 255 );
+-		y += 24;
++		y += lineGap;
+ 
+ 		while ( i < MAX_MENU_STRING && g_szMenuString[i] != '\0' && g_szMenuString[i] != '\n' )
+ 			i++;
+@@ -131,6 +135,9 @@ int CHudMenu :: Draw( float flTime )
+ // selects an item from the menu
+ void CHudMenu :: SelectMenuItem( int menu_item )
+ {
++	if( m_iCmdMenu >= 0 && CommandMenuSelect( menu_item ))
++		return;
++
+ 	// if menu_item is in a valid slot,  send a menuselect command to the server
+ 	if ( (menu_item > 0) && (m_bitsValidSlots & (1 << (menu_item-1))) )
+ 	{
+@@ -172,10 +179,18 @@ int CHudMenu :: MsgFunc_ShowMenu( const char *pszName, int iSize, void *pbuf )
+ 	}
+ 
+ 	menustring = reader.ReadString();
++	m_iCmdMenu = -1;
+ 
+ 	// menu will be replaced by scripted touch config
+ 	// so execute it and exit
+-	if( _extended_menus->value != 0.0f )
++	// touch screens only: on a Mac the touch radio menus (touch/radio*.cfg) drew nothing,
++	// Z / X / C opened an invisible menu. Here the radio menu is the normal text menu.
++#ifdef __ANDROID__
++	const bool touchMenus = _extended_menus->value != 0.0f;
++#else
++	const bool touchMenus = false;
++#endif
++	if( touchMenus )
+ 	{
+ 		if( !strncmp(menustring, "#Radio", 6 ) )
+ 		{
+@@ -263,6 +278,7 @@ void CHudMenu::UserCmd_OldStyleMenuOpen()
+ 
+ void CHudMenu::UserCmd_OldStyleMenuClose()
+ {
++	m_iCmdMenu = -1;
+ 	m_fMenuDisplayed = 0; // no valid slots means that the menu should be turned off
+ 	m_iFlags &= ~HUD_DRAW;
+ 
+@@ -407,3 +423,195 @@ void CHudMenu::UserCmd_ShowVGUIMenu()
+ 	int menuType = atoi(gEngfuncs.Cmd_Argv(1));
+ 	ShowVGUIMenu(menuType);
+ }
++
++
++// ---------------------------------------------------------------------
++// Command menu (H: +commandmenu), from commandmenu.txt like the Windows game's, shown as a
++// numbered menu like the radio menus: number keys pick, 0 goes back / closes, H again closes.
++
++#include "vgui_parser.h"
++
++struct cmdnode_t
++{
++	char key[4];
++	char label[96];
++	char cmd[192];
++	int parent;
++};
++static cmdnode_t s_cmdNodes[512];
++static int s_cmdCount;
++
++static const char *CmdMenu_MapName( char *buf, size_t size )
++{
++	const char *level = gEngfuncs.pfnGetLevelName();
++	const char *s = level ? strrchr( level, '/' ) : NULL;
++	strlcpy( buf, s ? s + 1 : ( level ? level : "" ), size );
++	char *dot = strrchr( buf, '.' );
++	if( dot ) *dot = 0;
++	return buf;
++}
++
++// items until '}' (or the end): [CUSTOM] [MAP name] [TEAM1-4] [TOGGLE] "key" "label" ( "command" | { ... } )
++static char *CmdMenu_Parse( char *p, int parent, const char *map, int team, bool keep )
++{
++	char token[1024];
++	while(( p = gEngfuncs.COM_ParseFile( p, token )))
++	{
++		if( !strcmp( token, "}" ))
++			return p;
++		bool use = keep;
++		for( ;; )
++		{
++			if( !strcmp( token, "CUSTOM" ) || !strcmp( token, "TOGGLE" ))
++				;
++			else if( !strcmp( token, "MAP" ))
++			{
++				if( !( p = gEngfuncs.COM_ParseFile( p, token ))) return NULL;
++				if( stricmp( token, map )) use = false;
++			}
++			else if( !strncmp( token, "TEAM", 4 ) && token[4] >= '1' && token[4] <= '4' && !token[5] )
++			{
++				if( team != token[4] - '0' ) use = false;
++			}
++			else break;
++			if( !( p = gEngfuncs.COM_ParseFile( p, token ))) return NULL;
++		}
++		cmdnode_t node = {};
++		strlcpy( node.key, token, sizeof( node.key ));
++		if( !( p = gEngfuncs.COM_ParseFile( p, token ))) return NULL;
++		const char *label = token[0] == '#' ? Localize( token ) : token;
++		strlcpy( node.label, label ? label : token, sizeof( node.label ));
++		node.parent = parent;
++		if( !( p = gEngfuncs.COM_ParseFile( p, token ))) return NULL;
++		int self = -1;
++		if( use && s_cmdCount < (int)( sizeof( s_cmdNodes ) / sizeof( s_cmdNodes[0] )))
++		{
++			self = s_cmdCount;
++			s_cmdNodes[s_cmdCount++] = node;
++		}
++		if( !strcmp( token, "{" ))
++			p = CmdMenu_Parse( p, self, map, team, use && self >= 0 );
++		else if( self >= 0 )
++			strlcpy( s_cmdNodes[self].cmd, token, sizeof( s_cmdNodes[self].cmd ));
++		if( !p ) return NULL;
++	}
++	return NULL;
++}
++
++static bool CmdMenu_Load( void )
++{
++	char *file = (char *)gEngfuncs.COM_LoadFile( "commandmenu.txt", 5, NULL );
++	if( !file )
++		return false;
++	char map[64];
++	CmdMenu_MapName( map, sizeof( map ));
++	s_cmdCount = 0;
++	CmdMenu_Parse( file, -1, map, g_PlayerExtraInfo[gHUD.m_Scoreboard.m_iPlayerNum].teamnumber, true );
++	gEngfuncs.COM_FreeFile( file );
++	return s_cmdCount > 0;
++}
++
++static int CmdMenu_KeyNum( const char *key )
++{
++	if( key[0] >= '1' && key[0] <= '9' && !key[1] ) return key[0] - '0';
++	if( key[0] == '0' && !key[1] ) return 10;
++	return 0;
++}
++
++void CHudMenu::CommandMenuShow( int node )
++{
++	char *out = g_szMenuString;
++	size_t left = sizeof( g_szMenuString );
++	int n = snprintf( out, left, "%s\n\n", node >= 0 ? s_cmdNodes[node].label : "Command Menu" );
++	out += n; left -= n;
++
++	m_bitsValidSlots = 0;
++	for( int i = 0; i < s_cmdCount && left > 1; i++ )
++	{
++		if( s_cmdNodes[i].parent != node )
++			continue;
++		int k = CmdMenu_KeyNum( s_cmdNodes[i].key );
++		if( !k )
++			continue;
++		bool sub = !s_cmdNodes[i].cmd[0];
++		n = snprintf( out, left, "%s. %s%s\n", s_cmdNodes[i].key, s_cmdNodes[i].label, sub ? "  >" : "" );
++		out += n; left -= n;
++		m_bitsValidSlots |= 1 << ( k - 1 );
++	}
++	if( !( m_bitsValidSlots & ( 1 << 9 )) && left > 1 )
++	{
++		snprintf( out, left, "\n0. %s", node >= 0 ? "Back" : "Close" );
++		m_bitsValidSlots |= 1 << 9;
++	}
++
++	m_iCmdMenu = node < 0 ? s_cmdCount : node; // s_cmdCount: the top level
++	m_flShutoffTime = -1;
++	m_fWaitingForMore = 0;
++	m_fMenuDisplayed = 1;
++	m_iFlags |= HUD_DRAW;
++}
++
++bool CHudMenu::CommandMenuSelect( int item )
++{
++	int node = m_iCmdMenu >= s_cmdCount ? -1 : m_iCmdMenu;
++	for( int i = 0; i < s_cmdCount; i++ )
++	{
++		if( s_cmdNodes[i].parent != node || CmdMenu_KeyNum( s_cmdNodes[i].key ) != item )
++			continue;
++		if( !s_cmdNodes[i].cmd[0] )
++		{
++			CommandMenuShow( i ); // a submenu
++			return true;
++		}
++		char cmd[256];
++		strlcpy( cmd, s_cmdNodes[i].cmd, sizeof( cmd ));
++		UserCmd_OldStyleMenuClose();
++		if( !strcmp( cmd, "!MAPBRIEFING" ))
++		{
++			// the map's description (maps/<map>.txt) in the menu
++			char map[64], path[96];
++			CmdMenu_MapName( map, sizeof( map ));
++			snprintf( path, sizeof( path ), "maps/%s.txt", map );
++			char *text = (char *)gEngfuncs.COM_LoadFile( path, 5, NULL );
++			snprintf( g_szMenuString, sizeof( g_szMenuString ), "%s\n\n%s\n\n0. Close", map,
++				text ? text : "This map has no description." );
++			if( text ) gEngfuncs.COM_FreeFile( text );
++			m_bitsValidSlots = 1 << 9;
++			m_iCmdMenu = s_cmdCount; // 0 closes it
++			m_flShutoffTime = -1;
++			m_fMenuDisplayed = 1;
++			m_iFlags |= HUD_DRAW;
++			return true;
++		}
++		strlcat( cmd, "\n", sizeof( cmd ));
++		ClientCmd( cmd );
++		return true;
++	}
++	if( item == 10 )
++	{
++		// 0: back one level, or close at the top
++		if( node >= 0 )
++			CommandMenuShow( s_cmdNodes[node].parent );
++		else
++			UserCmd_OldStyleMenuClose();
++		return true;
++	}
++	return true; // a number not in this menu: nothing
++}
++
++void CHudMenu::UserCmd_CommandMenuDown( void )
++{
++	// H opens it, H again closes it (Windows: the menu stays while you pick)
++	if( m_iCmdMenu >= 0 && m_fMenuDisplayed )
++	{
++		UserCmd_OldStyleMenuClose();
++		return;
++	}
++	if( !CmdMenu_Load( ))
++		return;
++	CommandMenuShow( -1 );
++}
++
++void CHudMenu::UserCmd_CommandMenuUp( void )
++{
++}
+diff --git a/cl_dll/message.cpp b/cl_dll/message.cpp
+index a3d14df..8563583 100644
+--- a/cl_dll/message.cpp
++++ b/cl_dll/message.cpp
+@@ -161,11 +161,13 @@ void CHudMessage::MessageScanNextChar( void )
+ 	// Fade-in / Fade-out
+ 	case 0:
+ 	case 1:
++	case 2: // the typed-out effect (letters one by one in a second colour) is shown whole and steady:
++	        // with the smooth HUD font the colour changes looked like flashing
+ 		destRed = destGreen = destBlue = 0;
+ 		blend = m_parms.fadeBlend;
+ 		break;
+ 
+-	case 2:
++	case 99:
+ 		m_parms.charTime += m_parms.pMessage->fadein;
+ 		if ( m_parms.charTime > m_parms.time )
+ 		{
+@@ -235,8 +237,8 @@ void CHudMessage::MessageScanStart( void )
+ 			m_parms.fadeBlend = 0;	// Pure source (on)
+ 		m_parms.charTime = 0;
+ 
+-		if ( m_parms.pMessage->effect == 1 && (rand()%100) < 10 )
+-			m_parms.charTime = 1;
++		// effect 1 "flicker" (a random frame in the second colour) is off: with the smooth HUD font
++		// it was a harsh flashing; it fades in and out like effect 0
+ 		break;
+ 
+ 	case 2:
+@@ -459,6 +461,7 @@ void CHudMessage::MessageAdd( const char *pName, float time, qboolean hintMessag
+ 	int i, j;
+ 	client_textmessage_t *tempMessage;
+ 	client_textmessage_t *message;
++	bool replacedVisible = false;
+ 
+ 	for ( i = 0; i < maxHUDMessages; i++ )
+ 	{
+@@ -567,12 +570,16 @@ void CHudMessage::MessageAdd( const char *pName, float time, qboolean hintMessag
+ 						{
+ 							delete[] message->pMessage;
+ 						}
++						// sent again (plugins resend their HUD text every second): it stays on, its time
++						// starts over, without fading in again (that blinked)
++						m_startTime[j] = time - ( m_pMessages[j].pMessage->effect == 2 ? 0.0f : m_pMessages[j].pMessage->fadein );
+ 						return;
+ 					}
+ 
+ 					// get rid of any other messages in same location (only one displays at a time)
+ 					if ( fabs( message->y - m_pMessages[j].pMessage->y ) < 0.0001 && fabs( message->x - m_pMessages[j].pMessage->x ) < 0.0001 )
+ 					{
++						replacedVisible = true; // the new text takes its place at once (a timer: no blink every second)
+ 						if( !strcmp( m_pMessages[j].pMessage->pName, "Custom" ) )
+ 						{
+ 							delete[] m_pMessages[j].pMessage->pMessage;
+@@ -584,7 +591,7 @@ void CHudMessage::MessageAdd( const char *pName, float time, qboolean hintMessag
+ 
+ 			m_pMessages[i].pMessage = message;
+ 			// m_pMessages[i].font = font;
+-			m_startTime[i] = time;
++			m_startTime[i] = replacedVisible && message->effect != 2 ? time - message->fadein : time;
+ 			return;
+ 		}
+ 	}
+diff --git a/cl_dll/particleman/CBaseParticle.cpp b/cl_dll/particleman/CBaseParticle.cpp
+index f8b1715..cf1631d 100644
+--- a/cl_dll/particleman/CBaseParticle.cpp
++++ b/cl_dll/particleman/CBaseParticle.cpp
+@@ -40,6 +40,47 @@
+ 
+ extern const Vector g_vecZero;
+ 
++namespace
++{
++bool g_particleDrawBatchActive = false;
++bool g_particleDrawPrimitiveOpen = false;
++int g_particleDrawRenderMode = -1;
++int g_particleDrawCullFace = -1;
++model_s* g_particleDrawTexture = nullptr;
++int g_particleDrawFrame = -1;
++}
++
++void CBaseParticle::BeginDrawBatch()
++{
++	g_particleDrawBatchActive = true;
++	g_particleDrawPrimitiveOpen = false;
++	g_particleDrawRenderMode = -1;
++	g_particleDrawCullFace = -1;
++	g_particleDrawTexture = nullptr;
++	g_particleDrawFrame = -1;
++}
++
++void CBaseParticle::EndDrawBatch()
++{
++	if (!g_particleDrawBatchActive)
++		return;
++
++	if (g_particleDrawPrimitiveOpen)
++		gEngfuncs.pTriAPI->End();
++
++	if (g_particleDrawRenderMode != kRenderNormal)
++		gEngfuncs.pTriAPI->RenderMode(kRenderNormal);
++	if (g_particleDrawCullFace != TRI_FRONT)
++		gEngfuncs.pTriAPI->CullFace(TRI_FRONT);
++
++	g_particleDrawBatchActive = false;
++	g_particleDrawPrimitiveOpen = false;
++	g_particleDrawRenderMode = -1;
++	g_particleDrawCullFace = -1;
++	g_particleDrawTexture = nullptr;
++	g_particleDrawFrame = -1;
++}
++
+ void CBaseParticle::InitializeSprite(Vector org, Vector normal, model_s* sprite, float size, float brightness)
+ {
+ 	m_flSize = m_flOriginalSize = 10;
+@@ -224,11 +265,39 @@ void CBaseParticle::Draw()
+ 	Vector topLeft = lowLeft + height;
+ 	Vector topRight = lowRight + height;
+ 
+-	gEngfuncs.pTriAPI->SpriteTexture(m_pTexture, m_iFrame);
+-	gEngfuncs.pTriAPI->RenderMode(m_iRendermode);
+-	gEngfuncs.pTriAPI->CullFace(TRI_NONE);
++	if (g_particleDrawBatchActive)
++	{
++		const bool materialChanged = !g_particleDrawPrimitiveOpen ||
++			g_particleDrawTexture != m_pTexture || g_particleDrawFrame != m_iFrame ||
++			g_particleDrawRenderMode != m_iRendermode;
++
++		if (materialChanged)
++		{
++			if (g_particleDrawPrimitiveOpen)
++				gEngfuncs.pTriAPI->End();
++
++			gEngfuncs.pTriAPI->SpriteTexture(m_pTexture, m_iFrame);
++			if (g_particleDrawRenderMode != m_iRendermode)
++				gEngfuncs.pTriAPI->RenderMode(m_iRendermode);
++			if (g_particleDrawCullFace != TRI_NONE)
++				gEngfuncs.pTriAPI->CullFace(TRI_NONE);
++
++			gEngfuncs.pTriAPI->Begin(TRI_QUADS);
++			g_particleDrawPrimitiveOpen = true;
++			g_particleDrawTexture = m_pTexture;
++			g_particleDrawFrame = m_iFrame;
++			g_particleDrawRenderMode = m_iRendermode;
++			g_particleDrawCullFace = TRI_NONE;
++		}
++	}
++	else
++	{
++		gEngfuncs.pTriAPI->SpriteTexture(m_pTexture, m_iFrame);
++		gEngfuncs.pTriAPI->RenderMode(m_iRendermode);
++		gEngfuncs.pTriAPI->CullFace(TRI_NONE);
++		gEngfuncs.pTriAPI->Begin(TRI_QUADS);
++	}
+ 
+-	gEngfuncs.pTriAPI->Begin(TRI_QUADS);
+ 	gEngfuncs.pTriAPI->Color4f(resultColor.x / 255, resultColor.y / 255, resultColor.z / 255, m_flBrightness / 255);
+ 
+ 	gEngfuncs.pTriAPI->TexCoord2f(0, 0);
+@@ -243,10 +312,12 @@ void CBaseParticle::Draw()
+ 	gEngfuncs.pTriAPI->TexCoord2f(1, 0);
+ 	gEngfuncs.pTriAPI->Vertex3fv(topRight);
+ 
+-	gEngfuncs.pTriAPI->End();
+-
+-	gEngfuncs.pTriAPI->RenderMode(kRenderNormal);
+-	gEngfuncs.pTriAPI->CullFace(TRI_FRONT);
++	if (!g_particleDrawBatchActive)
++	{
++		gEngfuncs.pTriAPI->End();
++		gEngfuncs.pTriAPI->RenderMode(kRenderNormal);
++		gEngfuncs.pTriAPI->CullFace(TRI_FRONT);
++	}
+ }
+ 
+ void CBaseParticle::Animate(float time)
+diff --git a/cl_dll/particleman/CBaseParticle.h b/cl_dll/particleman/CBaseParticle.h
+index 433d137..8dd48ce 100644
+--- a/cl_dll/particleman/CBaseParticle.h
++++ b/cl_dll/particleman/CBaseParticle.h
+@@ -62,6 +62,11 @@ public:
+ 	virtual void InitializeSprite(Vector org, Vector normal, model_s* sprite, float size, float brightness);
+ 	virtual void Force();
+ 
++	// Keep identical weather particles in one TriAPI/GL batch. The particle
++	// manager brackets all Draw calls with these and restores state once.
++	static void BeginDrawBatch();
++	static void EndDrawBatch();
++
+ 	float m_flSize;			 //scale of object
+ 	float m_flScaleSpeed;	 //speed at which object expands
+ 	float m_flContractSpeed; //speed at which object expands
+diff --git a/cl_dll/particleman/CMiniMem.cpp b/cl_dll/particleman/CMiniMem.cpp
+index b3676d9..3a0953c 100644
+--- a/cl_dll/particleman/CMiniMem.cpp
++++ b/cl_dll/particleman/CMiniMem.cpp
+@@ -14,6 +14,7 @@
+ ****/
+ 
+ #include <algorithm>
++#include <cstdint>
+ 
+ #include "wrect.h"
+ #include "cl_dll.h"
+@@ -111,7 +112,8 @@ void CMiniMem::ProcessAll()
+ 		if (effect->CheckVisibility())
+ 		{
+ 			auto player = gEngfuncs.GetLocalPlayer();
+-			effect->SetPlayerDistance((player->origin - effect->m_vOrigin).Length()*(player->origin - effect->m_vOrigin).Length());
++			const Vector distance = player->origin - effect->m_vOrigin;
++			effect->SetPlayerDistance(DotProduct(distance, distance));
+ 
+ 			++_visibleParticles;
+ 		}
+@@ -131,20 +133,46 @@ void CMiniMem::ProcessAll()
+ 		++i;
+ 	}
+ 
+-	std::sort(_particles.begin(), _particles.begin() + _visibleParticles, [](const CBaseParticle* lhs, const CBaseParticle* rhs)
++	float farthestParticleDistance = 0.0f;
++	for (std::size_t i = 0; i < _visibleParticles; ++i)
++		farthestParticleDistance = std::max(farthestParticleDistance, _particles[i]->GetPlayerDistance());
++
++	// Exact global distance sorting interleaves rain, wind, splashes and ripples,
++	// forcing WebGL to flush one four-vertex draw almost every particle. Keep a
++	// coarse back-to-front order, then group identical material state inside each
++	// depth slice so the GL shim can submit large quad batches.
++	constexpr int DepthBucketCount = 8;
++	std::sort(_particles.begin(), _particles.begin() + _visibleParticles,
++		[farthestParticleDistance](const CBaseParticle* lhs, const CBaseParticle* rhs)
+ 		{
+-			//Particles are ordered farthest to nearest so they can be drawn in order.
+ 			const float lhsDistance = lhs->GetPlayerDistance();
+ 			const float rhsDistance = rhs->GetPlayerDistance();
++			const int lhsDepthBucket = farthestParticleDistance > 0.0f
++				? std::min(DepthBucketCount - 1, static_cast<int>(lhsDistance * DepthBucketCount / farthestParticleDistance))
++				: 0;
++			const int rhsDepthBucket = farthestParticleDistance > 0.0f
++				? std::min(DepthBucketCount - 1, static_cast<int>(rhsDistance * DepthBucketCount / farthestParticleDistance))
++				: 0;
++
++			if (lhsDepthBucket != rhsDepthBucket)
++				return lhsDepthBucket > rhsDepthBucket;
++			if (lhs->m_iRendermode != rhs->m_iRendermode)
++				return lhs->m_iRendermode < rhs->m_iRendermode;
++			if (lhs->m_pTexture != rhs->m_pTexture)
++				return reinterpret_cast<std::uintptr_t>(lhs->m_pTexture) < reinterpret_cast<std::uintptr_t>(rhs->m_pTexture);
++			if (lhs->m_iFrame != rhs->m_iFrame)
++				return lhs->m_iFrame < rhs->m_iFrame;
+ 
+ 			return lhsDistance > rhsDistance;
+ 		});
+ 
++	CBaseParticle::BeginDrawBatch();
+ 	for (std::size_t i = 0; i < _visibleParticles; ++i)
+ 	{
+ 		auto effect = _particles[i];
+ 		effect->Draw();
+ 	}
++	CBaseParticle::EndDrawBatch();
+ 
+ 	g_flOldTime = time;
+ }
+diff --git a/cl_dll/saytext.cpp b/cl_dll/saytext.cpp
+index f903c70..1c75bdf 100644
+--- a/cl_dll/saytext.cpp
++++ b/cl_dll/saytext.cpp
+@@ -66,6 +66,49 @@ static float flScrollTime = 0;  // the time at which the lines next scroll up
+ static int Y_START = 0;
+ static int line_height = 0;
+ 
++// chat text size (from CSJS): hud_saytext_fontsize picks the console font size used for the chat
++// (0 small, 1 medium, 2 large) and hud_saytext_scale scales it (1 to 2). -1 keeps the game's own size.
++class ScopedSayTextFont
++{
++public:
++	ScopedSayTextFont( cvar_t *chatFontSize, cvar_t *chatScale )
++		: m_consoleFontSize( NULL ), m_hudTextScale( NULL ), m_originalFontSize( 0.0f ), m_originalTextScale( 1.0f )
++	{
++		if ( chatFontSize && chatFontSize->value >= 0.0f )
++		{
++			m_consoleFontSize = gEngfuncs.pfnGetCvarPointer( "con_fontsize" );
++			if ( m_consoleFontSize )
++			{
++				m_originalFontSize = m_consoleFontSize->value;
++				m_consoleFontSize->value = min( chatFontSize->value, 2.0f );
++			}
++		}
++		if ( chatScale && chatScale->value >= 0.0f )
++		{
++			m_hudTextScale = gEngfuncs.pfnGetCvarPointer( "hud_textscale" );
++			if ( m_hudTextScale )
++			{
++				m_originalTextScale = m_hudTextScale->value;
++				m_hudTextScale->value = max( 1.0f, min( chatScale->value, 2.0f ));
++			}
++		}
++	}
++
++	~ScopedSayTextFont()
++	{
++		if ( m_consoleFontSize )
++			m_consoleFontSize->value = m_originalFontSize;
++		if ( m_hudTextScale )
++			m_hudTextScale->value = m_originalTextScale;
++	}
++
++private:
++	cvar_t *m_consoleFontSize;
++	cvar_t *m_hudTextScale;
++	float m_originalFontSize;
++	float m_originalTextScale;
++};
++
+ int CHudSayText :: Init( void )
+ {
+ 	gHUD.AddHudElem( this );
+@@ -78,6 +121,8 @@ int CHudSayText :: Init( void )
+ 	m_HUD_saytext_time =	gEngfuncs.pfnRegisterVariable( "hud_saytext_time", "5", 0 );
+ 	m_HUD_saytext_console =	gEngfuncs.pfnRegisterVariable( "hud_saytext_console", "1", 0 );
+ 	m_HUD_saytext_sound = gEngfuncs.pfnRegisterVariable( "hud_saytext_sound", "0", FCVAR_ARCHIVE );
++	m_HUD_saytext_fontsize = gEngfuncs.pfnRegisterVariable( "hud_saytext_fontsize", "1", FCVAR_ARCHIVE );
++	m_HUD_saytext_scale = gEngfuncs.pfnRegisterVariable( "hud_saytext_scale", "1", FCVAR_ARCHIVE );
+ 
+ 	m_iFlags |= HUD_INTERMISSION; // is always drawn during an intermission
+ 
+@@ -117,12 +162,43 @@ int ScrollTextUp( void )
+ 
+ int CHudSayText :: Draw( float flTime )
+ {
+-	int y = Y_START;
+-
+ 	//if ( ( gViewPort && gViewPort->AllowedToPrintText() == FALSE) || !m_HUD_saytext->value )
+ 	if ( !m_HUD_saytext->value )
+ 		return 1;
+ 
++	// once: the bigger chat (2 = largest font, drawn twice as big); older saved sizes never worked
++	static bool s_bChatSizeChecked = false;
++	if ( !s_bChatSizeChecked )
++	{
++		s_bChatSizeChecked = true;
++		cvar_t *v2 = gEngfuncs.pfnRegisterVariable( "hud_saytext_v2", "0", FCVAR_ARCHIVE );
++		if ( v2 && v2->value == 0.0f )
++		{
++			gEngfuncs.Cvar_SetValue( "hud_saytext_fontsize", 2 );
++			gEngfuncs.Cvar_SetValue( "hud_saytext_scale", 2 );
++			gEngfuncs.Cvar_SetValue( "hud_saytext_v2", 1 );
++			gEngfuncs.Cvar_SetValue( "hud_fontscale", 1.5f ); // center / HUD messages a size up too
++		}
++		// 25.11.2026: the engine scales the whole HUD on Retina screens (hud_scale 0 = auto) and
++		// draws this text in Verdana Bold like Windows (hud_ttf): the sizes made bigger by hand
++		// to make up for the tiny HUD go back to normal, or they'd be twice too big now
++		cvar_t *v3 = gEngfuncs.pfnRegisterVariable( "hud_saytext_v3", "0", FCVAR_ARCHIVE );
++		if ( v3 && v3->value == 0.0f )
++		{
++			gEngfuncs.Cvar_SetValue( "hud_saytext_scale", 1 );
++			gEngfuncs.Cvar_SetValue( "hud_saytext_fontsize", 1 );
++			gEngfuncs.Cvar_SetValue( "hud_fontscale", 1.0f );
++			gEngfuncs.Cvar_SetValue( "hud_textsize", 1.0f );
++			gEngfuncs.Cvar_SetValue( "hud_saytext_v3", 1 );
++		}
++	}
++
++	// the chat's own size; its first line moves up with the line height (CSJS)
++	ScopedSayTextFont font( m_HUD_saytext_fontsize, m_HUD_saytext_scale );
++	int line_width = 0;
++	DrawUtils::ConsoleStringSize( "M", &line_width, &line_height );
++	int y = ( g_iUser1 ? ScreenHeight * 4 / 5 : ScreenHeight - 60 ) - ( line_height * ( MAX_LINES + 1 ));
++
+ 	// make sure the scrolltime is within reasonable bounds,  to guard against the clock being reset
+ 	flScrollTime = min( flScrollTime, flTime + m_HUD_saytext_time->value );
+ 
+@@ -311,7 +387,7 @@ int CHudSayText :: MsgFunc_SayText( const char *pszName, int iSize, void *pbuf )
+ 	{
+ 		for( int i = 0; i < sizeof( sayTextFmt ) / sizeof( sayTextFmt[0] ); i++ )
+ 		{
+-			if( !strcmp( fmt, sayTextFmt[i].key ))
++			if( !strcasecmp( fmt, sayTextFmt[i].key )) // (some plugins send "#cstrike_chat_alldead")
+ 			{
+ 				fmt_tran = (char*)sayTextFmt[i].value;
+ 				allowDead = sayTextFmt[i].allowDead;
+@@ -321,6 +397,21 @@ int CHudSayText :: MsgFunc_SayText( const char *pszName, int iSize, void *pbuf )
+ 		}
+ 	}
+ 
++	// an unknown "#Token": the game's own strings (titles / resource), never the raw token
++	static char locBuf[1024];
++	if( !fmt_tran && fmt[0] == '#' )
++	{
++		const char *loc = CHudTextMessage::BufferedLocaliseTextString( fmt.Get() );
++		if( loc && loc[0] && loc[0] != '#' )
++		{
++			strncpy( locBuf, loc, sizeof( locBuf ) - 1 );
++			locBuf[sizeof( locBuf ) - 1] = 0;
++			fmt_tran = locBuf;
++			numArgs = argc;
++			allowDead = true;
++		}
++	}
++
+ 	// no translations
+ 	if( !fmt_tran )
+ 	{
+@@ -443,6 +534,7 @@ void CHudSayText :: SayTextPrint( const char *pszBuf, int iBufSize, int clientIn
+ 
+ void CHudSayText :: EnsureTextFitsInOneLineAndWrapIfHaveTo( int line )
+ {
++	ScopedSayTextFont font( m_HUD_saytext_fontsize, m_HUD_saytext_scale );	// wrapped at the size it is drawn
+ 	int line_width = 0;
+ 	DrawUtils::ConsoleStringSize(g_szLineBuffer[line], &line_width, &line_height );
+ 
+@@ -524,3 +616,12 @@ void CHudSayText :: EnsureTextFitsInOneLineAndWrapIfHaveTo( int line )
+ 		}
+ 	}
+ }
++
++
++// the typing line under the chat lines (HUD units; the engine draws it, HUD_ChatInputPosition)
++void SayText_InputPosition( int *x, int *y )
++{
++	int lh = line_height > 0 ? line_height : 16;
++	*x = LINE_START;
++	*y = ( g_iUser1 ? ScreenHeight * 4 / 5 : ScreenHeight - 60 ) - lh;
++}
+diff --git a/cl_dll/text_message.cpp b/cl_dll/text_message.cpp
+index c298877..cd987ee 100644
+--- a/cl_dll/text_message.cpp
++++ b/cl_dll/text_message.cpp
+@@ -239,9 +239,19 @@ int CHudTextMessage::MsgFunc_TextMsg( const char *pszName, int iSize, void *pbuf
+ 		break;
+ 
+ 	case HUD_PRINTCONSOLE:
++	{
+ 		Localize_Format( psz, MAX_TEXTMSG_STRING, msg_text, args, 4 );
++		// a console message is a whole line ("#Game_scoring" has no line end in cstrike_english.txt),
++		// it ran into the next one ("...both teams have playersexecing mainui.cfg")
++		size_t len = strlen( psz );
++		if( len && psz[len - 1] != '\n' && len + 1 < MAX_TEXTMSG_STRING )
++		{
++			psz[len] = '\n';
++			psz[len + 1] = 0;
++		}
+ 		ConsolePrint( ConvertCRtoNL( psz ) );
+ 		break;
++	}
+ 
+ 	case HUD_PRINTRADIO:
+ 		psz[0] = 2;
+diff --git a/game_shared/voice_status_hud.cpp b/game_shared/voice_status_hud.cpp
+index 0c4e85d..7a87d0f 100644
+--- a/game_shared/voice_status_hud.cpp
++++ b/game_shared/voice_status_hud.cpp
+@@ -239,10 +239,10 @@ int CVoiceStatusHud::Init( IVoiceStatusHelper *pHelper, IVoiceStatus *pStatus )
+ 	// m_pLocalPlayerTalkIcon->SetParent( gViewPortInterface->GetViewPortPanel() );
+ 	// m_pLocalPlayerTalkIcon->SetVisible( false );
+ 	// m_pLocalPlayerTalkIcon->SetImage( scheme()->GetImage( "gfx/vgui/icntlk_pl", false ) );
+-	m_pLocalPlayerTalkIcon = gRenderAPI.GL_LoadTexture( "gfx/vgui/icntlk_pl.tga", NULL, 0, TF_NEAREST | TF_NOMIPMAP | TF_CLAMP );
++	m_pLocalPlayerTalkIcon = gRenderAPI.GL_LoadTexture( "gfx/vgui/icntlk_pl.tga", NULL, 0, TF_NOMIPMAP | TF_CLAMP );
+ 	m_LocalPlayerTalkIconVisible = false;
+ 
+-	g_VoiceLabelIcon = gRenderAPI.GL_LoadTexture( "gfx/vgui/speaker4.tga", NULL, 0, TF_NEAREST | TF_NOMIPMAP | TF_CLAMP );
++	g_VoiceLabelIcon = gRenderAPI.GL_LoadTexture( "gfx/vgui/speaker4.tga", NULL, 0, TF_NOMIPMAP | TF_CLAMP );
+ 
+ 	return 1;
+ }
+diff --git a/public/cl_dll/IGameMenuExports.h b/public/cl_dll/IGameMenuExports.h
+index 8df8c6a..fc809ce 100644
+--- a/public/cl_dll/IGameMenuExports.h
++++ b/public/cl_dll/IGameMenuExports.h
+@@ -51,6 +51,8 @@ public:
+ 
+ 	virtual void  ShowVGUIMenu( int menuType, int param1, int param2 ) = 0;
+ 	virtual void  HideVGUIMenu( void ) = 0;
++	// added for the Mac build: Steam-style MOTD window (HTML is converted to text)
++	virtual void  ShowMOTD( const char *title, const char *text ) = 0;
+ };
+ 
+ #define GAMEMENUEXPORTS_INTERFACE_VERSION "GameMenuExports001"

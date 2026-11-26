@@ -1,0 +1,3717 @@
+diff --git a/engine/client/cl_custom.c b/engine/client/cl_custom.c
+index cd66d44f..ed493091 100644
+--- a/engine/client/cl_custom.c
++++ b/engine/client/cl_custom.c
+@@ -116,11 +116,8 @@ qboolean CL_CheckFile( sizebuf_t *msg, resource_t *pResource )
+ 
+ 	host.downloadcount++;
+ 
+-	if( cl.http_download )
+-	{
+-		HTTP_AddDownload( filepath, pResource->nDownloadSize, true, pResource );
+-	}
+-	else
++	// from the web (sv_downloadurl), else from the game server, also when the web one can't take it
++	if( !cl.http_download || !HTTP_AddDownload( filepath, pResource->nDownloadSize, true, pResource ))
+ 	{
+ 		MSG_BeginClientCmd( msg, clc_stringcmd );
+ 		MSG_WriteStringf( msg, "dlfile %s", filepath );
+diff --git a/engine/client/cl_font.c b/engine/client/cl_font.c
+index 35c2939c..3c5fdc7a 100644
+--- a/engine/client/cl_font.c
++++ b/engine/client/cl_font.c
+@@ -16,6 +16,7 @@ GNU General Public License for more details.
+ #include "common.h"
+ #include "filesystem.h"
+ #include "client.h"
++#include "cl_ttf.h"
+ #include "qfont.h"
+ #include "swaplib.h"
+ 
+@@ -191,6 +192,15 @@ static int CL_CalcTabStop( const cl_font_t *font, int x )
+ 
+ int CL_DrawCharacter( float x, float y, int number, const rgba_t color, cl_font_t *font, int flags )
+ {
++	// HUD text (scoreboard, HUD and center messages, menus of plugins...): Verdana Bold like Windows,
++	// sharp at the screen's real resolution (cl_ttf.c), not the bitmap font stretched
++	if( font == &cls.creditsFont && FBitSet( flags, FONT_DRAW_HUD ) && TTF_Active( ))
++	{
++		if( number == '\t' )
++			return CL_CalcTabStop( font, x );
++		return TTF_DrawChar( x, y, number, color, FBitSet( flags, FONT_DRAW_UTF8 ) != 0 );
++	}
++
+ 	if( !font || !font->valid || y < -font->charHeight )
+ 		return 0;
+ 
+@@ -245,6 +255,9 @@ int CL_DrawCharacter( float x, float y, int number, const rgba_t color, cl_font_
+ 
+ int CL_DrawString( float x, float y, const char *s, const rgba_t color, cl_font_t *font, int flags )
+ {
++	if( font == &cls.creditsFont && FBitSet( flags, FONT_DRAW_HUD ) && TTF_Active( ))
++		return TTF_DrawString( x, y, s, color, flags );
++
+ 	int draw_len = 0;
+ 
+ 	if( !font || !font->valid )
+@@ -326,6 +339,12 @@ void CL_DrawCharacterLen( cl_font_t *font, int number, int *width, int *height )
+ 
+ void CL_DrawStringLen( cl_font_t *font, const char *s, int *width, int *height, int flags )
+ {
++	if( font == &cls.creditsFont && FBitSet( flags, FONT_DRAW_HUD ) && TTF_Active( ))
++	{
++		TTF_DrawStringLen( s, width, height, flags );
++		return;
++	}
++
+ 	int draw_len = 0;
+ 
+ 	if( !font || !font->valid )
+diff --git a/engine/client/cl_main.c b/engine/client/cl_main.c
+index df197e63..008f5158 100644
+--- a/engine/client/cl_main.c
++++ b/engine/client/cl_main.c
+@@ -16,6 +16,7 @@ GNU General Public License for more details.
+ #include <inttypes.h>
+ #include "common.h"
+ #include "client.h"
++#include "cl_ttf.h"
+ #include "net_encode.h"
+ #include "cl_tent.h"
+ #include "input.h"
+@@ -36,6 +37,15 @@ static CVAR_DEFINE_AUTO( cl_resend, "6.0", 0, "time to resend connect" );
+ CVAR_DEFINE( cl_allow_download, "cl_allowdownload", "1", FCVAR_ARCHIVE, "allow to downloading resources from the server" );
+ static CVAR_DEFINE( cl_allow_upload, "cl_allowupload", "1", FCVAR_ARCHIVE, "allow to uploading resources to the server" );
+ CVAR_DEFINE_AUTO( cl_download_ingame, "1", FCVAR_ARCHIVE, "allow to downloading resources while client is active" );
++CVAR_DEFINE_AUTO( cl_downloadurl, "", 0, "the download address (sv_downloadurl) the server sent, shown in the loading window" );
++// Options > Video > High quality picture (where Windows' greyed "Shaders" box was): off by default
++static CVAR_DEFINE_AUTO( r_high_quality, "0", FCVAR_ARCHIVE, "1 = the scene drawn at 1.5x and scaled down (smooth edges, sharper far textures) and 16x anisotropic filtering; needs more GPU" );
++// Options > Aim > Lower input latency (greyed on Windows here): 100 frames a second instead of 72,
++// input is read and sent every frame, so it gets to the game sooner
++// 1 once the 1999 network values (rate 25000, updates 20 / 30 a second) were raised to today's
++static CVAR_DEFINE_AUTO( cl_net_v2, "0", FCVAR_ARCHIVE, "internal: network settings brought up to date" );
++static CVAR_DEFINE_AUTO( cl_low_latency, "1", FCVAR_ARCHIVE, "1 = fps_max 100 (like Steam CS 1.6, input reaches the game sooner), 0 = fps_max 72 (old WON cap)" );
++CVAR_DEFINE_AUTO( mac_fkeys, "1", FCVAR_ARCHIVE, "Mac: while playing, the top row keys are F1-F12 (no fn needed; volume and the rest need fn then)" );
+ static CVAR_DEFINE_AUTO( cl_logofile, "lambda", FCVAR_ARCHIVE, "player logo name" );
+ static CVAR_DEFINE_AUTO( cl_logocolor, "255 120 24", FCVAR_ARCHIVE, "player logo color" );
+ static CVAR_DEFINE_AUTO( cl_logoext, "bmp", FCVAR_ARCHIVE, "temporary cvar to tell engine which logo must be packed" );
+@@ -67,9 +77,9 @@ CVAR_DEFINE_AUTO( hud_fontrender, "0", FCVAR_ARCHIVE, "hud font render mode (0:
+ CVAR_DEFINE_AUTO( hud_scale, "0", FCVAR_ARCHIVE|FCVAR_LATCH, "scale hud at current resolution" );
+ CVAR_DEFINE_AUTO( hud_scale_minimal_width, "640", FCVAR_ARCHIVE|FCVAR_LATCH, "if hud_scale results in a HUD virtual screen smaller than this value, it won't be applied" );
+ CVAR_DEFINE_AUTO( cl_solid_players, "1", 0, "Make all players not solid (can't traceline them)" );
+-CVAR_DEFINE_AUTO( cl_updaterate, "20", FCVAR_USERINFO|FCVAR_ARCHIVE, "refresh rate of server messages" );
++CVAR_DEFINE_AUTO( cl_updaterate, "100", FCVAR_USERINFO|FCVAR_ARCHIVE, "refresh rate of server messages" );
+ CVAR_DEFINE_AUTO( cl_showevents, "0", FCVAR_ARCHIVE, "show events playback" );
+-CVAR_DEFINE_AUTO( cl_cmdrate, "30", FCVAR_ARCHIVE, "Max number of command packets sent to server per second" );
++CVAR_DEFINE_AUTO( cl_cmdrate, "100", FCVAR_ARCHIVE, "Max number of command packets sent to server per second" );
+ CVAR_DEFINE( cl_interp, "ex_interp", "0.1", FCVAR_ARCHIVE | FCVAR_FILTERABLE, "Interpolate object positions starting this many seconds in past" );
+ CVAR_DEFINE_AUTO( cl_nointerp, "0", 0, "disable interpolation of entities and players" );
+ static CVAR_DEFINE_AUTO( cl_dlmax, "0", FCVAR_USERINFO|FCVAR_ARCHIVE, "max allowed outcoming fragment size" );
+@@ -95,10 +105,11 @@ static CVAR_DEFINE_AUTO( name, username, FCVAR_USERINFO|FCVAR_ARCHIVE|FCVAR_PRIN
+ static CVAR_DEFINE_AUTO( model, "", FCVAR_USERINFO|FCVAR_ARCHIVE|FCVAR_FILTERABLE, "player model ('player' is a singleplayer model)" );
+ static CVAR_DEFINE_AUTO( topcolor, "0", FCVAR_USERINFO|FCVAR_ARCHIVE|FCVAR_FILTERABLE, "player top color" );
+ static CVAR_DEFINE_AUTO( bottomcolor, "0", FCVAR_USERINFO|FCVAR_ARCHIVE|FCVAR_FILTERABLE, "player bottom color" );
+-CVAR_DEFINE_AUTO( rate, "25000", FCVAR_USERINFO|FCVAR_ARCHIVE|FCVAR_FILTERABLE, "player network rate" );
++CVAR_DEFINE_AUTO( rate, "100000", FCVAR_USERINFO|FCVAR_ARCHIVE|FCVAR_FILTERABLE, "player network rate" );
+ 
+ CVAR_DEFINE_AUTO( cl_ticket_generator, "revemu2013", FCVAR_ARCHIVE|FCVAR_PRIVILEGED, "you wouldn't steal a car" );
+-static CVAR_DEFINE_AUTO( cl_advertise_engine_in_name, "1", FCVAR_ARCHIVE|FCVAR_PRIVILEGED, "add [Xash3D] to the nickname when connecting to GoldSrc servers" );
++// cvar "cl_name_engine_tag" (was cl_advertise_engine_in_name, on): off, the name is the player's own
++static CVAR_DEFINE( cl_advertise_engine_in_name, "cl_name_engine_tag", "0", FCVAR_ARCHIVE|FCVAR_PRIVILEGED, "add [Xash3D] to the nickname when connecting to GoldSrc servers" );
+ static CVAR_DEFINE_AUTO( cl_log_outofband, "0", FCVAR_ARCHIVE, "log out of band messages, can be useful for server admins and for engine debugging" );
+ static CVAR_DEFINE_AUTO( cl_autorecord, "0", 0, "automatically start recording a demo after joining the server" );
+ 
+@@ -1296,6 +1307,7 @@ static void CL_SendConnectPacket( connprotocol_t proto, int challenge )
+ 			if( SteamBroker_InitiateGameConnection( adr, challenge ))
+ 			{
+ 				// we are waiting for the broker response...
++				CL_SetConnectStage( "Logging in with your Steam account" );
+ 				cls.broker_wait = true;
+ 				cls.timestart = Platform_DoubleTime();
+ 				return;
+@@ -1488,6 +1500,9 @@ static void CL_CheckForResend( void )
+ 	else if( !cls.broker_wait )
+ 	{
+ 		Con_Printf( "Connecting to %s... (retry #%i)\n", cls.servername, cls.connect_retry );
++		if( cls.connect_retry > 1 )
++			CL_SetConnectStage( "Contacting the server: no answer yet, asking again (try %i)", cls.connect_retry );
++		else CL_SetConnectStage( "Contacting the server" );
+ 		CL_SendGetChallenge( adr );
+ 	}
+ }
+@@ -1632,7 +1647,7 @@ static void CL_Connect_f( void )
+ 	CL_Disconnect();
+ 
+ 	// TESTTEST: a see console during connection
+-	if( !CL_BeginMenuProgress( server ))
++	if( !CL_BeginMenuProgress( server ) && !con_window_enabled( ))
+ 	{
+ 		UI_SetActiveMenu( false );
+ 		Key_SetKeyDest( key_console );
+@@ -1903,6 +1918,7 @@ void CL_Disconnect( void )
+ 
+ 	cls.state = ca_disconnected;
+ 	memset( &cls.serveradr, 0, sizeof( cls.serveradr ));
++	Cvar_DirectSet( &cl_downloadurl, "" );
+ 
+ 	// the menu's loading dialog: back to where the connection was started from
+ 	if( s_menu_progress || !cls.demoplayback )
+@@ -1915,8 +1931,15 @@ void CL_Disconnect( void )
+ 	cls.signon = 0;
+ 	cls.net_protocol = PROTO_CURRENT;
+ 
+-	// back to menu in non-developer mode
+-	if( host_developer.value || cls.key_dest == key_menu )
++	// the download line in the corner and the bar: nothing is downloading any more
++	// (Cancel during a download left "Downloading ... 45%" on screen)
++	Cvar_SetValue( "scr_download", -1.0f );
++	host.downloadfile[0] = 0;
++	host.downloadcount = 0;
++
++	// back to the menu, also with developer on (it dropped to the old full-screen console;
++	// the Console window is in the menu: con_window)
++	if( cls.key_dest == key_menu || ( host_developer.value && !con_window_enabled( )))
+ 		return;
+ 
+ 	UI_SetActiveMenu( true );
+@@ -2089,7 +2112,7 @@ static void CL_Retry_f( void )
+ 	Con_Printf( "Commencing connection retry to %s\n", cls.servername );
+ 	CL_Disconnect();
+ 
+-	if( !CL_BeginMenuProgress( cls.servername ))
++	if( !CL_BeginMenuProgress( cls.servername ) && !con_window_enabled( ))
+ 	{
+ 		UI_SetActiveMenu( false );
+ 		Key_SetKeyDest( key_console );
+@@ -2827,6 +2850,13 @@ static void CL_Challenge( const char *c, netadr_t from, sizebuf_t *msg )
+ 			cls.server_steamid = strtoull( Cmd_Argv( 3 ), NULL, 10 );
+ 			cls.vac2_secure = Q_atoi( Cmd_Argv( 4 ));
+ 		}
++		else cls.vac2_secure = false; // not the last server's
++		// the menu's loading window says "This server is VAC secured." (any join, like Windows)
++		{
++			static convar_t *joinVac;
++			if( !joinVac ) joinVac = Cvar_Get( "cl_join_vac", "0", 0, "the server being joined is VAC secured (from its challenge)" );
++			Cvar_DirectSet( joinVac, cls.steam_auth && cls.vac2_secure ? "1" : "0" );
++		}
+ 	}
+ 
+ 	cls.bandwidth_test.challenge = Q_atoi( Cmd_Argv( 1 ));
+@@ -2884,6 +2914,33 @@ static void CL_ErrorMsg( const char *c, const char *args, netadr_t from, sizebuf
+ 	// always followed by disconnect message
+ }
+ 
++// a server that turns non-Steam players away ("STEAM validation rejected", "Steam only..."):
++// steam_only_servers.txt, the server browser's Steam-only mark
++void CL_NoteSteamReject( const char *reason )
++{
++	if( !reason || !Q_stristr( reason, "steam" ))
++		return;
++	if( !Q_stristr( reason, "valid" ) && !Q_stristr( reason, "reject" ) && !Q_stristr( reason, "only" ) &&
++		!Q_stristr( reason, "auth" ) && !Q_stristr( reason, "ticket" ) && !Q_stristr( reason, "non-steam" ))
++		return;
++	if( !Q_stricmp( cl_ticket_generator.string, "steam" ))
++		return; // with Steam login this is a different problem (Steam not running), not a Steam-only server
++	const char *adr = NET_AdrToString( cls.netchan.remote_address );
++	if( !cls.netchan.remote_address.port )
++	{
++		netadr_t a;
++		if( !NET_StringToAdr( cls.servername, &a )) return;
++		adr = NET_AdrToString( a );
++	}
++	char *list = (char *)FS_LoadFile( "steam_only_servers.txt", NULL, true );
++	qboolean have = list && Q_strstr( list, adr );
++	if( list ) Mem_Free( list );
++	if( have ) return;
++	file_t *f = FS_Open( "steam_only_servers.txt", "a", true );
++	if( f ) { FS_Printf( f, "%s\n", adr ); FS_Close( f ); }
++	Con_Printf( "%s only lets in players logged in with Steam: marked Steam-only in the server list\n", adr );
++}
++
+ static void CL_Reject( const char *c, const char *args, netadr_t from )
+ {
+ 	// this message only used during connection
+@@ -2894,6 +2951,7 @@ static void CL_Reject( const char *c, const char *args, netadr_t from )
+ 	if( !CL_IsFromConnectingServer( from ))
+ 		return;
+ 
++	CL_NoteSteamReject( args );
+ 	CL_ErrorMsg( c, args, from, NULL );
+ 
+ 	// a disconnect message from the server, which will happen if the server
+@@ -3782,8 +3840,83 @@ static void CL_ListMessages_f( void )
+ CL_InitLocal
+ =================
+ */
++// what joining a server is doing right now, for the loading window (menu reads these cvars)
++static CVAR_DEFINE_AUTO( cl_connect_stage, "", FCVAR_PRIVILEGED, "what joining a server is doing now (loading window)" );
++static CVAR_DEFINE_AUTO( cl_joined_server, "", FCVAR_PRIVILEGED, "\"address unixtime\" of the last server joined (the menu's History tab)" );
++static CVAR_DEFINE_AUTO( cl_dl_missing, "0", FCVAR_PRIVILEGED, "files the server's web download address doesn't have (this join)" );
++
++char cl_remote_host[128]; // the server's name ("Remote host"), for notes
++
++/*
++A server tried to send us to another server (a blocked "connect" / "redirect" from the server):
++scummy lobbies do this to push players to their real servers. The server goes into
++blocked_servers.txt, hidden from the browser from now on (the Blacklist tab undoes it).
++*/
++void CL_ServerTriedCommand( const char *name, const char *args )
++{
++	qboolean keys = !Q_stricmp( name, "bind" ) || !Q_stricmp( name, "unbind" ) || !Q_stricmp( name, "unbindall" );
++	if( Q_stricmp( name, "connect" ) && Q_stricmp( name, "redirect" ) && !keys )
++		return;
++	if( cls.state < ca_connected || cls.demoplayback || Host_IsLocalClient( ) || !cls.servername[0] )
++		return;
++
++	// "connect <this same server>" is a plain reconnect
++	if( !keys && args && Q_strstr( args, cls.servername ))
++		return;
++
++	char line[512];
++	fs_offset_t len = 0;
++	byte *old = FS_LoadFile( "blocked_servers.txt", &len, true );
++	if( old )
++	{
++		char *copy = Mem_Calloc( host.mempool, len + 1 );
++		memcpy( copy, old, len );
++		Mem_Free( old );
++		qboolean have = Q_strstr( copy, cls.servername ) != NULL;
++		Mem_Free( copy );
++		if( have ) return;
++	}
++
++	char host_name[96], target[96];
++	Q_strncpy( host_name, cl_remote_host[0] ? cl_remote_host : cls.servername, sizeof( host_name ));
++	Q_strncpy( target, args ? args : "", sizeof( target ));
++	for( char *c = host_name; *c; c++ ) if( *c == '\n' || *c == '\r' ) *c = ' ';
++	for( char *c = target; *c; c++ ) if( *c == '\n' || *c == '\r' || *c == '"' ) *c = ' ';
++	time_t tt = time( NULL );
++	struct tm *t = localtime( &tt );
++	char why[160];
++	if( keys ) Q_snprintf( why, sizeof( why ), "tried to change your keys (%s %s)", name, target );
++	else Q_snprintf( why, sizeof( why ), "tried to send you to %s", target[0] ? target : "another server" );
++	Q_snprintf( line, sizeof( line ), "%s\n// %s - %s (added automatically %02d.%02d.%04d)\n%s\n",
++		old ? "" : "// Servers hidden from the server browser everywhere except your Favorites.\n",
++		host_name, why, t->tm_mday, t->tm_mon + 1, t->tm_year + 1900, cls.servername );
++
++	file_t *f = FS_Open( "blocked_servers.txt", "a", true );
++	if( f ) { FS_Print( f, line ); FS_Close( f ); }
++	Con_Printf( "This server %s (blocked): it is hidden from the server browser from now on (Blacklist tab to undo)\n", why );
++}
++
++void CL_SetConnectStage( const char *fmt, ... )
++{
++	char buf[256];
++	va_list args;
++	va_start( args, fmt );
++	Q_vsnprintf( buf, sizeof( buf ), fmt, args );
++	va_end( args );
++	if( Q_strcmp( buf, cl_connect_stage.string ))
++		Cvar_DirectSet( &cl_connect_stage, buf );
++}
++
++void CL_CountMissingDownload( void )
++{
++	Cvar_DirectSetValue( &cl_dl_missing, cl_dl_missing.value + 1 );
++}
++
+ static void CL_InitLocal( void )
+ {
++	Cvar_RegisterVariable( &cl_connect_stage );
++	Cvar_RegisterVariable( &cl_joined_server );
++	Cvar_RegisterVariable( &cl_dl_missing );
+ 	cls.state = ca_disconnected;
+ 	cls.signon = 0;
+ 	memset( &cls.serveradr, 0, sizeof( cls.serveradr ) );
+@@ -3803,6 +3936,15 @@ static void CL_InitLocal( void )
+ 	Cvar_RegisterVariable( &cl_allow_upload );
+ 	Cvar_RegisterVariable( &cl_allow_download );
+ 	Cvar_RegisterVariable( &cl_download_ingame );
++	Cvar_RegisterVariable( &cl_downloadurl );
++	Cvar_RegisterVariable( &mac_fkeys );
++	Cvar_RegisterVariable( &r_high_quality );
++	Cvar_RegisterVariable( &cl_low_latency );
++	Cvar_RegisterVariable( &cl_net_v2 );
++	{
++		extern convar_t hud_sprite_upscale; // cl_sprite.c
++		Cvar_RegisterVariable( &hud_sprite_upscale );
++	}
+ 	Cvar_RegisterVariable( &cl_logofile );
+ 	Cvar_RegisterVariable( &cl_logocolor );
+ 	Cvar_RegisterVariable( &cl_logoext );
+@@ -3833,7 +3975,8 @@ static void CL_InitLocal( void )
+ 
+ 	// userinfo
+ 	Cvar_RegisterVariable( &cl_nopred );
+-	Q_strncpy( username, Sys_GetCurrentUser(), sizeof( username ));	// initialize before registering variable
++	// a new player's name (not the Mac's login name: it would show on every server)
++	Q_strncpy( username, "macOS player", sizeof( username ));	// initialize before registering variable
+ 	Cvar_RegisterVariable( &name );
+ 	Cvar_Get( "ui_username", username, FCVAR_READ_ONLY|FCVAR_PRIVILEGED, "default user name" );
+ 	Cvar_RegisterVariable( &model );
+@@ -3867,6 +4010,7 @@ static void CL_InitLocal( void )
+ 	Cvar_RegisterVariable( &hud_fontrender );
+ 	Cvar_RegisterVariable( &hud_scale );
+ 	Cvar_RegisterVariable( &hud_scale_minimal_width );
++	TTF_Init();
+ 	Cvar_RegisterVariable( &cl_showevents );
+ 	Cvar_Get( "lastdemo", "", FCVAR_ARCHIVE, "last played demo" );
+ 	Cvar_RegisterVariable( &ui_renderworld );
+@@ -4017,8 +4161,111 @@ Host_ClientFrame
+ 
+ ==================
+ */
++// r_high_quality sets the renderer's own settings when it changes (also on start, from the config)
++static void CL_CheckHighQuality( void )
++{
++	// once, after the config was read: the old defaults up to what Steam players use. rate 25000
++	// let the server send 25 KB a second: downloads and joining (the server info) crawled.
++	// Values changed by hand stay; after this, whatever is set stays too.
++	if( !cl_net_v2.value && host.framecount > 1 )
++	{
++		if( rate.value <= 25000 ) Cvar_Set( "rate", "100000" );
++		if( cl_updaterate.value <= 20 ) Cvar_Set( "cl_updaterate", "100" );
++		if( cl_cmdrate.value <= 30 ) Cvar_Set( "cl_cmdrate", "100" );
++		if( cl_dlmax.value > 1024 || cl_dlmax.value < 512 ) Cvar_Set( "cl_dlmax", "1024" ); // GoldSrc servers' most
++		Cvar_Set( "cl_net_v2", "1" );
++	}
++
++	static int applied = -1;
++	int on = r_high_quality.value != 0.0f;
++
++	if( on != applied )
++	{
++		if( applied != -1 || on ) // off at start: the player's own r_scene_scale / gl_anisotropy stay
++		{
++			Cvar_Set( "r_scene_scale", on ? "1.5" : "1.0" );
++			Cvar_Set( "gl_anisotropy", on ? "16" : "8" );
++		}
++		applied = on;
++	}
++
++	// the same for Lower input latency
++	static int latency = -1;
++	int fast = cl_low_latency.value != 0.0f;
++	if( fast != latency )
++	{
++		// only when switched in Options: a fps_max typed in the console (99.5...) stays
++		if( latency != -1 )
++			Cvar_Set( "fps_max", fast ? "100" : "72" );
++		latency = fast;
++	}
++}
++
++// how long joining a server took, by stage, to joins.log in the game folder (and the console):
++// "the server didn't answer" / "server info" / "downloads" / "loading" tell what to fix
++static void CL_JoinTimer( void )
++{
++	static int last = ca_disconnected;
++	static double start, connected, dl_time, dl_last;
++	static int dl_max;
++	static qboolean http;
++	double now = Platform_DoubleTime();
++
++	if( cls.state == ca_connected || cls.state == ca_validate )
++	{
++		if( host.downloadcount > 0 )
++		{
++			if( dl_last > 0 ) dl_time += now - dl_last;
++			dl_last = now;
++			dl_max = Q_max( dl_max, host.downloadcount );
++			if( cl.http_download ) http = true;
++		}
++		else dl_last = 0;
++	}
++
++	if( cls.state == last )
++		return;
++
++	if( cls.state == ca_disconnected || cls.state == ca_active )
++		CL_SetConnectStage( "" );
++
++	// every join, however it was started (server browser, console, a friend's invite): History
++	if( cls.state == ca_active && last != ca_active && !cls.demoplayback && !Host_IsLocalClient( ))
++	{
++		char joined[128];
++		Q_snprintf( joined, sizeof( joined ), "%s %lld", NET_AdrToString( cls.netchan.remote_address ), (long long)time( NULL ));
++		Cvar_DirectSet( &cl_joined_server, joined );
++	}
++
++	if( cls.state == ca_connecting && last == ca_disconnected )
++	{
++		Cvar_DirectSet( &cl_dl_missing, "0" );
++		start = now; connected = 0; dl_time = 0; dl_last = 0; dl_max = 0; http = false;
++	}
++	else if( cls.state == ca_connected && !connected && start > 0 )
++		connected = now;
++	else if(( cls.state == ca_active || cls.state == ca_disconnected ) && start > 0 && !cls.demoplayback && !Host_IsLocalClient( ))
++	{
++		char line[512];
++		struct tm *t; time_t tt = time( NULL ); t = localtime( &tt );
++		double answer = ( connected ? connected : now ) - start;
++		double rest = connected ? now - connected : 0;
++		Q_snprintf( line, sizeof( line ), "%02d:%02d:%02d %s %s in %.1f s: server answer %.1f s, server info + loading %.1f s (downloads %.1f s, %d files, %s; rate %s)\n",
++			t->tm_hour, t->tm_min, t->tm_sec, cls.servername, cls.state == ca_active ? "joined" : "gave up / disconnected",
++			now - start, answer, Q_max( 0.0, rest - dl_time ), dl_time, dl_max, http ? "web (sv_downloadurl)" : "from the game server", rate.string );
++		Con_Printf( "%s", line );
++		file_t *f = FS_Open( "joins.log", "a", true );
++		if( f ) { FS_Print( f, line ); FS_Close( f ); }
++		start = 0;
++	}
++	last = cls.state;
++}
++
+ void Host_ClientFrame( void )
+ {
++	CL_CheckHighQuality();
++	CL_JoinTimer();
++
+ 	// if client is not active, do nothing
+ 	if( !cls.initialized ) return;
+ 	if( cls.key_dest == key_game && cls.state == ca_active && !Con_Visible() )
+@@ -4028,13 +4275,17 @@ void Host_ClientFrame( void )
+ 	// the incoming messages have been read
+ 	if( !SV_Active( )) CL_SendCommand ();
+ 
++	Hitch_Phase( HITCH_CLIENTDLL );
+ 	clgame.dllFuncs.pfnFrame( host.frametime );
++	Hitch_Phase( HITCH_OTHER );
+ 
+ 	// remember last received framenum
+ 	CL_SetLastUpdate ();
+ 
+ 	// read updates from server
++	Hitch_Phase( HITCH_PACKETS );
+ 	CL_ReadPackets ();
++	Hitch_Phase( HITCH_OTHER );
+ 
+ 	// do prediction again in case we got
+ 	// a new portion updates from server
+@@ -4044,7 +4295,9 @@ void Host_ClientFrame( void )
+ 	Voice_Idle( host.frametime );
+ 
+ 	// emit visible entities
++	Hitch_Phase( HITCH_ENTITIES );
+ 	CL_EmitEntities ();
++	Hitch_Phase( HITCH_OTHER );
+ 
+ 	// in case we lost connection
+ 	CL_CheckForResend ();
+@@ -4065,10 +4318,13 @@ void Host_ClientFrame( void )
+ 	VID_CheckChanges();
+ 
+ 	// update the screen
++	Hitch_Phase( HITCH_RENDER );
+ 	SCR_UpdateScreen ();
+ 
+ 	// update audio
++	Hitch_Phase( HITCH_SOUND );
+ 	SND_UpdateSound ();
++	Hitch_Phase( HITCH_OTHER );
+ 
+ 	// play avi-files
+ 	SCR_RunCinematic ();
+diff --git a/engine/client/cl_netgraph.c b/engine/client/cl_netgraph.c
+index fa40bf1a..0e1dbd5a 100644
+--- a/engine/client/cl_netgraph.c
++++ b/engine/client/cl_netgraph.c
+@@ -78,14 +78,20 @@ NetGraph_DrawRect
+ NetGraph_FillRGBA shortcut
+ ==========
+ */
++// net_graph is laid out in its own small pixels, ng_s screen pixels each: big enough to read on a
++// Retina screen (it was a tiny strip in the corner)
++static int ng_s = 1;
++cl_font_t *Con_GetScaledFont( int num, float s );
++
+ static void NetGraph_DrawRect( const wrect_t *rect, const byte colors[4] )
+ {
+ 	ref.dllFuncs.Color4ub( colors[0], colors[1], colors[2], colors[3] );	// color for this quad
+ 
+-	ref.dllFuncs.Vertex3f( rect->left, rect->top, 0 );
+-	ref.dllFuncs.Vertex3f( rect->left + rect->right, rect->top, 0 );
+-	ref.dllFuncs.Vertex3f( rect->left + rect->right, rect->top + rect->bottom, 0 );
+-	ref.dllFuncs.Vertex3f( rect->left, rect->top + rect->bottom, 0 );
++	float l = rect->left * ng_s, t = rect->top * ng_s, r = ( rect->left + rect->right ) * ng_s, b = ( rect->top + rect->bottom ) * ng_s;
++	ref.dllFuncs.Vertex3f( l, t, 0 );
++	ref.dllFuncs.Vertex3f( r, t, 0 );
++	ref.dllFuncs.Vertex3f( r, b, 0 );
++	ref.dllFuncs.Vertex3f( l, b, 0 );
+ }
+ 
+ /*
+@@ -362,7 +368,7 @@ NetGraph_DrawTextFields
+ static void NetGraph_DrawTextFields( int x, int y, int w, wrect_t rect, int count, float avg, int packet_loss, int packet_choke, int graphtype )
+ {
+ 	static int	lastout;
+-	cl_font_t *font = Con_GetFont( 0 );
++	cl_font_t *font = ng_s > 1 ? Con_GetScaledFont( 0, ng_s ) : Con_GetFont( 0 );
+ 	rgba_t		colors = { 0.9 * 255, 0.9 * 255, 0.7 * 255, 255 };
+ 	int		ptx = Q_max( x + w - NETGRAPH_LERP_HEIGHT - 1, 1 );
+ 	int		pty = Q_max( rect.top + rect.bottom - NETGRAPH_LERP_HEIGHT - 3, 1 );
+@@ -391,10 +397,10 @@ static void NetGraph_DrawTextFields( int x, int y, int w, wrect_t rect, int coun
+ 	{
+ 		y -= net_graphheight.value;
+ 
+-		CL_DrawStringf( font, x, y, colors, FONT_DRAW_NORENDERMODE, "%.1f fps" , 1.0f / framerate);
++		CL_DrawStringf( font, ( x ) * ng_s, ( y ) * ng_s, colors, FONT_DRAW_NORENDERMODE, "%.1f fps" , 1.0f / framerate);
+ 
+ 		if( avg > 1.0f )
+-			CL_DrawStringf( font, x + 75, y, colors, FONT_DRAW_NORENDERMODE, "%i ms" , (int)avg );
++			CL_DrawStringf( font, ( x + 75 ) * ng_s, ( y ) * ng_s, colors, FONT_DRAW_NORENDERMODE, "%i ms" , (int)avg );
+ 
+ 		y += 15;
+ 
+@@ -402,11 +408,11 @@ static void NetGraph_DrawTextFields( int x, int y, int w, wrect_t rect, int coun
+ 		if( !out ) out = lastout;
+ 		else lastout = out;
+ 
+-		CL_DrawStringf( font, x, y, colors, FONT_DRAW_NORENDERMODE,
++		CL_DrawStringf( font, ( x ) * ng_s, ( y ) * ng_s, colors, FONT_DRAW_NORENDERMODE,
+ 			"in :  %i %.2f kb/s", netstat_graph[j].msgbytes, cls.netchan.flow[FLOW_INCOMING].avgkbytespersec );
+ 		y += 15;
+ 
+-		CL_DrawStringf( font, x, y, colors, FONT_DRAW_NORENDERMODE,
++		CL_DrawStringf( font, ( x ) * ng_s, ( y ) * ng_s, colors, FONT_DRAW_NORENDERMODE,
+ 			"out:  %i %.2f kb/s", out, cls.netchan.flow[FLOW_OUTGOING].avgkbytespersec );
+ 		y += 15;
+ 
+@@ -415,14 +421,14 @@ static void NetGraph_DrawTextFields( int x, int y, int w, wrect_t rect, int coun
+ 			int	loss = (int)(( packet_loss + PACKETLOSS_AVG_FRAC ) - 0.01f );
+ 			int	choke = (int)(( packet_choke + PACKETCHOKE_AVG_FRAC ) - 0.01f );
+ 
+-			CL_DrawStringf( font, x, y, colors, FONT_DRAW_NORENDERMODE, "loss: %i choke: %i", loss, choke );
++			CL_DrawStringf( font, ( x ) * ng_s, ( y ) * ng_s, colors, FONT_DRAW_NORENDERMODE, "loss: %i choke: %i", loss, choke );
+ 		}
+ 	}
+ 
+ 	if( graphtype < 3 )
+-		CL_DrawStringf( font, ptx, pty, colors, FONT_DRAW_NORENDERMODE, "%i/s", (int)cl_cmdrate.value );
++		CL_DrawStringf( font, ( ptx ) * ng_s, ( pty ) * ng_s, colors, FONT_DRAW_NORENDERMODE, "%i/s", (int)cl_cmdrate.value );
+ 
+-	CL_DrawStringf( font, ptx, last_y, colors, FONT_DRAW_NORENDERMODE, "%i/s" , (int)cl_updaterate.value );
++	CL_DrawStringf( font, ( ptx ) * ng_s, ( last_y ) * ng_s, colors, FONT_DRAW_NORENDERMODE, "%i/s" , (int)cl_updaterate.value );
+ }
+ 
+ /*
+@@ -609,8 +615,8 @@ NetGraph_GetScreenPos
+ static void NetGraph_GetScreenPos( wrect_t *rect, int *w, int *x, int *y )
+ {
+ 	rect->left = rect->top = 0;
+-	rect->right = refState.width;
+-	rect->bottom = refState.height;
++	rect->right = refState.width / ng_s;
++	rect->bottom = refState.height / ng_s;
+ 
+ 	*w = Q_min( NET_TIMINGS, net_graphwidth.value );
+ 	if( rect->right < *w + 10 )
+@@ -665,6 +671,8 @@ void SCR_DrawNetGraph( void )
+ 	if( net_scale.value <= 0 )
+ 		Cvar_SetValue( "net_scale", 0.1f );
+ 
++	// about 800 of its pixels across the screen's height, like the game at 800x600
++	ng_s = Q_max( 1, (int)( refState.height / 700 ));
+ 	NetGraph_GetScreenPos( &rect, &w, &x, &y );
+ 
+ 	NetGraph_GetFrameData( &avg_ping, &ping_count );
+@@ -687,6 +695,33 @@ void SCR_DrawNetGraph( void )
+ 	}
+ }
+ 
++/*
++===========
++SCR_DrawNetGraphMenu
++
++net_graph in the menu (not in a game): no network to graph, but the fps line, where it is in a game,
++over the menu (it was simply missing there)
++===========
++*/
++void SCR_DrawNetGraphMenu( void )
++{
++	if( !host.allow_console || cls.state == ca_active || !net_graph.value )
++		return;
++	wrect_t rect;
++	int w, x, y;
++	ng_s = Q_max( 1, (int)( refState.height / 700 ));
++	NetGraph_GetScreenPos( &rect, &w, &x, &y );
++	framerate = FRAMERATE_AVG_FRAC * host.frametime + ( 1.0f - FRAMERATE_AVG_FRAC ) * framerate;
++	if( framerate <= 0.0f )
++		return;
++	cl_font_t *font = ng_s > 1 ? Con_GetScaledFont( 0, ng_s ) : Con_GetFont( 0 );
++	rgba_t colors = { 0.9 * 255, 0.9 * 255, 0.7 * 255, 255 };
++	y -= net_graphheight.value;
++	CL_SetFontRendermode( font );
++	CL_DrawStringf( font, x * ng_s, y * ng_s, colors, FONT_DRAW_NORENDERMODE, "%.1f fps", 1.0f / framerate );
++	CL_DrawStringf( font, x * ng_s, ( y + 15 ) * ng_s, colors, FONT_DRAW_NORENDERMODE, "not connected" );
++}
++
+ void CL_InitNetgraph( void )
+ {
+ 	Cvar_RegisterVariable( &net_graph );
+diff --git a/engine/client/cl_scrn.c b/engine/client/cl_scrn.c
+index 74220429..1af737f9 100644
+--- a/engine/client/cl_scrn.c
++++ b/engine/client/cl_scrn.c
+@@ -15,6 +15,7 @@ GNU General Public License for more details.
+ 
+ #include "common.h"
+ #include "client.h"
++#include "cl_ttf.h"
+ #include "vgui_draw.h"
+ #include "qfont.h"
+ #include "input.h"
+@@ -59,7 +60,7 @@ void SCR_DrawFPS( int height )
+ 	char		fpsstring[64];
+ 	int		offset;
+ 
+-	if( cls.state != ca_active || !cl_showfps.value || cl.background )
++	if( !cl_showfps.value ) // also in the menu and while joining (it was only shown in a game)
+ 		return;
+ 
+ 	switch( cls.scrshot_action )
+@@ -104,8 +105,25 @@ void SCR_DrawFPS( int height )
+ 		MakeRGBA( color, 255, 255, 255, 255 );
+ 	}
+ 
+-	Con_DrawStringLen( fpsstring, &offset, NULL );
+-	Con_DrawString( refState.width - offset - 4, height, fpsstring, color );
++	// in the HUD's TrueType font (the console font was Retina pixel size: tiny)
++	if( TTF_Active( ) && clgame.scrInfo.iWidth > 0 && clgame.scrInfo.iHeight > 0 )
++	{
++		float ys = refState.height / (float)clgame.scrInfo.iHeight;
++		TTF_DrawStringLen( fpsstring, &offset, NULL, FONT_DRAW_UTF8 | FONT_DRAW_HUD );
++		// away from the corner: on a MacBook in full screen the top edge and the round corners hide it
++		TTF_DrawString( clgame.scrInfo.iWidth - offset - 16, height / ys + 14, fpsstring, color, FONT_DRAW_UTF8 | FONT_DRAW_HUD );
++		return;
++	}
++
++	// the console font, made readable on a Retina screen (it was a few pixels tall)
++	{
++		cl_font_t *Con_GetScaledFont( int num, float s );
++		int sc = Q_max( 1, (int)( refState.height / 700 ));
++		cl_font_t *font = sc > 1 ? Con_GetScaledFont( 0, sc ) : Con_GetFont( 0 );
++		int len = 0;
++		CL_DrawStringLen( font, fpsstring, &len, NULL, 0 );
++		CL_DrawString( refState.width - len - 16 * sc, height + 14 * sc, fpsstring, color, font, 0 );
++	}
+ }
+ 
+ /*
+@@ -878,6 +896,7 @@ void SCR_VidInit( void )
+ 	memset( &clgame.ds, 0, sizeof( clgame.ds )); // reset a draw state
+ 	memset( &gameui.ds, 0, sizeof( gameui.ds )); // reset a draw state
+ 	memset( &clgame.centerPrint, 0, sizeof( clgame.centerPrint ));
++	TTF_VidInit(); // the HUD text pages are uploaded again
+ 
+ 	// update screen sizes for menu
+ 	if( gameui.globals )
+diff --git a/engine/client/cl_spray.c b/engine/client/cl_spray.c
+index cb7fa4f6..0ca9b22e 100644
+--- a/engine/client/cl_spray.c
++++ b/engine/client/cl_spray.c
+@@ -16,6 +16,7 @@ GNU General Public License for more details.
+ #include "common.h"
+ #include "client.h"
+ #include "imagelib.h"
++#include <limits.h>
+ 
+ #define SPRAY_MAX_SURFACE     12228
+ #define SPRAY_PALETTE_SIZE    256
+@@ -137,6 +138,22 @@ qboolean CL_ConvertImageToWAD3( const char *filename )
+ 		if( !quant || !quant->buffer || !quant->palette )
+ 			goto cleanup;
+ 
++		// index 255 is the transparent one in a "{LOGO" spray: pixels the quantizer put there are
++		// moved to the nearest other color first (they showed as holes for everyone)
++		{
++			const byte *p255 = quant->palette + 255 * 3;
++			int best = 0, bestd = INT_MAX;
++			for( int c = 0; c < 255; c++ )
++			{
++				const byte *pc = quant->palette + c * 3;
++				int d = ( pc[0] - p255[0] ) * ( pc[0] - p255[0] ) + ( pc[1] - p255[1] ) * ( pc[1] - p255[1] ) + ( pc[2] - p255[2] ) * ( pc[2] - p255[2] );
++				if( d < bestd ) { bestd = d; best = c; }
++			}
++			for( int i = 0; i < width * height; ++i )
++				if( quant->buffer[i] == 255 )
++					quant->buffer[i] = best;
++		}
++
+ 		// set index 255 for transparent pixels in rgba images
+ 		if( image->type == PF_RGBA_32 )
+ 		{
+diff --git a/engine/client/cl_sprite.c b/engine/client/cl_sprite.c
+index 29185659..0cd29038 100644
+--- a/engine/client/cl_sprite.c
++++ b/engine/client/cl_sprite.c
+@@ -146,6 +146,134 @@ static qboolean Mod_SpriteSearchForTextureReplacement( char *out, size_t size, c
+ 	return false;
+ }
+ 
++// HUD sprites are 640-pixel art drawn 2x or more on big (Retina) screens: the GPU's bilinear stretch
++// makes them soft, so they are made bigger once here with a sharper bicubic filter (alpha-premultiplied)
++// and drawn 1:1. hud_sprite_upscale 0 turns it off (for sprites loaded after that)
++CVAR_DEFINE_AUTO( hud_sprite_upscale, "1", FCVAR_ARCHIVE, "make HUD sprites sharper on big screens (sharper bicubic upscale)" );
++
++static void SPR_CubicWeights( float t, float w[4] )
++{
++	const float a = -0.6f; // Catmull-Rom is -0.5: a little crisper
++	float x;
++	x = 1.0f + t; w[0] = (( a * x - 5.0f * a ) * x + 8.0f * a ) * x - 4.0f * a;
++	x = t;        w[1] = (( a + 2.0f ) * x - ( a + 3.0f )) * x * x + 1.0f;
++	x = 1.0f - t; w[2] = (( a + 2.0f ) * x - ( a + 3.0f )) * x * x + 1.0f;
++	x = 2.0f - t; w[3] = (( a * x - 5.0f * a ) * x + 8.0f * a ) * x - 4.0f * a;
++}
++
++static qboolean SPR_UpscaleRGBA( rgbdata_t *pic, int k )
++{
++	int w = pic->width, h = pic->height, W = w * k, H = h * k;
++	float *pm, *tmp;
++	byte *dst;
++
++	if( pic->type != PF_RGBA_32 || W > 4096 || H > 4096 || w < 2 || h < 2 )
++		return false;
++
++	pm = Mem_Malloc( host.imagepool, sizeof( float ) * 4 * w * h );
++	tmp = Mem_Malloc( host.imagepool, sizeof( float ) * 4 * W * h );
++	dst = Mem_Malloc( host.imagepool, W * H * 4 );
++
++	for( int i = 0; i < w * h; i++ )
++	{
++		float a = pic->buffer[i * 4 + 3] / 255.0f;
++		pm[i * 4 + 0] = pic->buffer[i * 4 + 0] * a;
++		pm[i * 4 + 1] = pic->buffer[i * 4 + 1] * a;
++		pm[i * 4 + 2] = pic->buffer[i * 4 + 2] * a;
++		pm[i * 4 + 3] = pic->buffer[i * 4 + 3];
++	}
++
++	// across
++	for( int X = 0; X < W; X++ )
++	{
++		float sx = ( X + 0.5f ) / k - 0.5f, wx[4];
++		int x0 = (int)floorf( sx );
++		SPR_CubicWeights( sx - x0, wx );
++		for( int y = 0; y < h; y++ )
++		{
++			float acc[4] = { 0 };
++			for( int i = 0; i < 4; i++ )
++			{
++				const float *p = pm + ( y * w + bound( 0, x0 - 1 + i, w - 1 )) * 4;
++				acc[0] += p[0] * wx[i]; acc[1] += p[1] * wx[i]; acc[2] += p[2] * wx[i]; acc[3] += p[3] * wx[i];
++			}
++			memcpy( tmp + ( y * W + X ) * 4, acc, sizeof( acc ));
++		}
++	}
++
++	// down
++	for( int Y = 0; Y < H; Y++ )
++	{
++		float sy = ( Y + 0.5f ) / k - 0.5f, wy[4];
++		int y0 = (int)floorf( sy );
++		SPR_CubicWeights( sy - y0, wy );
++		for( int X = 0; X < W; X++ )
++		{
++			float acc[4] = { 0 };
++			for( int j = 0; j < 4; j++ )
++			{
++				const float *p = tmp + ( bound( 0, y0 - 1 + j, h - 1 ) * W + X ) * 4;
++				acc[0] += p[0] * wy[j]; acc[1] += p[1] * wy[j]; acc[2] += p[2] * wy[j]; acc[3] += p[3] * wy[j];
++			}
++			float a = bound( 0.0f, acc[3], 255.0f );
++			byte *o = dst + ( Y * W + X ) * 4;
++			if( a < 0.5f )
++			{
++				o[0] = o[1] = o[2] = o[3] = 0;
++				continue;
++			}
++			float inv = 255.0f / a;
++			o[0] = (byte)bound( 0.0f, acc[0] * inv + 0.5f, 255.0f );
++			o[1] = (byte)bound( 0.0f, acc[1] * inv + 0.5f, 255.0f );
++			o[2] = (byte)bound( 0.0f, acc[2] * inv + 0.5f, 255.0f );
++			o[3] = (byte)( a + 0.5f );
++		}
++	}
++
++	Mem_Free( pm );
++	Mem_Free( tmp );
++	Mem_Free( pic->buffer );
++	pic->buffer = dst;
++	pic->width = W;
++	pic->height = H;
++	pic->size = W * H * 4;
++	return true;
++}
++
++// how many times bigger the HUD is drawn than its sprites (1: no upscale)
++static int SPR_HudUpscale( void )
++{
++	float s;
++	if( !hud_sprite_upscale.value )
++		return 1;
++	s = clgame.scrInfo.iWidth > 0 ? refState.width / (float)clgame.scrInfo.iWidth : 1.0f;
++	return bound( 1, (int)( s + 0.75f ), 4 );
++}
++
++static int SPR_LoadHudTexture( const char *texname, const void *pin, size_t size, uint flags )
++{
++	int k = SPR_HudUpscale();
++	rgbdata_t *pic;
++	int tex;
++
++	if( k <= 1 )
++		return ref.dllFuncs.GL_LoadTexture( texname, pin, size, flags );
++
++	pic = FS_LoadImage( texname, pin, size );
++	if( !pic )
++		return ref.dllFuncs.GL_LoadTexture( texname, pin, size, flags );
++
++	Image_Process( &pic, 0, 0, IMAGE_FORCE_RGBA, 0.0f );
++	if( !SPR_UpscaleRGBA( pic, k ))
++	{
++		FS_FreeImage( pic );
++		return ref.dllFuncs.GL_LoadTexture( texname, pin, size, flags );
++	}
++	tex = ref.dllFuncs.GL_LoadTextureFromBuffer( texname, pic, flags, false );
++	FS_FreeImage( pic );
++	return tex;
++}
++
+ static const byte *Mod_SpriteLoadFrame( model_t *mod, const void *pin, mspriteframe_t **ppframe, int num )
+ {
+ 	dspriteframe_t pinframe;
+@@ -163,7 +291,7 @@ static const byte *Mod_SpriteLoadFrame( model_t *mod, const void *pin, mspritefr
+ 	if( FBitSet( mod->flags, MODEL_CLIENT )) // it's a HUD sprite
+ 	{
+ 		Q_snprintf( texname, sizeof( texname ), "#HUD/%s(%s:%i%i).spr", sprite_name, group_suffix, num / 10, num % 10 );
+-		gl_texturenum = ref.dllFuncs.GL_LoadTexture( texname, pin, pinframe.width * pinframe.height * bytes, r_texFlags );
++		gl_texturenum = SPR_LoadHudTexture( texname, pin, pinframe.width * pinframe.height * bytes, r_texFlags );
+ 	}
+ 	else
+ 	{
+diff --git a/engine/client/cl_steam.c b/engine/client/cl_steam.c
+index 51b5def6..72cc8989 100644
+--- a/engine/client/cl_steam.c
++++ b/engine/client/cl_steam.c
+@@ -498,8 +498,7 @@ void SteamBroker_Frame( void )
+ 		NET_NetadrSetType( &broker.adr, NA_UNDEFINED );
+ 	}
+ 
+-	if( Q_stricmp( cl_ticket_generator.string, "steam" ) != 0 )
+-		return;
++	// the helper also fetches scoreboard avatars without Steam login, so it is always used
+ 
+ 	// update state machine
+ 	switch( broker.state )
+@@ -519,8 +518,31 @@ void SteamBroker_Frame( void )
+ 	}
+ }
+ 
++// steam_avatar <steamid64>: the broker saves that player's Steam avatar as avatars/<id>.tga (scoreboard)
++static void SteamBroker_Avatar_f( void )
++{
++	char buf[64];
++	if( Cmd_Argc( ) != 2 || broker.state != SBRK_STATE_CONNECTED )
++		return;
++	int len = Q_snprintf( buf, sizeof( buf ), "sb_avatar %s", Cmd_Argv( 1 ));
++	if( len > 0 ) SteamBroker_SendFrame( buf, len );
++}
++
++// steam_friends: the broker writes friends_servers.txt (the server browser's Friends tab)
++static void SteamBroker_Friends_f( void )
++{
++	if( broker.state != SBRK_STATE_CONNECTED )
++	{
++		Con_Printf( "steam_friends: the Steam helper isn't running\n" );
++		return;
++	}
++	SteamBroker_SendFrame( "sb_friends", sizeof( "sb_friends" ) - 1 );
++}
++
+ void SteamBroker_Init( void )
+ {
++	Cmd_AddCommand( "steam_friends", SteamBroker_Friends_f, "Steam: list the servers your Steam friends play on (friends_servers.txt)" );
++	Cmd_AddCommand( "steam_avatar", SteamBroker_Avatar_f, "Steam login: fetch a player's Steam avatar for the scoreboard" );
+ 	broker.state = SBRK_STATE_IDLE;
+ 	broker.socket = INVALID_SOCKET;
+ 	broker.rx_buffer_pos = 0;
+diff --git a/engine/client/cl_tent.c b/engine/client/cl_tent.c
+index 95c85f7c..95c7943c 100644
+--- a/engine/client/cl_tent.c
++++ b/engine/client/cl_tent.c
+@@ -1836,6 +1836,13 @@ CL_ParseTempEntity
+ handle temp-entity messages
+ ==============
+ */
++// the content lock (Options > Lock): violence_hblood / violence_ablood 0 hide blood on this computer,
++// like the GoldSrc client (the cvars were only read by a local server)
++static qboolean CL_BloodHidden( qboolean alien )
++{
++	return Cvar_VariableValue( alien ? "violence_ablood" : "violence_hblood" ) == 0.0f;
++}
++
+ void CL_ParseTempEntity( sizebuf_t *msg, connprotocol_t proto )
+ {
+ 	sizebuf_t		buf, *pbuf;
+@@ -2146,6 +2153,7 @@ void CL_ParseTempEntity( sizebuf_t *msg, connprotocol_t proto )
+ 		pos2[2] = MSG_ReadCoord( pbuf );
+ 		color = MSG_ReadByte( pbuf );
+ 		count = MSG_ReadByte( pbuf );
++		if( CL_BloodHidden( false )) break;
+ 		if( type == TE_BLOOD ) R_Blood( pos, pos2, color, count );
+ 		else R_BloodStream( pos, pos2, color, count );
+ 		break;
+@@ -2278,7 +2286,8 @@ void CL_ParseTempEntity( sizebuf_t *msg, connprotocol_t proto )
+ 		decalIndex = MSG_ReadShort( pbuf );	// sprite #2
+ 		color = MSG_ReadByte( pbuf );
+ 		scale = (float)MSG_ReadByte( pbuf );
+-		R_BloodSprite( pos, color, modelIndex, decalIndex, scale );
++		if( !CL_BloodHidden( false ))
++			R_BloodSprite( pos, color, modelIndex, decalIndex, scale );
+ 		break;
+ 	case TE_PROJECTILE:
+ 		pos[0] = MSG_ReadCoord( pbuf );
+@@ -2874,6 +2883,8 @@ custom temporary decal
+ */
+ void GAME_EXPORT CL_FireCustomDecal( int textureIndex, int entityIndex, int modelIndex, float *pos, int flags, float scale )
+ {
++	if( textureIndex <= 0 )
++		return; // a hidden decal (content lock), not an error
+ 	ref.dllFuncs.R_DecalShoot( textureIndex, entityIndex, modelIndex, pos, flags, scale );
+ }
+ 
+@@ -2970,6 +2981,15 @@ int GAME_EXPORT CL_DecalIndex( int id )
+ {
+ 	id = bound( 0, id, MAX_DECALS - 1 );
+ 
++	// blood splats on walls: none with the content lock on ({blood1, {bigblood1; {yblood1 is alien)
++	{
++		const char *d = host.draw_decals[id];
++		if( d[0] == '{' && ( !Q_strnicmp( d + 1, "blood", 5 ) || !Q_strnicmp( d + 1, "bigblood", 8 )) && CL_BloodHidden( false ))
++			return 0;
++		if( d[0] == '{' && ( !Q_strnicmp( d + 1, "yblood", 6 ) || !Q_strnicmp( d + 1, "bigyblood", 9 )) && CL_BloodHidden( true ))
++			return 0;
++	}
++
+ 	if( cl.decal_index[id] == 0 )
+ 	{
+ 		int gl_texturenum = 0;
+diff --git a/engine/client/cl_ttf.c b/engine/client/cl_ttf.c
+new file mode 100644
+index 00000000..d9d59fdb
+--- /dev/null
++++ b/engine/client/cl_ttf.c
+@@ -0,0 +1,674 @@
++/*
++cl_ttf.c -- the game's HUD text (chat, kill notices, names...) in a TrueType font
++
++The Windows game draws pfnDrawConsoleString text with VGUI2's "EngineFont"
++(valve/resource/TrackerScheme.res): Verdana, weight 600 (bold), with a drop
++shadow, 13..70 px tall by screen height. The bitmap console font stretched up
++looked rough, more so on a Retina screen, and had only 256 characters.
++
++Glyphs are drawn from the font files at the real pixel size (Retina included)
++the first time they are needed, into 1024x1024 texture pages. Any Unicode
++character is shown: what Verdana lacks comes from Arial Unicode and the CJK
++system fonts.
++
++hud_ttf 0 goes back to the console font; hud_ttf_size scales the text
++(1 = the Windows size).
++
++This program is free software: you can redistribute it and/or modify
++it under the terms of the GNU General Public License as published by
++the Free Software Foundation, either version 3 of the License, or
++(at your option) any later version.
++*/
++
++#include "common.h"
++#include "client.h"
++
++#include <math.h>
++#include <stdlib.h>
++#include <string.h>
++
++#include "cl_ttf.h"
++
++#define STBTT_STATIC
++#define STB_TRUETYPE_IMPLEMENTATION
++#include "../../3rdparty/mainui/font/stb_truetype.h"
++
++CVAR_DEFINE_AUTO( hud_ttf, "1", FCVAR_ARCHIVE, "HUD text (chat, kill notices, names) in Verdana Bold like the Windows game; 0 = console font" );
++CVAR_DEFINE_AUTO( hud_ttf_size, "1", FCVAR_ARCHIVE, "size of the HUD text, 1 = the Windows size (0.75 to 2)" );
++
++#define TTF_PAGE      1024
++#define TTF_PAGES     4
++#define TTF_GLYPHS    4096 // hash slots (power of two)
++
++typedef struct
++{
++	int  code;     // unicode code point, 0 = free slot
++	int  px;       // pixel height it was drawn at
++	short page;    // -1: nothing to draw (space), but advance is valid
++	short x, y, w, h;
++	short xoff, yoff;
++	float advance; // pixels
++	int   face;    // which font it came from (kerning only within one)
++} ttf_glyph_t;
++
++typedef struct
++{
++	byte    *data;
++	stbtt_fontinfo info;
++	qboolean ok;
++} ttf_face_t;
++
++static const char *ttf_files[] =
++{
++	"/System/Library/Fonts/Supplemental/Verdana Bold.ttf", // EngineFont
++	"/System/Library/Fonts/Supplemental/Arial Unicode.ttf", // Cyrillic, Greek, Arabic, most of CJK...
++	"/System/Library/Fonts/Hiragino Sans GB.ttc",           // Chinese, Japanese
++	"/System/Library/Fonts/AppleSDGothicNeo.ttc",           // Korean
++};
++
++static struct
++{
++	qboolean     tried;
++	ttf_face_t   faces[ARRAYSIZE( ttf_files )];
++	int          numFaces;
++	ttf_glyph_t  glyphs[TTF_GLYPHS];
++	int          used;
++	byte        *pixels[TTF_PAGES]; // RGBA
++	int          tex[TTF_PAGES];
++	qboolean     dirty[TTF_PAGES];
++	int          pages;
++	int          penX, penY, rowH; // shelf packing in the last page
++} ttf;
++
++static byte *TTF_ReadFile( const char *path, size_t *len )
++{
++	FILE *f = fopen( path, "rb" );
++	byte *buf;
++	long n;
++
++	if( !f )
++		return NULL;
++	fseek( f, 0, SEEK_END );
++	n = ftell( f );
++	fseek( f, 0, SEEK_SET );
++	if( n <= 0 || n > 64 * 1024 * 1024 )
++	{
++		fclose( f );
++		return NULL;
++	}
++	buf = malloc( n );
++	if( buf && fread( buf, 1, n, f ) != (size_t)n )
++	{
++		free( buf );
++		buf = NULL;
++	}
++	fclose( f );
++	*len = n;
++	return buf;
++}
++
++static void TTF_Load( void )
++{
++	ttf.tried = true;
++	for( int i = 0; i < ARRAYSIZE( ttf_files ); i++ )
++	{
++		size_t len = 0;
++		ttf_face_t *face = &ttf.faces[ttf.numFaces];
++
++		face->data = TTF_ReadFile( ttf_files[i], &len );
++		if( !face->data )
++		{
++			if( i == 0 )
++				return; // no Verdana Bold: keep the console font
++			continue;
++		}
++		if( !stbtt_InitFont( &face->info, face->data, stbtt_GetFontOffsetForIndex( face->data, 0 )))
++		{
++			free( face->data );
++			face->data = NULL;
++			if( i == 0 )
++				return;
++			continue;
++		}
++		face->ok = true;
++		ttf.numFaces++;
++	}
++	if( ttf.numFaces )
++		Con_Reportf( "HUD text: %s (+%d fallback fonts)\n", ttf_files[0], ttf.numFaces - 1 );
++}
++
++static void TTF_Reset( void )
++{
++	memset( ttf.glyphs, 0, sizeof( ttf.glyphs ));
++	ttf.used = 0;
++	for( int i = 0; i < ttf.pages; i++ )
++	{
++		memset( ttf.pixels[i], 0, TTF_PAGE * TTF_PAGE * 4 );
++		ttf.dirty[i] = true;
++	}
++	ttf.pages = ttf.pixels[0] ? 1 : 0;
++	ttf.penX = ttf.penY = ttf.rowH = 0;
++}
++
++// a place for a w x h glyph, in a new page when the last one is full
++static qboolean TTF_Alloc( int w, int h, int *page, int *x, int *y )
++{
++	if( w > TTF_PAGE - 2 || h > TTF_PAGE - 2 )
++		return false;
++	if( !ttf.pages || ttf.penX + w + 1 > TTF_PAGE )
++	{
++		ttf.penX = 0;
++		ttf.penY += ttf.rowH + 1;
++		ttf.rowH = 0;
++	}
++	if( !ttf.pages || ttf.penY + h + 1 > TTF_PAGE )
++	{
++		if( ttf.pages >= TTF_PAGES )
++			return false;
++		if( !ttf.pixels[ttf.pages] )
++			ttf.pixels[ttf.pages] = calloc( 1, TTF_PAGE * TTF_PAGE * 4 );
++		if( !ttf.pixels[ttf.pages] )
++			return false;
++		ttf.dirty[ttf.pages] = true;
++		ttf.pages++;
++		ttf.penX = ttf.penY = ttf.rowH = 0;
++	}
++	*page = ttf.pages - 1;
++	*x = ttf.penX + 1;
++	*y = ttf.penY + 1;
++	ttf.penX += w + 1;
++	ttf.rowH = Q_max( ttf.rowH, h );
++	return true;
++}
++
++static float TTF_Scale( int face, int px )
++{
++	return stbtt_ScaleForPixelHeight( &ttf.faces[face].info, px );
++}
++
++static ttf_glyph_t *TTF_Glyph( int code, int px )
++{
++	uint h = ((uint)code * 2654435761u ) ^ ((uint)px * 40503u );
++	ttf_glyph_t *g = NULL;
++	int face = 0, index = 0;
++
++	for( int i = 0; i < TTF_GLYPHS; i++ )
++	{
++		ttf_glyph_t *slot = &ttf.glyphs[( h + i ) & ( TTF_GLYPHS - 1 )];
++		if( slot->code == code && slot->px == px )
++			return slot;
++		if( !slot->code )
++		{
++			g = slot;
++			break;
++		}
++	}
++
++	// the cache or the pages are full: start over (a resolution change, many languages)
++	if( !g || ttf.used > TTF_GLYPHS * 3 / 4 )
++	{
++		TTF_Reset();
++		return TTF_Glyph( code, px );
++	}
++
++	// the first font that has this character
++	for( face = 0; face < ttf.numFaces; face++ )
++	{
++		index = stbtt_FindGlyphIndex( &ttf.faces[face].info, code );
++		if( index )
++			break;
++	}
++	if( face == ttf.numFaces )
++	{
++		// no font has it (emoji, flags like the "🇺🇦" in server names): nothing, not "?"
++		g->code = code;
++		g->px = px;
++		g->face = 0;
++		g->advance = 0.0f;
++		g->page = -1;
++		g->w = g->h = g->xoff = g->yoff = 0;
++		ttf.used++;
++		return g;
++	}
++
++	{
++		const stbtt_fontinfo *info = &ttf.faces[face].info;
++		float scale = TTF_Scale( face, px );
++		int adv, lsb, x0, y0, x1, y1;
++
++		stbtt_GetGlyphHMetrics( info, index, &adv, &lsb );
++		stbtt_GetGlyphBitmapBox( info, index, scale, scale, &x0, &y0, &x1, &y1 );
++
++		g->code = code;
++		g->px = px;
++		g->face = face;
++		g->advance = adv * scale;
++		g->page = -1;
++		g->xoff = x0;
++		g->yoff = y0;
++		g->w = x1 - x0;
++		g->h = y1 - y0;
++		ttf.used++;
++
++		if( g->w > 0 && g->h > 0 )
++		{
++			int page, x, y;
++			byte *alpha = malloc( g->w * g->h );
++
++			qboolean fits = alpha && TTF_Alloc( g->w, g->h, &page, &x, &y );
++			if( alpha && !fits && g->w < TTF_PAGE / 2 && g->h < TTF_PAGE / 2 && ttf.used > 1 )
++			{
++				// the pages are full: start over with this one
++				free( alpha );
++				TTF_Reset();
++				return TTF_Glyph( code, px );
++			}
++			if( fits )
++			{
++				stbtt_MakeGlyphBitmap( info, alpha, g->w, g->h, g->w, scale, scale, index );
++				for( int row = 0; row < g->h; row++ )
++				{
++					byte *dst = ttf.pixels[page] + (( y + row ) * TTF_PAGE + x ) * 4;
++					for( int col = 0; col < g->w; col++, dst += 4 )
++					{
++						dst[0] = dst[1] = dst[2] = 255;
++						dst[3] = alpha[row * g->w + col];
++					}
++				}
++				g->page = page;
++				g->x = x;
++				g->y = y;
++				ttf.dirty[page] = true;
++			}
++			free( alpha );
++		}
++	}
++	return g;
++}
++
++static void TTF_Upload( int page )
++{
++	rgbdata_t pic = { 0 };
++	string name;
++
++	if( !ttf.dirty[page] )
++		return;
++	ttf.dirty[page] = false;
++
++	pic.width = pic.height = TTF_PAGE;
++	pic.depth = 1;
++	pic.type = PF_RGBA_32;
++	pic.flags = IMAGE_HAS_ALPHA|IMAGE_HAS_COLOR;
++	pic.numMips = 1;
++	pic.buffer = ttf.pixels[page];
++	pic.size = TTF_PAGE * TTF_PAGE * 4;
++
++	Q_snprintf( name, sizeof( name ), "*hudttf%d", page );
++	// update when it exists (asking for an update of a missing texture is a Host_Error)
++	ttf.tex[page] = ref.dllFuncs.GL_LoadTextureFromBuffer( name, &pic, TF_IMAGE, ref.dllFuncs.GL_FindTexture( name ) != 0 );
++}
++
++// Windows' EngineFont height for this screen height (TrackerScheme.res)
++static int TTF_WindowsTall( int yres )
++{
++	if( yres < 600 ) return 13;
++	if( yres < 768 ) return 15;
++	if( yres < 1024 ) return 16;
++	if( yres < 1300 ) return 21;
++	if( yres < 1700 ) return 28;
++	if( yres < 1900 ) return 35;
++	if( yres < 2500 ) return 42;
++	if( yres < 3000 ) return 56;
++	return 70;
++}
++
++// screen pixels per HUD unit (the HUD can be scaled: hud_scale, Retina)
++static void TTF_ScreenScale( float *xs, float *ys )
++{
++	*xs = clgame.scrInfo.iWidth > 0 ? refState.width / (float)clgame.scrInfo.iWidth : 1.0f;
++	*ys = clgame.scrInfo.iHeight > 0 ? refState.height / (float)clgame.scrInfo.iHeight : 1.0f;
++}
++
++static int TTF_PixelHeight( void )
++{
++	float xs, ys;
++	int yres = clgame.scrInfo.iHeight > 0 ? clgame.scrInfo.iHeight : refState.height;
++	float size = bound( 0.75f, hud_ttf_size.value, 2.0f );
++
++	TTF_ScreenScale( &xs, &ys );
++	return Q_max( 6, Q_rint( TTF_WindowsTall( yres ) * size * ys ));
++}
++
++qboolean TTF_Active( void )
++{
++	if( !hud_ttf.value )
++		return false;
++	if( !ttf.tried )
++		TTF_Load();
++	return ttf.numFaces > 0;
++}
++
++// next character: UTF-8, or (a byte that isn't UTF-8) Windows-1251 like the console font
++static int TTF_NextChar( const char **ps )
++{
++	const byte *s = (const byte *)*ps;
++	int c = s[0], n = 0, code;
++
++	if( c < 0x80 )
++	{
++		*ps += 1;
++		return c;
++	}
++	if(( c & 0xE0 ) == 0xC0 ) { n = 1; code = c & 0x1F; }
++	else if(( c & 0xF0 ) == 0xE0 ) { n = 2; code = c & 0x0F; }
++	else if(( c & 0xF8 ) == 0xF0 ) { n = 3; code = c & 0x07; }
++	else n = -1;
++
++	for( int i = 1; n > 0 && i <= n; i++ )
++	{
++		if(( s[i] & 0xC0 ) != 0x80 )
++		{
++			n = -1;
++			break;
++		}
++		code = ( code << 6 ) | ( s[i] & 0x3F );
++	}
++	if( n > 0 )
++	{
++		*ps += n + 1;
++		return code;
++	}
++
++	*ps += 1;
++	if( c >= 0xC0 ) return 0x410 + ( c - 0xC0 ); // А..я
++	if( c == 0xA8 ) return 0x401;              // Ё
++	if( c == 0xB8 ) return 0x451;              // ё
++	return c;                                  // Latin-1
++}
++
++static float TTF_Kern( const ttf_glyph_t *a, const ttf_glyph_t *b, int px )
++{
++	if( !a || !b || a->face != b->face )
++		return 0.0f;
++	return stbtt_GetCodepointKernAdvance( &ttf.faces[a->face].info, a->code, b->code ) * TTF_Scale( a->face, px );
++}
++
++static void TTF_LineMetrics( int px, int *ascent, int *lineH )
++{
++	int asc, desc, gap;
++	float scale = TTF_Scale( 0, px );
++
++	stbtt_GetFontVMetrics( &ttf.faces[0].info, &asc, &desc, &gap );
++	*ascent = Q_rint( asc * scale );
++	*lineH = Q_rint(( asc - desc ) * scale );
++}
++
++static void TTF_Quad( const ttf_glyph_t *g, float x, float y )
++{
++	float s1 = g->x / (float)TTF_PAGE, t1 = g->y / (float)TTF_PAGE;
++	float s2 = ( g->x + g->w ) / (float)TTF_PAGE, t2 = ( g->y + g->h ) / (float)TTF_PAGE;
++
++	ref.dllFuncs.R_DrawStretchPic( x, y, g->w, g->h, s1, t1, s2, t2, ttf.tex[g->page] );
++}
++
++// draws like CL_DrawString (colour codes, new lines); x, y and the result in HUD units
++int TTF_DrawString( float x, float y, const char *s, const rgba_t color, int flags )
++{
++	float xs, ys, pen = 0.0f, longest = 0.0f;
++	int px, ascent, lineH, line = 0;
++	int shadow;
++	rgba_t cur;
++	const ttf_glyph_t *prev = NULL;
++	const char *p;
++
++	if( !s || !*s )
++		return 0;
++
++	px = TTF_PixelHeight();
++	TTF_ScreenScale( &xs, &ys );
++	TTF_LineMetrics( px, &ascent, &lineH );
++	shadow = Q_max( 1, Q_rint( ys ));
++
++	// all glyphs first, so each page is uploaded once
++	for( p = s; *p; )
++	{
++		if( IsColorString( p )) { p += 2; continue; }
++		{
++			int c = TTF_NextChar( &p );
++			if( c >= 32 )
++				TTF_Glyph( c, px );
++		}
++	}
++	for( int i = 0; i < ttf.pages; i++ )
++		TTF_Upload( i );
++
++	ref.dllFuncs.GL_SetRenderMode( kRenderTransTexture );
++	Vector4Copy( color, cur );
++
++	// two passes: VGUI's drop shadow (black, one HUD pixel down and right), then the text
++	for( int pass = 0; pass < 2; pass++ )
++	{
++		float bx = Q_rint( x * xs ), by = Q_rint( y * ys );
++
++		pen = 0.0f;
++		line = 0;
++		prev = NULL;
++		Vector4Copy( color, cur );
++		if( pass == 0 )
++			ref.dllFuncs.Color4ub( 0, 0, 0, color[3] );
++		else
++			ref.dllFuncs.Color4ub( color[0], color[1], color[2], color[3] );
++
++		for( p = s; *p; )
++		{
++			int c;
++			const ttf_glyph_t *g;
++
++			if( *p == '\n' )
++			{
++				p++;
++				if( !*p )
++					break;
++				if( !FBitSet( flags, FONT_DRAW_NOLF ))
++				{
++					longest = Q_max( longest, pen );
++					pen = 0.0f;
++					prev = NULL;
++					line++;
++				}
++				if( pass == 1 && FBitSet( flags, FONT_DRAW_RESETCOLORONLF ))
++					ref.dllFuncs.Color4ub( color[0], color[1], color[2], color[3] );
++				continue;
++			}
++			if( IsColorString( p ))
++			{
++				if( pass == 1 && !FBitSet( flags, FONT_DRAW_FORCECOL ))
++				{
++					const byte *cc = g_color_table[ColorIndex( p[1] )];
++					ref.dllFuncs.Color4ub( cc[0], cc[1], cc[2], color[3] );
++				}
++				p += 2;
++				continue;
++			}
++
++			c = TTF_NextChar( &p );
++			if( c < 32 )
++				continue;
++			g = TTF_Glyph( c, px );
++			pen += TTF_Kern( prev, g, px );
++			if( g->page >= 0 && ttf.tex[g->page] )
++			{
++				float gx = bx + Q_rint( pen ) + g->xoff + ( pass == 0 ? shadow : 0 );
++				float gy = by + line * lineH + ascent + g->yoff + ( pass == 0 ? shadow : 0 );
++				TTF_Quad( g, gx, gy );
++			}
++			pen += g->advance;
++			prev = g;
++		}
++	}
++
++	return (int)ceil( pen / xs ); // the last line, like CL_DrawString
++}
++
++void TTF_DrawStringLen( const char *s, int *width, int *height, int flags )
++{
++	float xs, ys, pen = 0.0f, longest = 0.0f;
++	int px, ascent, lineH, lines = 1;
++	const ttf_glyph_t *prev = NULL;
++
++	px = TTF_PixelHeight();
++	TTF_ScreenScale( &xs, &ys );
++	TTF_LineMetrics( px, &ascent, &lineH );
++
++	while( s && *s )
++	{
++		const ttf_glyph_t *g;
++		int c;
++
++		if( *s == '\n' )
++		{
++			s++;
++			if( !*s )
++				break;
++			if( !FBitSet( flags, FONT_DRAW_NOLF ))
++			{
++				longest = Q_max( longest, pen );
++				pen = 0.0f;
++				prev = NULL;
++				lines++;
++			}
++			continue;
++		}
++		if( IsColorString( s ))
++		{
++			s += 2;
++			continue;
++		}
++		c = TTF_NextChar( &s );
++		if( c < 32 )
++			continue;
++		g = TTF_Glyph( c, px );
++		pen += TTF_Kern( prev, g, px ) + g->advance;
++		prev = g;
++	}
++	longest = Q_max( longest, pen );
++
++	if( width ) *width = (int)ceil( longest / xs );
++	if( height ) *height = (int)ceil(( lineH * lines ) / ys );
++}
++
++// Windows-1251 byte (the console charset) to Unicode
++static int TTF_FromCP1251( int c )
++{
++	static const unsigned short hi[64] = // 0x80..0xBF
++	{
++		0x0402,0x0403,0x201A,0x0453,0x201E,0x2026,0x2020,0x2021,0x20AC,0x2030,0x0409,0x2039,0x040A,0x040C,0x040B,0x040F,
++		0x0452,0x2018,0x2019,0x201C,0x201D,0x2022,0x2013,0x2014,0x0020,0x2122,0x0459,0x203A,0x045A,0x045C,0x045B,0x045F,
++		0x00A0,0x040E,0x045E,0x0408,0x00A4,0x0490,0x00A6,0x00A7,0x0401,0x00A9,0x0404,0x00AB,0x00AC,0x00AD,0x00AE,0x0407,
++		0x00B0,0x00B1,0x0406,0x0456,0x0491,0x00B5,0x00B6,0x00B7,0x0451,0x2116,0x0454,0x00BB,0x0458,0x0405,0x0455,0x0457,
++	};
++	c &= 255;
++	if( c < 0x80 ) return c;
++	if( c >= 0xC0 ) return 0x410 + ( c - 0xC0 );
++	return hi[c - 0x80];
++}
++
++// the client lays HUD text out with SCREENINFO charWidths / iCharHeight: give it this font's sizes
++void TTF_ScreenInfo( SCREENINFO *info )
++{
++	float xs, ys;
++	int px, ascent, lineH;
++
++	if( !TTF_Active( ))
++		return;
++	px = TTF_PixelHeight();
++	TTF_ScreenScale( &xs, &ys );
++	TTF_LineMetrics( px, &ascent, &lineH );
++	info->iCharHeight = Q_max( 1, Q_rint( lineH / ys ));
++	for( int i = 0; i < 256; i++ )
++	{
++		int code = TTF_FromCP1251( i );
++		info->charWidths[i] = code < 32 ? 0 : Q_max( 0, Q_rint( TTF_Glyph( code, px )->advance / xs ));
++	}
++}
++
++static void TTF_GlyphAt( const ttf_glyph_t *g, float px_x, float px_y, int shadow, const rgba_t color )
++{
++	if( g->page < 0 || !ttf.tex[g->page] )
++		return;
++	ref.dllFuncs.Color4ub( 0, 0, 0, color[3] );
++	TTF_Quad( g, px_x + g->xoff + shadow, px_y + g->yoff + shadow );
++	ref.dllFuncs.Color4ub( color[0], color[1], color[2], color[3] );
++	TTF_Quad( g, px_x + g->xoff, px_y + g->yoff );
++}
++
++// one HUD character (pfnDrawCharacter, the scoreboard, HUD messages...): a UTF-8 byte (utf8) or a
++// Windows-1251 one; returns the width in HUD units. Text drawn character by character keeps the
++// exact pen position between calls, so the spacing is as even as a whole string
++int TTF_DrawChar( float x, float y, int byte, const rgba_t color, qboolean utf8 )
++{
++	static int u_code, u_left;            // UTF-8 being decoded
++	static float pen_end;                 // where the last character ended (screen pixels)
++	static int pen_x, pen_y = -99999;     // ... and that point in HUD units
++	float xs, ys, start;
++	int px, ascent, lineH, code, end;
++	const ttf_glyph_t *g;
++
++	byte &= 255;
++	if( utf8 )
++	{
++		if( byte < 0x80 ) { u_left = 0; code = byte; }
++		else if(( byte & 0xC0 ) == 0x80 )
++		{
++			if( !u_left ) return 0;
++			u_code = ( u_code << 6 ) | ( byte & 0x3F );
++			if( --u_left ) return 0;
++			code = u_code;
++		}
++		else if(( byte & 0xE0 ) == 0xC0 ) { u_code = byte & 0x1F; u_left = 1; return 0; }
++		else if(( byte & 0xF0 ) == 0xE0 ) { u_code = byte & 0x0F; u_left = 2; return 0; }
++		else if(( byte & 0xF8 ) == 0xF0 ) { u_code = byte & 0x07; u_left = 3; return 0; }
++		else { u_left = 0; code = TTF_FromCP1251( byte ); }
++	}
++	else code = TTF_FromCP1251( byte );
++
++	if( code < 32 )
++		return 0;
++
++	px = TTF_PixelHeight();
++	TTF_ScreenScale( &xs, &ys );
++	TTF_LineMetrics( px, &ascent, &lineH );
++	g = TTF_Glyph( code, px );
++	for( int i = 0; i < ttf.pages; i++ )
++		TTF_Upload( i );
++
++	start = ( (int)x == pen_x && (int)y == pen_y ) ? pen_end : Q_rint( x * xs );
++	if( code != ' ' )
++	{
++		ref.dllFuncs.GL_SetRenderMode( kRenderTransTexture );
++		TTF_GlyphAt( g, Q_rint( start ), Q_rint( y * ys ) + ascent, Q_max( 1, Q_rint( ys )), color );
++		ref.dllFuncs.Color4ub( 255, 255, 255, 255 );
++	}
++
++	pen_end = start + g->advance;
++	end = Q_rint( pen_end / xs );
++	pen_x = end;
++	pen_y = (int)y;
++	return Q_max( 0, end - (int)x );
++}
++
++void TTF_Init( void )
++{
++	Cvar_RegisterVariable( &hud_ttf );
++	Cvar_RegisterVariable( &hud_ttf_size );
++}
++
++// textures are gone after a renderer restart: draw the pages again
++void TTF_VidInit( void )
++{
++	for( int i = 0; i < ttf.pages; i++ )
++	{
++		ttf.tex[i] = 0;
++		ttf.dirty[i] = true;
++	}
++}
+diff --git a/engine/client/cl_ttf.h b/engine/client/cl_ttf.h
+new file mode 100644
+index 00000000..6cc44c4c
+--- /dev/null
++++ b/engine/client/cl_ttf.h
+@@ -0,0 +1,16 @@
++/*
++cl_ttf.h -- HUD text in a TrueType font (see cl_ttf.c)
++*/
++#pragma once
++#ifndef CL_TTF_H
++#define CL_TTF_H
++
++void TTF_Init( void );
++void TTF_VidInit( void );
++qboolean TTF_Active( void );
++int TTF_DrawString( float x, float y, const char *s, const rgba_t color, int flags );
++void TTF_DrawStringLen( const char *s, int *width, int *height, int flags );
++int TTF_DrawChar( float x, float y, int byte, const rgba_t color, qboolean utf8 );
++void TTF_ScreenInfo( SCREENINFO *info );
++
++#endif // CL_TTF_H
+diff --git a/engine/client/cl_view.c b/engine/client/cl_view.c
+index 38480e87..22133486 100644
+--- a/engine/client/cl_view.c
++++ b/engine/client/cl_view.c
+@@ -569,6 +569,26 @@ void V_PostRender( void )
+ 		ref.dllFuncs.R_ShowTextures();
+ 		R_ShowTree();
+ 		UI_UpdateMenu( host.realtime );
++
++		// keys going to a menu that isn't open (none of the menu's windows, no team / buy menu, the
++		// menu says so in ui_client_open): nothing moved or worked in game until a restart.
++		// After a moment the keys go back to the game.
++		{
++			static double since;
++			if( cls.key_dest == key_menu && cls.state == ca_active && !cls.demoplayback &&
++				!UI_IsVisible( ) && !Cvar_VariableInteger( "ui_client_open" ))
++			{
++				if( !since ) since = host.realtime;
++				else if( host.realtime - since > 0.3 )
++				{
++					Con_Printf( "Keys were going to a menu that isn't open: given back to the game\n" );
++					Key_ClearStates( );
++					Key_SetKeyDest( key_game );
++					since = 0;
++				}
++			}
++			else since = 0;
++		}
+ 		Con_DrawVersion();
+ 		Con_DrawConsole();
+ 		if( !CL_MenuShowsProgress( ) || !UI_IsVisible( ))
+diff --git a/engine/client/client.h b/engine/client/client.h
+index 0e3e6de0..2df687ce 100644
+--- a/engine/client/client.h
++++ b/engine/client/client.h
+@@ -694,6 +694,7 @@ extern convar_t	mp_decals;
+ extern convar_t	cl_logomaxdim;
+ extern convar_t	cl_allow_download;
+ extern convar_t	cl_download_ingame;
++extern convar_t	cl_downloadurl;
+ extern convar_t	cl_nopred;
+ extern convar_t	cl_timeout;
+ extern convar_t	cl_interp;
+@@ -800,6 +801,8 @@ void CL_SignonReply( connprotocol_t proto );
+ void CL_ClearState( void );
+ void CL_SetCheatState( qboolean multiplayer, qboolean allow_cheats );
+ void CL_SendGoldSrcConnectPacket( netadr_t adr, int challenge, const void *ticket, size_t ticketlen );
++void CL_SetConnectStage( const char *fmt, ... ) FORMAT_CHECK( 1 );
++void CL_NoteSteamReject( const char *reason );
+ void CL_NotifyServerListResponse( void );
+ qboolean CL_NetRequestSend( net_request_t *nr );
+ void CL_Escape_f( void );
+@@ -995,6 +998,7 @@ int R_GetSpriteTexture( const model_t *m_pSpriteModel, int frame );
+ //
+ void CL_InitNetgraph( void );
+ void SCR_DrawNetGraph( void );
++void SCR_DrawNetGraphMenu( void );
+ 
+ //
+ // cl_view.c
+diff --git a/engine/client/con_window_api.h b/engine/client/con_window_api.h
+index af712f61..9cf034d0 100644
+--- a/engine/client/con_window_api.h
++++ b/engine/client/con_window_api.h
+@@ -1,7 +1,7 @@
+ // lets the menu draw its own Console window (the Windows game's console)
+ #ifndef CON_WINDOW_API_H
+ #define CON_WINDOW_API_H
+-#define CON_WINDOW_API_VERSION 1
++#define CON_WINDOW_API_VERSION 2
+ typedef struct con_window_api_s
+ {
+ 	int version;
+@@ -9,5 +9,7 @@ typedef struct con_window_api_s
+ 	int ( *NumLines )( void );             // stored lines, oldest first
+ 	const char *( *Line )( int i, int *length, int *wrapped ); // not 0-terminated; wrapped: continues on the next line
+ 	void ( *Complete )( char *buf, int size ); // Tab completion in place, prints the matches
++	// every command (kind 0), cvar (1) and alias (2): suggestions while typing, the command list
++	void ( *List )( void ( *cb )( const char *name, const char *value, const char *desc, int kind, void *ctx ), void *ctx );
+ } con_window_api_t;
+ #endif
+diff --git a/engine/client/console.c b/engine/client/console.c
+index 1329a358..4736e1ed 100644
+--- a/engine/client/console.c
++++ b/engine/client/console.c
+@@ -15,6 +15,7 @@ GNU General Public License for more details.
+ 
+ #include "common.h"
+ #include "client.h"
++#include "cl_ttf.h"
+ #include "keydefs.h"
+ #include "protocol.h"		// get the protocol version
+ #include "con_nprint.h"
+@@ -34,7 +35,7 @@ static CVAR_DEFINE_AUTO( con_window, "1", FCVAR_ARCHIVE, "console key opens the
+ // set by the client dll around drawing the chat (hud_saytext_scale): text the game dll
+ // draws with the console font is drawn this much bigger
+ static CVAR_DEFINE_AUTO( hud_textscale, "1", 0, "scale of console-font text drawn by the game dll (chat)" );
+-static CVAR_DEFINE_AUTO( hud_textsize, "1.5", FCVAR_ARCHIVE, "size of the game's console-font texts (kill notices, menus, scoreboard...), 1 to 3" );
++static CVAR_DEFINE_AUTO( hud_textsize, "1", FCVAR_ARCHIVE, "size of the game's console-font texts (kill notices, menus, scoreboard...), 1 to 3" );
+ static CVAR_DEFINE_AUTO( con_fontnum, "-1", FCVAR_ARCHIVE, "console font number (0, 1 or 2), -1 for autoselect" );
+ static CVAR_DEFINE_AUTO( con_color, "240 180 24", FCVAR_ARCHIVE, "set a custom console color" );
+ static CVAR_DEFINE_AUTO( scr_drawversion, "1", FCVAR_ARCHIVE, "draw version in menu or screenshots, doesn't affect console" );
+@@ -314,6 +315,12 @@ static void Con_MessageMode2_f( void )
+ Con_ToggleConsole_f
+ ================
+ */
++// the console key opens the menu's Console window (con_window 1, menu has menu_console)
++qboolean con_window_enabled( void )
++{
++	return con_window.value && Cmd_Exists( "menu_console" );
++}
++
+ void Con_ToggleConsole_f( void )
+ {
+ 	if( !host.allow_console || UI_CreditsActive( ))
+@@ -906,6 +913,16 @@ cl_font_t *Con_GetHudFont( int num )
+ 	return con.hudFont.valid ? &con.hudFont : &con.chars[num];
+ }
+ 
++// a console font at s times its size (net_graph on a Retina screen)
++cl_font_t *Con_GetScaledFont( int num, float s )
++{
++	float old = hud_textscale.value;
++	hud_textscale.value = s;
++	cl_font_t *f = Con_GetHudFont( num );
++	hud_textscale.value = old;
++	return f;
++}
++
+ void GAME_EXPORT Con_DrawStringLen( const char *pText, int *length, int *height )
+ {
+ 	CL_DrawStringLen( con.curFont, pText, length, height, FONT_DRAW_UTF8 );
+@@ -2225,7 +2242,9 @@ void Con_DrawDebug( void )
+ {
+ 	static double	timeStart;
+ 
+-	if( scr_download.value != -1.0f )
++	// the engine's own download line (top right): the loading window shows the download,
++	// so only with developer on
++	if( scr_download.value != -1.0f && host_developer.value )
+ 	{
+ 		string dlstring;
+ 		int length;
+@@ -2243,7 +2262,8 @@ void Con_DrawDebug( void )
+ 		timeStart = host.realtime;
+ 	}
+ 
+-	if( !host.allow_console || Con_BackgroundMapActive( ))
++	// debug lines (Con_NPrintf: "update too old", mods' debug text) only with developer, like Windows
++	if( !host.allow_console || !host_developer.value || Con_BackgroundMapActive( ))
+ 		return;
+ 
+ 	if( con.draw_notify && !Con_Visible( ))
+@@ -2269,7 +2289,9 @@ static void Con_DrawNotify( void )
+ 
+ 	int x = con.curFont->charWidths[' ']; // offset one space at left screen side
+ 
+-	if( host.allow_console && !Con_BackgroundMapActive( ))
++	// console lines at the top of the screen in a game: like the Windows game only with developer 1
++	// (the launcher allows the console, so every server message used to flash up there)
++	if( host.allow_console && host_developer.value && !Con_BackgroundMapActive( ))
+ 	{
+ 		for( int i = Q_max( 0, CON_LINES_COUNT - con.num_times ); i < CON_LINES_COUNT; i++ )
+ 		{
+@@ -2283,14 +2305,55 @@ static void Con_DrawNotify( void )
+ 		}
+ 	}
+ 
++	if( cls.key_dest == key_message && TTF_Active( ) && clgame.scrInfo.iWidth > 0 )
++	{
++		// the line you type in the HUD's TrueType font, where the chat is (HUD units from the
++		// client: bottom left, above the chat lines), not tiny at the top of the screen
++		int hx = -1, hy = -1, w, lineH;
++		char buf[MAX_STRING * 2];
++		rgba_t white = { 255, 255, 255, 255 };
++
++		if( clgame.dllFuncs.pfnChatInputPosition )
++			clgame.dllFuncs.pfnChatInputPosition( &hx, &hy );
++		TTF_DrawStringLen( "M", NULL, &lineH, FONT_DRAW_UTF8 | FONT_DRAW_HUD );
++		if( hx < 0 || hy < 0 )
++		{
++			hx = 10;
++			hy = clgame.scrInfo.iHeight - 60 - lineH;
++		}
++
++		Q_snprintf( buf, sizeof( buf ), "%s: ", con.chat_cmd );
++		int start = hx + TTF_DrawString( hx, hy, buf, white, FONT_DRAW_UTF8 | FONT_DRAW_HUD );
++
++		// what's typed, the cursor where it is
++		const char *text = con.chat.buffer;
++		Q_strncpy( buf, text, Q_min( (int)sizeof( buf ), con.chat.cursor + 1 ));
++		TTF_DrawStringLen( buf, &w, NULL, FONT_DRAW_UTF8 | FONT_DRAW_HUD );
++		if( *buf == 0 ) w = 0;
++		TTF_DrawString( start, hy, text, white, FONT_DRAW_UTF8 | FONT_DRAW_HUD );
++		if(( int )( host.realtime * 4 ) & 1 )
++			TTF_DrawString( start + w, hy, "_", white, FONT_DRAW_UTF8 | FONT_DRAW_HUD );
++
++		ref.dllFuncs.Color4ub( 255, 255, 255, 255 );
++		return;
++	}
++
+ 	if( cls.key_dest == key_message )
+ 	{
+ 		string	buf;
+ 		int	len;
+ 
+-		// update chatline position from client.dll
++		// update chatline position from client.dll (HUD units: to screen pixels)
+ 		if( clgame.dllFuncs.pfnChatInputPosition )
+-			clgame.dllFuncs.pfnChatInputPosition( &x, &y );
++		{
++			int hx = -1, hy = -1;
++			clgame.dllFuncs.pfnChatInputPosition( &hx, &hy );
++			if( hx >= 0 && hy >= 0 && clgame.scrInfo.iWidth > 0 && clgame.scrInfo.iHeight > 0 )
++			{
++				x = hx * refState.width / clgame.scrInfo.iWidth;
++				y = hy * refState.height / clgame.scrInfo.iHeight;
++			}
++		}
+ 
+ 		Q_snprintf( buf, sizeof( buf ), "%s: ", con.chat_cmd );
+ 
+@@ -2510,7 +2573,12 @@ void Con_DrawConsole( void )
+ 	switch( cls.state )
+ 	{
+ 	case ca_disconnected:
+-		if( cls.key_dest != key_menu )
++		if( cls.key_dest != key_menu && con_window_enabled( ))
++		{
++			// the Windows game never shows the old full-screen console: the menu instead
++			UI_SetActiveMenu( true );
++		}
++		else if( cls.key_dest != key_menu )
+ 		{
+ 			Con_DrawSolidConsole( refState.height );
+ 			Key_SetKeyDest( key_console );
+@@ -3012,7 +3080,37 @@ static void ConWin_Complete( char *buf, int size )
+ 	Q_strncpy( buf, ( input.buffer[0] == '\\' || input.buffer[0] == '/' ) ? input.buffer + 1 : input.buffer, size );
+ }
+ 
+-static con_window_api_t con_window_api = { CON_WINDOW_API_VERSION, ConWin_Serial, ConWin_NumLines, ConWin_Line, ConWin_Complete };
++typedef struct
++{
++	void ( *cb )( const char *name, const char *value, const char *desc, int kind, void *ctx );
++	void *ctx;
++	int kind;
++} conwin_list_t;
++
++static void ConWin_ListPair( const char *name, const void *value, const void *desc, void *ptr )
++{
++	conwin_list_t *l = ptr;
++	if( l->kind == 0 )
++	{
++		// commands come with their description; aliases with their text and no description
++		if( desc ) l->cb( name, "", (const char *)desc, 0, l->ctx );
++		else l->cb( name, (const char *)value, "", 2, l->ctx );
++		return;
++	}
++	convar_t *var = Cvar_FindVar( name );
++	if( var && FBitSet( var->flags, FCVAR_PROTECTED )) value = "***"; // passwords
++	l->cb( name, (const char *)value, desc ? (const char *)desc : "", 1, l->ctx );
++}
++
++static void ConWin_List( void ( *cb )( const char *name, const char *value, const char *desc, int kind, void *ctx ), void *ctx )
++{
++	conwin_list_t l = { cb, ctx, 0 };
++	Cmd_LookupCmds( NULL, &l, ConWin_ListPair );
++	l.kind = 1;
++	Cvar_LookupVars( 0, NULL, &l, ConWin_ListPair );
++}
++
++static con_window_api_t con_window_api = { CON_WINDOW_API_VERSION, ConWin_Serial, ConWin_NumLines, ConWin_Line, ConWin_Complete, ConWin_List };
+ 
+ void *Con_GetWindowAPI( void )
+ {
+diff --git a/engine/client/dll_int/cl_game.c b/engine/client/dll_int/cl_game.c
+index 782a6900..86a96ceb 100644
+--- a/engine/client/dll_int/cl_game.c
++++ b/engine/client/dll_int/cl_game.c
+@@ -21,6 +21,7 @@ GNU General Public License for more details.
+ 
+ #include "common.h"
+ #include "client.h"
++#include "cl_ttf.h"
+ #include "const.h"
+ #include "triangleapi.h"
+ #include "r_studioint.h"
+@@ -292,10 +293,14 @@ CL_CenterPrint
+ print centerscreen message
+ =============
+ */
++static float s_centerPrintY = 0.25f; // where it was asked for: the TrueType text has its own height
++
+ void CL_CenterPrint( const char *text, float y )
+ {
+ 	cl_font_t *font = Con_GetCurFont();
+ 
++	s_centerPrintY = y;
++
+ 	if( COM_StringEmptyOrNULL( text ) || !font || !font->valid )
+ 		return;
+ 
+@@ -447,6 +452,33 @@ void CL_DrawCenterPrint( void )
+ 		return;
+ 	}
+ 
++	// "The bomb has been planted!" etc. in the HUD's TrueType font, sized like the rest of the HUD
++	// (the small bitmap console font was drawn at Retina pixel size: half as big, hard to read)
++	if( TTF_Active( ))
++	{
++		char lines[MAX_LINELENGTH * 4];
++		int lineW, lineH, count = 1;
++		Q_strncpy( lines, clgame.centerPrint.message, sizeof( lines ));
++		for( char *c = lines; *c; c++ )
++			if( *c == '\n' && c[1] ) count++;
++		TTF_DrawStringLen( "M", NULL, &lineH, FONT_DRAW_UTF8 | FONT_DRAW_HUD );
++		lineH = Q_max( 1, lineH );
++		float ty = CL_AdjustYPos( s_centerPrintY, lineH * count );
++		for( char *ln = lines; ln && *ln; )
++		{
++			char *next = Q_strchr( ln, '\n' );
++			if( next ) *next++ = 0;
++			if( *ln )
++			{
++				TTF_DrawStringLen( ln, &lineW, NULL, FONT_DRAW_UTF8 | FONT_DRAW_HUD );
++				TTF_DrawString(( clgame.scrInfo.iWidth - lineW ) * 0.5f, ty, ln, g_color_table[7], FONT_DRAW_UTF8 | FONT_DRAW_HUD );
++			}
++			ty += lineH;
++			ln = next;
++		}
++		return;
++	}
++
+ 	int y = clgame.centerPrint.y; // start y
+ 	byte *colorDefault = g_color_table[7];
+ 	char *pText = clgame.centerPrint.message;
+@@ -1671,6 +1703,18 @@ int GAME_EXPORT CL_GetScreenInfo( SCREENINFO *pscrinfo )
+ 		scale_factor = refState.width / hud_scale.value;
+ 		apply_scale_factor = scale_factor > 1.0f;
+ 	}
++	else if( scale_factor == 0.0f && refState.scale_x > 1.01f && refState.scale_y > 1.01f )
++	{
++		// 0 = auto: on a Retina screen the HUD is drawn at the window's size, so radar,
++		// health, money and icons are as big as the Windows game shows them in a window
++		// that size (they were half as big: drawn at 2940x1602 for a 1470x801 window)
++		float scaled_width = (float)refState.width / refState.scale_x;
++		if( scaled_width >= hud_scale_minimal_width.value )
++		{
++			scale_factor = refState.scale_x;
++			apply_scale_factor = true;
++		}
++	}
+ 	else if( scale_factor && scale_factor != 1.0f )
+ 	{
+ 		float scaled_width = (float)refState.width / scale_factor;
+@@ -1691,6 +1735,9 @@ int GAME_EXPORT CL_GetScreenInfo( SCREENINFO *pscrinfo )
+ 		ClearBits( clgame.scrInfo.iFlags, SCRINFO_STRETCHED );
+ 	}
+ 
++	// HUD text sizes from the TrueType font when it draws the HUD text (cl_ttf.c)
++	TTF_ScreenInfo( &clgame.scrInfo );
++
+ 	if( !pscrinfo ) return 0;
+ 
+ 	if( pscrinfo->iSize != clgame.scrInfo.iSize )
+@@ -1962,11 +2009,17 @@ drawing string like a console string
+ cl_font_t *Con_GetHudFont( int num );
+ int GAME_EXPORT pfnDrawConsoleString( int x, int y, char *string )
+ {
+-	cl_font_t *font = Con_GetHudFont( con_fontsize.value ); // bigger while hud_textscale > 1 (chat)
++	cl_font_t *font;
+ 	rgba_t color;
+ 	Vector4Copy( clgame.ds.textColor, color );
+ 	Vector4Set( clgame.ds.textColor, 255, 255, 255, 255 );
+ 
++	// Verdana Bold with a shadow, like the Windows game (cl_ttf.c)
++	if( TTF_Active( ))
++		return x + TTF_DrawString( x, y, string, color, FONT_DRAW_UTF8 | FONT_DRAW_HUD );
++
++	font = Con_GetHudFont( con_fontsize.value ); // bigger while hud_textscale > 1 (chat)
++
+ 	return x + CL_DrawString( x, y, string, color, font, FONT_DRAW_UTF8 | FONT_DRAW_HUD );
+ }
+ 
+@@ -1995,7 +2048,14 @@ compute string length in screen pixels
+ */
+ void GAME_EXPORT pfnDrawConsoleStringLen( const char *pText, int *length, int *height )
+ {
+-	cl_font_t *font = Con_GetHudFont( con_fontsize.value ); // bigger while hud_textscale > 1 (chat)
++	cl_font_t *font;
++
++	if( TTF_Active( ))
++	{
++		TTF_DrawStringLen( pText, length, height, FONT_DRAW_UTF8 | FONT_DRAW_HUD );
++		return;
++	}
++	font = Con_GetHudFont( con_fontsize.value ); // bigger while hud_textscale > 1 (chat)
+ 
+ 	if( height ) *height = font->charHeight;
+ 	CL_DrawStringLen( font, pText, length, NULL, FONT_DRAW_UTF8 | FONT_DRAW_HUD );
+@@ -2013,11 +2073,16 @@ static void GAME_EXPORT pfnConsolePrint( const char *string )
+ 	if( COM_StringEmptyOrNULL( string ))
+ 		return;
+ 
+-	// WON GoldSrc behavior
++	// notify messages (marked 1: "X connected", HUD_PRINTNOTIFY) go to the console like on the
++	// Windows game; they were the debug line at the top-left corner, in every game
+ 	if( string[0] != 1 )
+ 		Con_Printf( "%s", string );
+ 	else
+-		Con_NPrintf( 0, "%s", string + 1 );
++	{
++		// they come without a line end ("Player is joining the Counter-Terrorist force"): one line each
++		size_t len = Q_strlen( string + 1 );
++		Con_Printf( "%s%s", string + 1, len && string[len] == '\n' ? "" : "\n" );
++	}
+ }
+ 
+ /*
+diff --git a/engine/client/dll_int/cl_gameui.c b/engine/client/dll_int/cl_gameui.c
+index 8e4204d4..d6eb3133 100644
+--- a/engine/client/dll_int/cl_gameui.c
++++ b/engine/client/dll_int/cl_gameui.c
+@@ -706,7 +706,13 @@ static void GAME_EXPORT pfnPlaySound( const char *szSound )
+ 	if( COM_StringEmptyOrNULL( szSound ))
+ 		return;
+ 
+-	S_StartLocalSound( szSound, VOL_NORM, false );
++	// menu clicks and rollovers: quiet, but there (ui_sound_volume 0..1 of the game volume)
++	{
++		static convar_t *ui_sound_volume;
++		if( !ui_sound_volume )
++			ui_sound_volume = Cvar_Get( "ui_sound_volume", "0.2", FCVAR_ARCHIVE, "menu click sound volume (0..1)" );
++		S_StartLocalSound( szSound, bound( 0.0f, ui_sound_volume->value, 1.0f ) * VOL_NORM, false );
++	}
+ }
+ 
+ /*
+diff --git a/engine/client/dll_int/ref_common.c b/engine/client/dll_int/ref_common.c
+index 8ea38dc5..5e6ebc7d 100644
+--- a/engine/client/dll_int/ref_common.c
++++ b/engine/client/dll_int/ref_common.c
+@@ -14,6 +14,9 @@ GNU General Public License for more details.
+ */
+ 
+ #include "common.h"
++#if defined( __APPLE__ )
++#include <dlfcn.h>
++#endif
+ #include "client.h"
+ #include "library.h"
+ #include "cl_tent.h"
+@@ -42,6 +45,10 @@ CVAR_DEFINE_AUTO( gl_clear, "0", FCVAR_ARCHIVE, "clearing screen after each fram
+ CVAR_DEFINE_AUTO( r_showtree, "0", FCVAR_ARCHIVE, "build the graph of visible BSP tree" );
+ static CVAR_DEFINE_AUTO( r_refdll, "", FCVAR_RENDERINFO, "choose renderer implementation, if supported" );
+ static CVAR_DEFINE_AUTO( r_refdll_loaded, "", FCVAR_READ_ONLY, "currently loaded renderer" );
++// Mac: Metal (ANGLE, r_refdll gles3compat) only when picked in Options (the menu sets this too);
++// OpenGL is the default, tested and without first-use stutters
++static CVAR_DEFINE_AUTO( r_metal, "0", FCVAR_RENDERINFO, "Mac: 1 = Metal (ANGLE) renderer picked in Options; 0 = OpenGL (the default)" );
++static CVAR_DEFINE_AUTO( r_metal_v2, "0", FCVAR_RENDERINFO, "internal: r_metal is the player's own choice" );
+ static CVAR_DEFINE_AUTO( r_pvs_radius, "0.1", FCVAR_ARCHIVE, "increase amount of potentially visible leaves by this radius" );
+ 
+ // there is no need to expose whole host and cl structs into the renderer
+@@ -738,6 +745,38 @@ static void R_CollectRendererNames( void )
+ 	ref.num_renderers = ARRAYSIZE( short_names );
+ 	ref.short_names = short_names;
+ 	ref.long_names = long_names;
++
++#if XASH_APPLE && !XASH_IOS && defined( __aarch64__ ) && XASH_REF_GLES3COMPAT_ENABLED
++	// Macs: Metal through ANGLE first (the default, r_metal 1) when ANGLE is there; OpenGL
++	// when picked in Options (r_metal 0) or without ANGLE.
++	{
++		static const char *mac_short[ARRAYSIZE( short_names )];
++		static const char *mac_long[ARRAYSIZE( short_names )];
++		int i, n = 0;
++		// only with ANGLE there (MacOS/angle): a failed OpenGL ES try leaves SDL unable to
++		// start OpenGL in the same run, so without it Metal isn't offered and OpenGL is used
++		void *angle = dlopen( "libGLESv2.dylib", RTLD_LAZY | RTLD_LOCAL );
++		qboolean haveAngle = angle != NULL;
++		if( angle ) dlclose( angle );
++		if( !haveAngle && !Q_stricmp( r_refdll.string, "gles3compat" ))
++			Cvar_DirectSet( &r_refdll, "gl" );
++		// OpenGL unless Metal was picked in Options (r_metal 1, set by the menu: r_metal_v2 1).
++		// An r_metal "1" from the build that made Metal the default isn't a choice.
++		if( !r_metal_v2.value )
++			Cvar_DirectSet( &r_metal, "0" );
++		if( haveAngle && r_metal.value )
++			Cvar_DirectSet( &r_refdll, "gles3compat" );
++		else if( !Q_stricmp( r_refdll.string, "gles3compat" ))
++			Cvar_DirectSet( &r_refdll, "gl" );
++		for( i = 0; i < ARRAYSIZE( short_names ); i++ )
++			if( Q_strcmp( short_names[i], "gles3compat" )) { mac_short[n] = short_names[i]; mac_long[n++] = long_names[i]; }
++		for( i = 0; i < ARRAYSIZE( short_names ); i++ )
++			if( haveAngle && !Q_strcmp( short_names[i], "gles3compat" )) { mac_short[n] = short_names[i]; mac_long[n++] = long_names[i]; }
++		ref.num_renderers = n;
++		ref.short_names = mac_short;
++		ref.long_names = mac_long;
++	}
++#endif
+ }
+ 
+ qboolean R_Init( void )
+@@ -756,6 +795,8 @@ qboolean R_Init( void )
+ 	Cvar_RegisterVariable( &r_showtree );
+ 	Cvar_RegisterVariable( &r_refdll );
+ 	Cvar_RegisterVariable( &r_refdll_loaded );
++	Cvar_RegisterVariable( &r_metal );
++	Cvar_RegisterVariable( &r_metal_v2 );
+ 	Cvar_RegisterVariable( &r_pvs_radius );
+ 
+ 	// cvars that are expected to exist
+diff --git a/engine/client/input/in_keys.c b/engine/client/input/in_keys.c
+index 82f733b2..1c701b0a 100644
+--- a/engine/client/input/in_keys.c
++++ b/engine/client/input/in_keys.c
+@@ -153,6 +153,7 @@ static const keyname_t keynames[] =
+ { "AUX28",          K_AUX28,               ""                },
+ { "AUX29",          K_AUX29,               ""                },
+ { "AUX30",          K_AUX30,               ""                },
++{ "FN",             K_FN,                  ""                }, // Mac fn / Globe key
+ { "AUX31",          K_AUX31,               ""                },
+ { "AUX32",          K_AUX32,               ""                },
+ 
+diff --git a/engine/client/input/input.c b/engine/client/input/input.c
+index 712a86e1..6758764e 100644
+--- a/engine/client/input/input.c
++++ b/engine/client/input/input.c
+@@ -445,6 +445,8 @@ direction is negative for wheel down, otherwise wheel up
+ */
+ void IN_MWheelEvent( int y )
+ {
++	if( !y )
++		return; // a sideways-only scroll (trackpad): it was taken as wheel down, lists jumped
+ 	int b = y > 0 ? K_MWHEELUP : K_MWHEELDOWN;
+ 
+ 	VGui_MWheelEvent( y );
+diff --git a/engine/client/parse/cl_parse.c b/engine/client/parse/cl_parse.c
+index a6398f46..473c28d4 100644
+--- a/engine/client/parse/cl_parse.c
++++ b/engine/client/parse/cl_parse.c
+@@ -776,16 +776,19 @@ static void CL_ParseServerData( sizebuf_t *msg, connprotocol_t proto )
+ 	int	i, required_version;
+ 
+ 	HPAK_CheckSize( hpk_custom_file.string );
++	Cvar_DirectSet( &cl_downloadurl, "" ); // the server sends its own again (svc_resourcelocation)
+ 
+ 	switch( proto )
+ 	{
+ 	case PROTO_GOLDSRC:
+ 		required_version = PROTOCOL_GOLDSRC_VERSION;
+ 		Con_Reportf( "GoldSrc serverdata packet received.\n" );
++		CL_SetConnectStage( "Server answered: getting server info (map, players, list of files)" );
+ 		break;
+ 	default:
+ 		required_version = PROTOCOL_VERSION;
+ 		Con_Reportf( "Serverdata packet received.\n" );
++		CL_SetConnectStage( "Server answered: getting server info (map, players, list of files)" );
+ 		break;
+ 	}
+ 
+@@ -821,7 +824,12 @@ static void CL_ParseServerData( sizebuf_t *msg, connprotocol_t proto )
+ 		MSG_SeekToBit( msg, sizeof( uint8_t ) << 3, SEEK_CUR ); // quake leftover, coop flag
+ 
+ 		Q_strncpy( gamefolder, MSG_ReadString( msg ), sizeof( gamefolder ));
+-		Con_Printf( "Remote host: %s\n", MSG_ReadString( msg ));
++		{
++			extern char cl_remote_host[128];
++			const char *h = MSG_ReadString( msg );
++			Q_strncpy( cl_remote_host, h, sizeof( cl_remote_host ));
++			Con_Printf( "Remote host: %s\n", h );
++		}
+ 		// map name is sent as maps/<name>.bsp, only strip the maps/ prefix to keep subdirectories intact
+ 		s = MSG_ReadString( msg );
+ 		if( !Q_strnicmp( s, "maps/", 5 ))
+@@ -1395,6 +1403,14 @@ static void CL_UpdateUserinfo( sizebuf_t *msg, connprotocol_t proto )
+ 
+ 		if( active && slot == cl.playernum )
+ 			gameui.playerinfo = *player;
++
++		// Steam login: the Steam helper saves this player's avatar for the scoreboard
++		if( active && proto == PROTO_GOLDSRC )
++		{
++			const char *sid = Info_ValueForKey( player->userinfo, "*sid" );
++			if( sid[0] >= '1' && sid[0] <= '9' )
++				Cbuf_AddTextf( "steam_avatar %s\n", sid );
++		}
+ 	}
+ 
+ 
+@@ -1693,6 +1709,7 @@ void CL_RegisterResources( sizebuf_t *msg, connprotocol_t proto )
+ 		if( !cl.video_prepped && !cl.audio_prepped )
+ 		{
+ 			Con_Printf( "Setting up renderer...\n" );
++			CL_SetConnectStage( "Loading the map" );
+ 
+ 			// load tempent sprites (glowshell, muzzleflashes etc)
+ 			CL_LoadClientSprites ();
+@@ -1737,8 +1754,13 @@ void CL_RegisterResources( sizebuf_t *msg, connprotocol_t proto )
+ 				int32_t crc = cl.worldmapCRC;
+ 				COM_Munge2((byte*)&crc, sizeof( crc ), ( 0xff - cl.servercount ) & 0xff );
+ 				MSG_WriteStringf( msg, "spawn %i %i", cl.servercount, crc );
++				CL_SetConnectStage( "Map loaded: waiting for the server to put you in the game" );
++			}
++			else
++			{
++				MSG_WriteStringf( msg, "spawn %i", cl.servercount );
++				CL_SetConnectStage( "Map loaded: waiting for the server to put you in the game" );
+ 			}
+-			else MSG_WriteStringf( msg, "spawn %i", cl.servercount );
+ 		}
+ 	}
+ 	else
+@@ -1853,6 +1875,7 @@ void CL_ParseResourceList( sizebuf_t *msg, connprotocol_t proto )
+ 
+ 	CL_ParseConsistencyInfo( msg, proto );
+ 
++	CL_SetConnectStage( "Checking which of the server's files you need" );
+ 	CL_StartResourceDownloading( "Verifying and downloading resources...\n", false );
+ }
+ 
+@@ -1920,6 +1943,59 @@ static void CL_ParseVoiceData( sizebuf_t *msg, connprotocol_t proto )
+ 	Voice_AddIncomingData( idx, received, size, frames );
+ }
+ 
++/*
++==================
++CL_RememberDownloadURL
++
++the server's download address (sv_downloadurl) for the menu: the loading window shows it
++(cl_downloadurl) and the server browser's Game Info shows it for servers joined before
++(downloadurls.lst: "ip:port url" lines)
++==================
++*/
++static void CL_RememberDownloadURL( const char *url )
++{
++	const char *adr = NET_AdrToString( cls.netchan.remote_address );
++	char line[512], *old, *p;
++	string out;
++	fs_offset_t len = 0;
++	file_t *f;
++	int lines = 0;
++
++	Cvar_DirectSet( &cl_downloadurl, url );
++	if( COM_StringEmptyOrNULL( adr ) || Q_strchr( adr, ' ' ) || Q_strpbrk( url, "\r\n" ))
++		return;
++
++	old = (char *)FS_LoadFile( "downloadurls.lst", &len, true );
++	f = FS_Open( "downloadurls.lst", "w", true );
++	if( !f )
++	{
++		if( old ) Mem_Free( old );
++		return;
++	}
++	FS_Printf( f, "%s %s\n", adr, url );
++	// the other servers' lines, newest first, at most 500
++	for( p = old; p && *p && lines < 500; )
++	{
++		char *end = Q_strchr( p, '\n' );
++		size_t n = end ? (size_t)( end - p ) : Q_strlen( p );
++		if( n > 0 && n < sizeof( line ))
++		{
++			memcpy( line, p, n );
++			line[n] = 0;
++			Q_snprintf( out, sizeof( out ), "%s ", adr );
++			if( Q_strncmp( line, out, Q_strlen( out )))
++			{
++				FS_Printf( f, "%s\n", line );
++				lines++;
++			}
++		}
++		if( !end ) break;
++		p = end + 1;
++	}
++	FS_Close( f );
++	if( old ) Mem_Free( old );
++}
++
+ /*
+ ==================
+ CL_ParseResLocation
+@@ -1937,11 +2013,18 @@ static void CL_ParseResLocation( sizebuf_t *msg )
+ 		return;
+ 	}
+ 
++	{
++		char shown[260];
++		Q_strncpy( shown, data, sizeof( shown ));
++		COM_RemoveLineFeed( shown, sizeof( shown ));
++		CL_RememberDownloadURL( shown );
++	}
++
+ 	while(( data = COM_ParseFile( data, token, sizeof( token ))))
+ 	{
+ 		Con_Reportf( "Adding %s as download location\n", token );
+-		cl.http_download = true;
+-		HTTP_AddCustomServer( token );
++		if( HTTP_AddCustomServer( token ))
++			cl.http_download = true;
+ 	}
+ }
+ 
+diff --git a/engine/client/parse/cl_parse_gs.c b/engine/client/parse/cl_parse_gs.c
+index 538023f9..7244bcb8 100644
+--- a/engine/client/parse/cl_parse_gs.c
++++ b/engine/client/parse/cl_parse_gs.c
+@@ -588,6 +588,7 @@ void CL_ParseGoldSrcServerMessage( sizebuf_t *msg )
+ 				string reason;
+ 
+ 				Con_Printf( "Server issued disconnect. Reason: %s\n", s );
++				CL_NoteSteamReject( s );
+ 				Q_strncpy( reason, s, sizeof( reason ));
+ 				CL_Drop ();
+ 				// kicked or banned: say why, like the Steam GameUI "Disconnected" dialog
+diff --git a/engine/client/sound/s_load.c b/engine/client/sound/s_load.c
+index 25e1e885..c84fecab 100644
+--- a/engine/client/sound/s_load.c
++++ b/engine/client/sound/s_load.c
+@@ -99,7 +99,7 @@ static wavdata_t *S_CreateDefaultSound( void )
+ S_LoadSound
+ =================
+ */
+-wavdata_t *S_LoadSound( sfx_t *sfx )
++static wavdata_t *S_LoadSound_Body( sfx_t *sfx )
+ {
+ 	wavdata_t	*sc = NULL;
+ 
+@@ -386,3 +386,11 @@ void S_FreeSounds( void )
+ 
+ 	s_numSfx = 0;
+ }
++
++wavdata_t *S_LoadSound( sfx_t *sfx )
++{
++	double t = Platform_DoubleTime();
++	wavdata_t *w = S_LoadSound_Body( sfx );
++	if( sfx ) Hitch_Note( "sound", sfx->name, Platform_DoubleTime() - t );
++	return w;
++}
+diff --git a/engine/client/sound/voice.c b/engine/client/sound/voice.c
+index c44345d0..c3584cdd 100644
+--- a/engine/client/sound/voice.c
++++ b/engine/client/sound/voice.c
+@@ -31,6 +31,23 @@ static CVAR_DEFINE_AUTO( voice_transmit_scale, "1.0", FCVAR_PRIVILEGED | FCVAR_A
+ static CVAR_DEFINE_AUTO( voice_avggain, "0.5", FCVAR_PRIVILEGED | FCVAR_ARCHIVE, "automatic voice gain control (average)" );
+ static CVAR_DEFINE_AUTO( voice_maxgain, "5.0", FCVAR_PRIVILEGED | FCVAR_ARCHIVE, "automatic voice gain control (maximum)" );
+ static CVAR_DEFINE_AUTO( voice_inputfromfile, "0", FCVAR_PRIVILEGED, "input voice from voice_input.wav" );
++// the Options > Voice "Test microphone" button, like the Windows game: what the microphone hears is played
++// back here at once (no server needed, in the menu too) and its level goes to voice_test_level (0..1)
++static CVAR_DEFINE_AUTO( voice_test, "0", FCVAR_PRIVILEGED, "1 = play the microphone back to you (Options > Voice > Test microphone)" );
++static CVAR_DEFINE_AUTO( voice_test_level, "0", 0, "microphone level while voice_test is on, 0 to 1" );
++static CVAR_DEFINE_AUTO( voice_boost, "0", FCVAR_ARCHIVE, "boost microphone gain (x2), like the Windows option" );
++
++#define VOICE_TEST_CHANNEL (-5) // raw sound channel of the test (-1, -2: soundtracks)
++#define VOICE_TEST_RATE    22050
++#define VOICE_TEST_FRAME   512
++
++static struct
++{
++	qboolean on;
++	qboolean own_device; // opened the microphone for the test (not in a game): close it after
++	float    level;
++	uint     rate, width, frame; // the voice format before the test, to put back
++} voice_test_state;
+ 
+ static void Voice_StartChannel( uint samples, byte *data, int entnum );
+ 
+@@ -455,7 +472,7 @@ static uint Voice_GetOpusCompressedData( byte *out, uint maxsize, uint *frames )
+ 		int bytes;
+ 
+ 		if( !voice.input_file )
+-			Voice_ApplyGainAdjust((int16_t *)( voice.input_buffer + ofs ), voice.frame_size, voice_transmit_scale.value );
++			Voice_ApplyGainAdjust((int16_t *)( voice.input_buffer + ofs ), voice.frame_size, voice_transmit_scale.value * ( voice_boost.value ? 2.0f : 1.0f ));
+ 
+ 		bytes = opus_custom_encode( voice.encoder, (const int16_t *)( voice.input_buffer + ofs ),
+ 					    voice.frame_size, out + size + sizeof( uint16_t ), maxsize );
+@@ -546,7 +563,7 @@ static uint Voice_GetGSCompressedData( byte *out, uint maxsize, uint *frames )
+ 		}
+ 
+ 		if( !voice.input_file )
+-			Voice_ApplyGainAdjust( samples, frame_size_samples, voice_transmit_scale.value );
++			Voice_ApplyGainAdjust( samples, frame_size_samples, voice_transmit_scale.value * ( voice_boost.value ? 2.0f : 1.0f ));
+ 
+ 		bytes = opus_encode( voice.gs_encoder, samples,
+ 				     frame_size_samples, out + size + 4, maxsize - 4 );
+@@ -821,6 +838,98 @@ qboolean Voice_IsRecording( void )
+ 	return voice.is_recording;
+ }
+ 
++static void Voice_TestStop( void )
++{
++	if( !voice_test_state.on )
++		return;
++	voice_test_state.on = false;
++	voice_test_state.level = 0.0f;
++	Cvar_DirectSet( &voice_test_level, "0" );
++
++	if( !voice.is_recording )
++		VoiceCapture_Activate( false );
++	if( voice_test_state.own_device )
++	{
++		VoiceCapture_Shutdown();
++		voice.device_opened = false;
++		voice.samplerate = voice_test_state.rate;
++		voice.width = voice_test_state.width;
++		voice.frame_size = voice_test_state.frame;
++	}
++	voice_test_state.own_device = false;
++	VoiceCapture_Lock( true );
++	voice.input_buffer_pos = 0;
++	VoiceCapture_Lock( false );
++}
++
++static void Voice_TestStart( void )
++{
++	if( voice_test_state.on )
++		return;
++
++	// in a game the microphone is open already (in the game's format); in the menu open it now
++	if( !voice.device_opened )
++	{
++		voice_test_state.rate = voice.samplerate;
++		voice_test_state.width = voice.width;
++		voice_test_state.frame = voice.frame_size;
++		voice.samplerate = VOICE_TEST_RATE;
++		voice.width = sizeof( int16_t );
++		voice.frame_size = VOICE_TEST_FRAME;
++		voice.input_buffer_pos = 0;
++		voice.device_opened = VoiceCapture_Init();
++		if( !voice.device_opened )
++		{
++			voice.samplerate = voice_test_state.rate;
++			voice.width = voice_test_state.width;
++			voice.frame_size = voice_test_state.frame;
++			Con_Printf( S_WARN "Test microphone: no microphone (or macOS hasn't allowed this game to use it: System Settings > Privacy & Security > Microphone)\n" );
++			Cvar_DirectSet( &voice_test, "0" );
++			return;
++		}
++		voice_test_state.own_device = true;
++	}
++	if( !VoiceCapture_Activate( true ))
++	{
++		Voice_TestStop();
++		Cvar_DirectSet( &voice_test, "0" );
++		return;
++	}
++	voice_test_state.on = true;
++}
++
++// what the microphone got since the last frame: louder by the transmit volume (and the boost), played back
++static void Voice_TestFrame( double frametime )
++{
++	int16_t *samples;
++	uint count, peak = 0;
++	float gain = voice_transmit_scale.value * ( voice_boost.value ? 2.0f : 1.0f );
++	float level;
++
++	VoiceCapture_Lock( true );
++	count = voice.input_buffer_pos / sizeof( int16_t );
++	samples = (int16_t *)voice.input_buffer;
++	for( uint i = 0; i < count; i++ )
++	{
++		int v = bound( SHRT_MIN, (int)( samples[i] * gain ), SHRT_MAX );
++		samples[i] = v;
++		peak = Q_max( peak, (uint)abs( v ));
++	}
++	if( count && voice_enable.value )
++		S_RawEntSamples( VOICE_TEST_CHANNEL, count, voice.samplerate, sizeof( int16_t ), VOICE_PCM_CHANNELS,
++			voice.input_buffer, bound( 0, 255 * voice_scale.value, 255 ), ATTN_NONE );
++	voice.input_buffer_pos = 0;
++	VoiceCapture_Lock( false );
++
++	// meter: jumps up, falls back slowly like the Windows one
++	level = count ? peak / (float)SHRT_MAX : 0.0f;
++	if( level >= voice_test_state.level )
++		voice_test_state.level = level;
++	else
++		voice_test_state.level = Q_max( level, voice_test_state.level - (float)frametime * 1.5f );
++	Cvar_DirectSet( &voice_test_level, va( "%.3f", voice_test_state.level ));
++}
++
+ /*
+ =========================
+ Voice_RecordStop
+@@ -895,6 +1004,8 @@ stop recording and notify user dlls
+ */
+ void Voice_Disconnect( void )
+ {
++	Voice_TestStop();
++	Cvar_DirectSet( &voice_test, "0" );
+ 	Voice_RecordStop();
+ 
+ 	if( voice.local.talking_ack )
+@@ -1027,7 +1138,7 @@ void CL_AddVoiceToDatagram( void )
+ 	byte buffer[VOICE_MAX_DATA_SIZE];
+ 	uint size, frames = 0;
+ 
+-	if( cls.state != ca_active || !voice.device_opened || !Voice_IsRecording())
++	if( cls.state != ca_active || !voice.device_opened || !Voice_IsRecording() || voice_test_state.on )
+ 		return;
+ 
+ 	if( voice.goldsrc )
+@@ -1071,6 +1182,9 @@ void Voice_RegisterCvars( void )
+ {
+ 	Cvar_RegisterVariable( &voice_enable );
+ 	Cvar_RegisterVariable( &voice_loopback );
++	Cvar_RegisterVariable( &voice_test );
++	Cvar_RegisterVariable( &voice_test_level );
++	Cvar_RegisterVariable( &voice_boost );
+ 	Cvar_RegisterVariable( &voice_scale );
+ 	Cvar_RegisterVariable( &voice_transmit_scale );
+ 	Cvar_RegisterVariable( &voice_avggain );
+@@ -1130,6 +1244,14 @@ void Voice_Idle( double frametime )
+ 
+ 	// update local player status first
+ 	Voice_StatusTimeout( &voice.local, VOICE_LOOPBACK_INDEX, frametime );
++
++	// Options > Voice > Test microphone
++	if( voice_test.value && !voice_test_state.on )
++		Voice_TestStart();
++	else if( !voice_test.value && voice_test_state.on )
++		Voice_TestStop();
++	if( voice_test_state.on )
++		Voice_TestFrame( frametime );
+ }
+ 
+ /*
+@@ -1150,6 +1272,10 @@ qboolean Voice_Init( const char *pszCodecName, int quality, qboolean preinit )
+ 	if( preinit )
+ 		return true;
+ 
++	// a game starts: it opens the microphone in its own format
++	Voice_TestStop();
++	Cvar_DirectSet( &voice_test, "0" );
++
+ 	if( Voice_IsGoldSrcMode( pszCodecName ))
+ 	{
+ 		if( !Voice_InitGoldSrcMode( quality ))
+diff --git a/engine/common/cmd.c b/engine/common/cmd.c
+index 62b81df4..8d55a7c8 100644
+--- a/engine/common/cmd.c
++++ b/engine/common/cmd.c
+@@ -941,6 +941,13 @@ static void Cmd_ExecuteStringWithPrivilegeCheck( const char *text, qboolean isPr
+ 		else
+ 		{
+ 			Con_Printf( S_WARN "Could not execute privileged command %s\n", cmd->name );
++#if !XASH_DEDICATED
++			if( !Host_IsDedicated( ))
++			{
++				void CL_ServerTriedCommand( const char *name, const char *args );
++				CL_ServerTriedCommand( cmd->name, Cmd_Args( ));
++			}
++#endif
+ 		}
+ 		return;
+ 	}
+@@ -958,6 +965,13 @@ static void Cmd_ExecuteStringWithPrivilegeCheck( const char *text, qboolean isPr
+ 	else
+ #endif // XASH_DEDICATED
+ 	{
++		// the menu registers most of its settings (ui_*) when a window first opens, after
++		// config.cfg ran: keep the saved value as an archived cvar it picks up then
++		if( Cmd_Argc() == 2 && !Q_strnicmp( Cmd_Argv( 0 ), "ui_", 3 ))
++		{
++			Cvar_Get( Cmd_Argv( 0 ), Cmd_Argv( 1 ), FCVAR_ARCHIVE, CVAR_SAVED_DESC );
++			return;
++		}
+ 		Con_Printf( S_WARN "Unknown command \"%s\"\n", Cmd_Argv( 0 ) );
+ 	}
+ }
+diff --git a/engine/common/common.h b/engine/common/common.h
+index ab83ca54..4de74fb6 100644
+--- a/engine/common/common.h
++++ b/engine/common/common.h
+@@ -155,6 +155,12 @@ extern convar_t	host_developer;
+ extern convar_t	host_limitlocal;
+ extern convar_t	host_maxfps;
+ extern convar_t	fps_override;
++
++// hitch recorder (host.c): a frame much longer than the frame rate's own writes what took
++// the time to hitches.log in the game folder; the slow parts note themselves here
++void Hitch_Phase( int phase );     // the frame's parts: HITCH_*
++void Hitch_Note( const char *what, const char *name, double seconds );
++enum { HITCH_INPUT, HITCH_SERVER, HITCH_CLIENTDLL, HITCH_PACKETS, HITCH_ENTITIES, HITCH_RENDER, HITCH_SOUND, HITCH_OTHER, HITCH_PHASES };
+ extern convar_t	sys_timescale;
+ extern convar_t	cl_filterstuffcmd;
+ extern convar_t	rcon_password;
+@@ -843,6 +849,7 @@ void GL_FreeImage( const char *name );
+ void VID_Init( void );
+ void VID_UpdateWindowInsets( void );
+ void UI_SetActiveMenu( qboolean fActive );
++qboolean con_window_enabled( void ); // console key opens the menu's Console window
+ void UI_ShowConnectionWarning( void );
+ void Cmd_Null_f( void );
+ void Rcon_Print( host_redirect_t *rd, const char *pMsg );
+diff --git a/engine/common/cvar.c b/engine/common/cvar.c
+index 0084a31f..0963bef7 100644
+--- a/engine/common/cvar.c
++++ b/engine/common/cvar.c
+@@ -422,6 +422,12 @@ convar_t *Cvar_Get( const char *name, const char *value, uint32_t flags, const c
+ 				Cvar_Changed( var );
+ 			}
+ 		}
++		else if( var->desc && !Q_strcmp( var->desc, CVAR_SAVED_DESC ))
++		{
++			// a menu setting kept from config.cfg before the menu registered it (Cmd_ExecuteString):
++			// the saved value stays (window sizes, browser filters...)
++			SetBits( var->flags, flags );
++		}
+ 		else
+ 		{
+ 			SetBits( var->flags, flags );
+diff --git a/engine/common/cvar.h b/engine/common/cvar.h
+index 8d8f1a2d..233ba433 100644
+--- a/engine/common/cvar.h
++++ b/engine/common/cvar.h
+@@ -35,6 +35,7 @@ typedef void (*setpair_t)( const char *key, const void *value, const void *buffe
+ cvar_t *Cvar_GetList( void );
+ convar_t *Cvar_FindVar( const char *var_name );
+ void Cvar_RegisterVariable( convar_t *var );
++#define CVAR_SAVED_DESC "saved menu setting (from config.cfg)"
+ convar_t *Cvar_Get( const char *var_name, const char *value, uint32_t flags, const char *description );
+ convar_t *Cvar_Getf( const char *var_name, uint32_t flags, const char *description, const char *format, ... ) FORMAT_CHECK( 4 );
+ void Cvar_LookupVars( int checkbit, void *buffer, void *ptr, setpair_t callback );
+diff --git a/engine/common/dedicated.c b/engine/common/dedicated.c
+index 4be46bd4..1408d940 100644
+--- a/engine/common/dedicated.c
++++ b/engine/common/dedicated.c
+@@ -175,4 +175,9 @@ byte LightToTexGamma( byte b )
+ 	return b;
+ }
+ 
++qboolean con_window_enabled( void )
++{
++	return false;
++}
++
+ #endif // XASH_DEDICATED
+diff --git a/engine/common/host.c b/engine/common/host.c
+index 8b43cfc2..e3e604ee 100644
+--- a/engine/common/host.c
++++ b/engine/common/host.c
+@@ -74,7 +74,7 @@ static CVAR_DEFINE_AUTO( host_serverstate, "0", FCVAR_READ_ONLY, "displays curre
+ static CVAR_DEFINE_AUTO( host_gameloaded, "0", FCVAR_READ_ONLY, "inidcates a loaded game.dll" );
+ static CVAR_DEFINE_AUTO( host_clientloaded, "0", FCVAR_READ_ONLY, "inidcates a loaded client.dll" );
+ CVAR_DEFINE_AUTO( host_limitlocal, "0", 0, "apply cl_cmdrate and rate to loopback connection" );
+-CVAR_DEFINE( host_maxfps, "fps_max", "72", FCVAR_ARCHIVE|FCVAR_FILTERABLE, "host fps upper limit" );
++CVAR_DEFINE( host_maxfps, "fps_max", "100", FCVAR_ARCHIVE|FCVAR_FILTERABLE, "host fps upper limit" );
+ CVAR_DEFINE_AUTO( fps_override, "0", FCVAR_FILTERABLE, "unlock higher framerate values, not supported" );
+ static CVAR_DEFINE_AUTO( host_framerate, "0", FCVAR_FILTERABLE, "locks frame timing to this value in seconds" );
+ static CVAR_DEFINE( host_sleeptime, "sleeptime", "1", FCVAR_ARCHIVE|FCVAR_FILTERABLE, "milliseconds to sleep for each frame. higher values reduce fps accuracy" );
+@@ -656,6 +656,71 @@ static qboolean Host_FilterTime( double time )
+ Host_Frame
+ =================
+ */
++static struct
++{
++	double start, mark, last_end;
++	double phase[HITCH_PHASES];
++	int cur;
++	char notes[1024];
++	int lines;
++} hitch;
++
++static const char *hitch_names[HITCH_PHASES] = { "input", "server+bots", "client.dll", "network", "entities", "drawing", "sound", "other" };
++
++void Hitch_Phase( int phase )
++{
++	double now = Platform_DoubleTime();
++	hitch.phase[hitch.cur] += now - hitch.mark;
++	hitch.mark = now;
++	hitch.cur = phase;
++}
++
++void Hitch_Note( const char *what, const char *name, double seconds )
++{
++	if( seconds < 0.003 ) return;
++	size_t len = Q_strlen( hitch.notes );
++	if( len < sizeof( hitch.notes ) - 80 )
++		Q_snprintf( hitch.notes + len, sizeof( hitch.notes ) - len, " [%s %s %.0fms]", what, name, seconds * 1000.0 );
++}
++
++static void Hitch_Begin( void )
++{
++	hitch.start = hitch.mark = Platform_DoubleTime();
++	memset( hitch.phase, 0, sizeof( hitch.phase ));
++	hitch.cur = HITCH_OTHER;
++	hitch.notes[0] = 0;
++}
++
++static void Hitch_End( void )
++{
++	double now = Platform_DoubleTime();
++	hitch.phase[hitch.cur] += now - hitch.mark;
++	double total = now - hitch.start;
++	double gap = hitch.last_end > 0 ? hitch.start - hitch.last_end : 0; // outside the frame (waiting, the system)
++	hitch.last_end = now;
++
++	// in a game only (loading a map is slow on purpose); a frame over 45 ms is a visible stutter
++	if( host.type != HOST_NORMAL || !CL_IsInGame( ) || cls.state != ca_active || hitch.lines >= 400 )
++		return;
++	double limit = 0.045;
++	if( total < limit && gap < 0.1 )
++		return;
++
++	char line[2048];
++	struct tm *t; time_t tt = time( NULL ); t = localtime( &tt );
++	int n = Q_snprintf( line, sizeof( line ), "%02d:%02d:%02d frame %.0fms", t->tm_hour, t->tm_min, t->tm_sec, total * 1000.0 );
++	if( gap >= 0.1 ) n += Q_snprintf( line + n, sizeof( line ) - n, " (+%.0fms between frames)", gap * 1000.0 );
++	n += Q_snprintf( line + n, sizeof( line ) - n, " map %s:", clgame.mapname );
++	for( int i = 0; i < HITCH_PHASES; i++ )
++		if( hitch.phase[i] >= 0.002 )
++			n += Q_snprintf( line + n, sizeof( line ) - n, " %s %.0f", hitch_names[i], hitch.phase[i] * 1000.0 );
++	Q_snprintf( line + n, sizeof( line ) - n, "%s\n", hitch.notes );
++
++	file_t *f = FS_Open( "hitches.log", "a", true );
++	if( f ) { FS_Print( f, line ); FS_Close( f ); }
++	hitch.lines++;
++}
++
+ void Host_Frame( double time )
+ {
+ 	// decide the simulation time
+@@ -663,17 +728,23 @@ void Host_Frame( double time )
+ 		return;
+ 
+ 	double t1 = Platform_DoubleTime();
++	Hitch_Begin();
+ 
+ 	if( host.framecount == 0 )
+ 		Con_DPrintf( "Time to first frame: %.3f seconds\n", t1 - host.starttime );
+ 
++	Hitch_Phase( HITCH_INPUT );
+ 	Host_InputFrame ();  // input frame
+ 	Host_ClientBegin (); // begin client
+ 	Host_GetCommands (); // dedicated in
++	Hitch_Phase( HITCH_SERVER );
+ 	Host_ServerFrame (); // server frame
++	Hitch_Phase( HITCH_OTHER );
+ 	Host_ClientFrame (); // client frame
++	Hitch_Phase( HITCH_OTHER );
+ 	HTTP_Run();			 // both server and client
+ 	XRcon_Frame();
++	Hitch_End();
+ 
+ 	host.framecount++;
+ 	host.pureframetime = Platform_DoubleTime() - t1;
+@@ -710,7 +781,13 @@ void GAME_EXPORT Host_Error( const char *error, ... )
+ 	}
+ 
+ 	Con_Printf( S_RED "%s" S_DEFAULT ": %s", __func__, hosterror1 );
+-	if( host_developer.value )
++	if( host_developer.value && con_window_enabled( ))
++	{
++		// the error is in the Console window (the old full-screen console is not used)
++		UI_SetActiveMenu( true );
++		Cbuf_AddText( "menu_console\n" );
++	}
++	else if( host_developer.value )
+ 	{
+ 		UI_SetActiveMenu( false );
+ 		Key_SetKeyDest( key_console );
+@@ -1296,6 +1373,9 @@ int EXPORT Host_Main( int argc, char **argv, const char *progname, int bChangeGa
+ 
+ 		if( !host.config_executed )
+ 		{
++			// first start (no saved settings yet): the game's default keys, like GoldSrc does
++			if( !FS_FileExists( "config.cfg", true ) && FS_FileExists( "default.cfg", false ))
++				Cbuf_AddText( "exec default.cfg\n" );
+ 			Cbuf_AddText( "exec config.cfg\n" );
+ 			Cbuf_Execute();
+ 		}
+diff --git a/engine/common/http/net_http_xash.c b/engine/common/http/net_http_xash.c
+index b6a4596f..0478b5b3 100644
+--- a/engine/common/http/net_http_xash.c
++++ b/engine/common/http/net_http_xash.c
+@@ -814,6 +814,23 @@ static void HTTP_AutoClean( void )
+ 		// unlink before running callbacks (in-memory cb may queue another GET, which prepends to first_file)
+ 		*prev = cur->next;
+ 
++		// every file a server's download site gave: its link and size, in the console
++		if( cur->success && cur->server && cur->path[0] && !cur->url_in_server )
++		{
++			char base[MAX_SYSPATH];
++			const char *sp = cur->server->path;
++			int def = cur->server->secure ? 443 : 80;
++			char port[16] = "";
++			while( *sp == '/' ) sp++;
++			Q_strncpy( base, sp, sizeof( base ));
++			size_t bl = Q_strlen( base );
++			while( bl > 0 && base[bl - 1] == '/' ) base[--bl] = 0;
++			if( cur->server->port && cur->server->port != def )
++				Q_snprintf( port, sizeof( port ), ":%d", cur->server->port );
++			Con_Printf( "Downloaded %s://%s%s/%s%s%s  (%.1f KB)\n", cur->server->secure ? "https" : "http",
++				cur->server->host, port, base, base[0] ? "/" : "", cur->path, cur->size / 1024.0f );
++		}
++
+ #if !XASH_DEDICATED
+ 		if( cur->process )
+ 		{
+@@ -1059,6 +1076,9 @@ static int HTTP_FileProcessStream( httpfile_t *curfile )
+ 					{
+ 					case 404:
+ 						Con_Printf( S_ERROR "%s: file not found\n", curfile->path );
++#if !XASH_DEDICATED
++						if( !Host_IsDedicated( )) { void CL_CountMissingDownload( void ); CL_CountMissingDownload(); }
++#endif
+ 						break;
+ 					default:
+ 						Con_Printf( S_ERROR "%s: bad response: %s\n", curfile->path, curfile->buf );
+@@ -1294,24 +1314,24 @@ HTTP_AddDownload
+ Add new download to end of queue
+ ===================
+ */
+-void HTTP_AddDownload( const char *path, int size, qboolean process, resource_t *res )
++qboolean HTTP_AddDownload( const char *path, int size, qboolean process, resource_t *res )
+ {
+ 	if( COM_CheckNastyPath( path ))
+ 	{
+ 		Con_Printf( S_ERROR "%s: refused to download %s, nasty path\n", __func__, path );
+-		return;
++		return false;
+ 	}
+ 
+ 	if( Q_strpbrk( path, "\r\n" ))
+ 	{
+ 		Con_Printf( S_ERROR "%s: refused to download, path contains CRLF\n", __func__ );
+-		return;
++		return false;
+ 	}
+ 
+ 	if( !http.first_server )
+ 	{
+-		Con_Printf( S_ERROR "no servers to download %s\n", path );
+-		return;
++		Con_Reportf( "no web servers to download %s\n", path );
++		return false;
+ 	}
+ 
+ 	httpfile_t *httpfile = Mem_Calloc( http_mempool, sizeof( *httpfile ));
+@@ -1330,6 +1350,7 @@ void HTTP_AddDownload( const char *path, int size, qboolean process, resource_t
+ 
+ 	httpfile->next = http.first_file;
+ 	http.first_file = httpfile;
++	return true;
+ }
+ 
+ /*
+@@ -1562,24 +1583,26 @@ static qboolean HTTP_FileRedirect( httpfile_t *file, const char *location )
+ HTTP_AddCustomServer
+ =======================
+ */
+-void HTTP_AddCustomServer( const char *url )
++qboolean HTTP_AddCustomServer( const char *url )
+ {
+ 	if( Q_strpbrk( url, "\r\n" ))
+ 	{
+ 		Con_Printf( S_ERROR "%s: refused, URL contains CRLF\n", __func__ );
+-		return;
++		return false;
+ 	}
+ 
+ 	httpserver_t *server = HTTP_ParseURL( url, false );
+ 
+ 	if( !server )
+ 	{
+-		Con_Printf( S_ERROR "\"%s\" is not valid url!\n", url );
+-		return;
++		// servers with a broken sv_downloadurl ("1") still send files themselves, like on Windows
++		Con_Reportf( "\"%s\" is not a valid download url, files come from the game server\n", url );
++		return false;
+ 	}
+ 
+ 	server->next = http.first_server;
+ 	http.first_server = server;
++	return true;
+ }
+ 
+ /*
+@@ -1608,6 +1631,12 @@ Clear all queue
+ */
+ static void HTTP_Clear_f( void )
+ {
++#if !XASH_DEDICATED
++	// cancelled: nothing downloads, so no "Downloading ..." line or bar is left on screen
++	if( !Host_IsDedicated( ))
++		Cvar_SetValue( "scr_download", -1.0f );
++	host.downloadfile[0] = 0;
++#endif
+ 	while( http.first_file )
+ 	{
+ 		httpfile_t *file = http.first_file;
+diff --git a/engine/common/imagelib/img_main.c b/engine/common/imagelib/img_main.c
+index b99a44e4..5819fa46 100644
+--- a/engine/common/imagelib/img_main.c
++++ b/engine/common/imagelib/img_main.c
+@@ -413,7 +413,7 @@ FS_LoadImage
+ loading and unpack to rgba any known image
+ ================
+ */
+-rgbdata_t *FS_LoadImage( const char *filename, const byte *buffer, size_t size )
++static rgbdata_t *FS_LoadImage_Body( const char *filename, const byte *buffer, size_t size )
+ {
+ 	const char	*ext = COM_FileExtension( filename );
+ 	string		loadname;
+@@ -763,3 +763,11 @@ int EXPORT Fuzz_Image_LoadSPR( const uint8_t *Data, size_t Size )
+ }
+ 
+ #endif // XASH_LLVM_LIBFUZZER
++
++rgbdata_t *FS_LoadImage( const char *filename, const byte *buffer, size_t size )
++{
++	double t = Platform_DoubleTime();
++	rgbdata_t *r = FS_LoadImage_Body( filename, buffer, size );
++	Hitch_Note( "image", filename ? filename : "?", Platform_DoubleTime() - t );
++	return r;
++}
+diff --git a/engine/common/model.c b/engine/common/model.c
+index 0ea6c3c9..7b2f507b 100644
+--- a/engine/common/model.c
++++ b/engine/common/model.c
+@@ -439,7 +439,7 @@ Mod_ForName
+ Loads in a model for the given name
+ ==================
+ */
+-model_t *Mod_ForName( const char *name, qboolean crash, qboolean trackCRC )
++static model_t *Mod_ForName_Body( const char *name, qboolean crash, qboolean trackCRC )
+ {
+ 	if( COM_StringEmptyOrNULL( name ))
+ 		return NULL;
+@@ -694,3 +694,11 @@ int EXPORT Fuzz_Mod_LoadModel( const uint8_t *Data, size_t Size )
+ }
+ 
+ #endif // XASH_LLVM_LIBFUZZER
++
++model_t *Mod_ForName( const char *name, qboolean crash, qboolean trackCRC )
++{
++	double t = Platform_DoubleTime();
++	model_t *m = Mod_ForName_Body( name, crash, trackCRC );
++	Hitch_Note( "model", name ? name : "?", Platform_DoubleTime() - t );
++	return m;
++}
+diff --git a/engine/common/net_ws.h b/engine/common/net_ws.h
+index d7cbec47..434096f1 100644
+--- a/engine/common/net_ws.h
++++ b/engine/common/net_ws.h
+@@ -92,8 +92,8 @@ qboolean CL_IsFromConnectingServer( netadr_t from );
+ qboolean CL_HasActiveNetRequest( netadr_t from );
+ #endif
+ 
+-void HTTP_AddCustomServer( const char *url );
+-void HTTP_AddDownload( const char *path, int size, qboolean process, resource_t *res );
++qboolean HTTP_AddCustomServer( const char *url );
++qboolean HTTP_AddDownload( const char *path, int size, qboolean process, resource_t *res ); // false: not queued
+ void HTTP_ClearCustomServers( void );
+ void HTTP_Shutdown( void );
+ void HTTP_ResetProcessState( void );
+diff --git a/engine/keydefs.h b/engine/keydefs.h
+index fbe8e00d..64fb6d7b 100644
+--- a/engine/keydefs.h
++++ b/engine/keydefs.h
+@@ -75,6 +75,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
+ #define K_KP_MUL        176
+ #define K_WIN           177
+ #define K_KP_NUMLOCK    178
++#define K_FN            179 // Mac fn / Globe key (platform/apple/mac_keys.m)
+ 
+ //
+ // joystick buttons
+diff --git a/engine/platform/apple/mac_keys.m b/engine/platform/apple/mac_keys.m
+new file mode 100644
+index 00000000..8fb26843
+--- /dev/null
++++ b/engine/platform/apple/mac_keys.m
+@@ -0,0 +1,300 @@
++/*
++mac_keys.m - Mac keyboard for playing: the fn (Globe) key as a key of its own, no Mac shortcuts while playing
++Copyright (C) 2026
++
++This program is free software: you can redistribute it and/or modify
++it under the terms of the GNU General Public License as published by
++the Free Software Foundation, either version 3 of the License, or
++(at your option) any later version.
++
++fn: SDL never reports it, so it comes here from AppKit (flagsChanged, key code 63) and goes to the
++engine as K_FN ("FN"): bindable like any key (bind FN +duck: it is where Ctrl is on a Windows keyboard).
++
++While playing (the game has the keyboard: no menu, console or chat, the window in front):
++- Cmd + a key is the Mac's, like in other Mac games: Cmd+Tab, Cmd+Space, Cmd+H, Cmd+M... all work
++  (Cmd+Q asks first in a game: the engine passes it to the menu's quit question);
++- without Cmd the keys are the game's: the Mac's own shortcuts are off (Ctrl+Space switching the
++  input language on crouch-jump, Ctrl+arrows, Mission Control...), accessibility ones always work;
++- fn is taken off key presses (fn is a game key, often duck), so fn+F full screen, fn+E emoji...
++  don't fire: the game gets the plain key;
++- mac_fkeys 1: the top row is F1-F12 (Fn+F1 is not needed, F5 is not dictation): the Mac's
++  "Use F1, F2, etc. keys as standard function keys" is turned on and put back as it was.
++Everything is back as soon as the menu, console or chat opens or another app comes to the front.
++*/
++#import <AppKit/AppKit.h>
++#include <IOKit/hidsystem/IOHIDLib.h>
++#include <IOKit/hidsystem/IOHIDParameter.h>
++#include <dlfcn.h>
++#include <stdlib.h>
++#include <stdio.h>
++#include <unistd.h>
++
++#pragma clang diagnostic ignored "-Wdeprecated-declarations" // IOHIDGet/SetParameter: still the way to set it
++
++void Key_Event( int key, int down );
++#define K_FN 179
++
++typedef int (*pfnCGSConnection)( void );
++typedef int (*pfnCGSSetGlobalHotKeyOperatingMode)( int connection, int mode );
++
++static id s_monitor;
++static int s_gameKeys = -1;
++static int s_fnDown;
++static int s_scrollPrecise;
++
++// the last scroll came from a trackpad (smooth deltas), not a mouse wheel's notches
++int Mac_ScrollIsPrecise( void );
++int Mac_ScrollIsPrecise( void )
++{
++	return s_scrollPrecise;
++}
++
++// 0 = the Mac's shortcuts on, 2 = off except accessibility ones (VoiceOver, zoom...)
++static void Mac_SetHotKeyMode( int mode )
++{
++	static pfnCGSConnection connection;
++	static pfnCGSSetGlobalHotKeyOperatingMode setMode;
++	static int tried;
++
++	if( !tried )
++	{
++		tried = 1;
++		connection = (pfnCGSConnection)dlsym( RTLD_DEFAULT, "CGSMainConnectionID" );
++		if( !connection )
++			connection = (pfnCGSConnection)dlsym( RTLD_DEFAULT, "_CGSDefaultConnection" );
++		setMode = (pfnCGSSetGlobalHotKeyOperatingMode)dlsym( RTLD_DEFAULT, "CGSSetGlobalHotKeyOperatingMode" );
++	}
++	if( connection && setMode )
++		setMode( connection(), mode );
++}
++
++// the Mac's F-key mode (kIOHIDFKeyModeKey: 0 = media keys, 1 = F1-F12), changed only while playing
++static io_connect_t s_hid;
++static int s_fkeyRestore = -1; // the player's own mode while ours is on
++
++static int Mac_HID( void )
++{
++	if( s_hid )
++		return 1;
++	io_service_t svc = IOServiceGetMatchingService( MACH_PORT_NULL, /* the default port (kIOMainPortDefault: macOS 12+ only) */ IOServiceMatching( kIOHIDSystemClass ));
++	if( !svc )
++		return 0;
++	kern_return_t kr = IOServiceOpen( svc, mach_task_self(), kIOHIDParamConnectType, &s_hid );
++	IOObjectRelease( svc );
++	if( kr != KERN_SUCCESS )
++		s_hid = 0;
++	return s_hid != 0;
++}
++
++/* the player's F-key mode, kept in a file while ours is on: a crash leaves the top row as F1-F12
++   otherwise (brightness / volume keys gone until the next game), and the next start puts it back */
++static const char *Mac_FKeyRestorePath( void )
++{
++	static char path[1024];
++	const char *home = getenv( "HOME" );
++	snprintf( path, sizeof( path ), "%s/Library/Application Support/Xash3D/fkey_restore.txt", home ? home : "." );
++	return path;
++}
++
++static void Mac_FKeysRestoreAfterCrash( void )
++{
++	FILE *f = fopen( Mac_FKeyRestorePath( ), "r" );
++	if( !f ) return;
++	int old = -1;
++	if( fscanf( f, "%d", &old ) != 1 ) old = -1;
++	fclose( f );
++	if( old >= 0 && Mac_HID( ))
++	{
++		UInt32 mode = (UInt32)old;
++		IOHIDSetParameter( s_hid, CFSTR( kIOHIDFKeyModeKey ), &mode, sizeof( mode ));
++	}
++	unlink( Mac_FKeyRestorePath( ));
++}
++
++static void Mac_GameFKeys( int on )
++{
++	if( on && s_fkeyRestore < 0 )
++	{
++		UInt32 mode = 0;
++		IOByteCount size = 0;
++		if( !Mac_HID() || IOHIDGetParameter( s_hid, CFSTR( kIOHIDFKeyModeKey ), sizeof( mode ), &mode, &size ) != KERN_SUCCESS )
++			return;
++		s_fkeyRestore = (int)mode;
++		if( mode != 1 )
++		{
++			FILE *f = fopen( Mac_FKeyRestorePath( ), "w" );
++			if( f ) { fprintf( f, "%u\n", (unsigned)mode ); fclose( f ); }
++			UInt32 fkeys = 1;
++			IOHIDSetParameter( s_hid, CFSTR( kIOHIDFKeyModeKey ), &fkeys, sizeof( fkeys ));
++		}
++	}
++	else if( !on && s_fkeyRestore >= 0 )
++	{
++		UInt32 mode = (UInt32)s_fkeyRestore;
++		s_fkeyRestore = -1;
++		if( mode != 1 && Mac_HID( ))
++			IOHIDSetParameter( s_hid, CFSTR( kIOHIDFKeyModeKey ), &mode, sizeof( mode ));
++		unlink( Mac_FKeyRestorePath( ));
++	}
++}
++
++/* the Globe (fn) key's own action ("Press fn to: Change Input Source / Show Emoji"): macOS does it
++   outside the game, so fn as duck switched the keyboard language. While playing it is "Do nothing"
++   (AppleFnUsageType 0), and put back as it was; a file keeps the player's value in case the game
++   crashes, and the next start puts it back */
++static int s_fnUsageSaved; /* 1: ours is on */
++static CFPropertyListRef s_fnUsageOld; /* NULL: the setting wasn't there */
++
++static const char *Mac_FnRestorePath( void )
++{
++	static char path[1024];
++	const char *home = getenv( "HOME" );
++	snprintf( path, sizeof( path ), "%s/Library/Application Support/Xash3D/fn_key_restore.plist", home ? home : "." );
++	return path;
++}
++
++static void Mac_FnSet( CFPropertyListRef value )
++{
++	CFPreferencesSetValue( CFSTR( "AppleFnUsageType" ), value, CFSTR( "com.apple.HIToolbox" ), kCFPreferencesCurrentUser, kCFPreferencesAnyHost );
++	CFPreferencesSynchronize( CFSTR( "com.apple.HIToolbox" ), kCFPreferencesCurrentUser, kCFPreferencesAnyHost );
++	[[NSDistributedNotificationCenter defaultCenter] postNotificationName:@"com.apple.HIToolbox.AppleFnUsageTypeChanged" object:nil userInfo:nil deliverImmediately:YES];
++}
++
++static void Mac_GameFnKey( int on )
++{
++	if( on && !s_fnUsageSaved )
++	{
++		s_fnUsageOld = CFPreferencesCopyValue( CFSTR( "AppleFnUsageType" ), CFSTR( "com.apple.HIToolbox" ), kCFPreferencesCurrentUser, kCFPreferencesAnyHost );
++		int old = -1;
++		if( s_fnUsageOld && CFGetTypeID( s_fnUsageOld ) == CFNumberGetTypeID( ))
++			CFNumberGetValue( (CFNumberRef)s_fnUsageOld, kCFNumberIntType, &old );
++		if( old == 0 ) { if( s_fnUsageOld ) CFRelease( s_fnUsageOld ); s_fnUsageOld = NULL; return; } /* already "Do nothing" */
++		FILE *f = fopen( Mac_FnRestorePath( ), "w" );
++		if( f ) { fprintf( f, "%d\n", old ); fclose( f ); }
++		int zero = 0;
++		CFNumberRef z = CFNumberCreate( NULL, kCFNumberIntType, &zero );
++		Mac_FnSet( z );
++		CFRelease( z );
++		s_fnUsageSaved = 1;
++	}
++	else if( !on && s_fnUsageSaved )
++	{
++		Mac_FnSet( s_fnUsageOld ); /* NULL removes it: back to the Mac's default */
++		if( s_fnUsageOld ) CFRelease( s_fnUsageOld );
++		s_fnUsageOld = NULL;
++		s_fnUsageSaved = 0;
++		unlink( Mac_FnRestorePath( ));
++	}
++}
++
++/* the game crashed while playing last time: the player's own setting back */
++static void Mac_FnRestoreAfterCrash( void )
++{
++	FILE *f = fopen( Mac_FnRestorePath( ), "r" );
++	if( !f ) return;
++	int old = -1;
++	if( fscanf( f, "%d", &old ) != 1 ) old = -1;
++	fclose( f );
++	if( old < 0 ) Mac_FnSet( NULL );
++	else
++	{
++		CFNumberRef n = CFNumberCreate( NULL, kCFNumberIntType, &old );
++		Mac_FnSet( n );
++		CFRelease( n );
++	}
++	unlink( Mac_FnRestorePath( ));
++}
++
++static void Mac_RestoreHotKeys( void )
++{
++	Mac_GameFnKey( 0 );
++	if( s_gameKeys == 1 )
++		Mac_SetHotKeyMode( 0 );
++	Mac_GameFKeys( 0 );
++}
++
++static void Mac_InstallMonitor( void )
++{
++	NSEventMask mask = NSEventMaskKeyDown | NSEventMaskKeyUp | NSEventMaskFlagsChanged | NSEventMaskScrollWheel;
++
++	s_monitor = [NSEvent addLocalMonitorForEventsMatchingMask:mask handler:^NSEvent *( NSEvent *e )
++	{
++		if( e.type == NSEventTypeScrollWheel )
++		{
++			s_scrollPrecise = e.hasPreciseScrollingDeltas; // trackpad / Magic Mouse, not wheel notches
++			return e;
++		}
++		if( e.type == NSEventTypeFlagsChanged )
++		{
++			// Cmd held while playing: the Mac's shortcuts work (Cmd+Tab, Cmd+Space)
++			if(( e.keyCode == 55 || e.keyCode == 54 ) && s_gameKeys == 1 )
++				Mac_SetHotKeyMode(( e.modifierFlags & NSEventModifierFlagCommand ) ? 0 : 2 );
++
++			if( e.keyCode == 63 ) // kVK_Function
++			{
++				int down = ( e.modifierFlags & NSEventModifierFlagFunction ) != 0;
++				if( down != s_fnDown )
++				{
++					s_fnDown = down;
++					Key_Event( K_FN, down );
++				}
++			}
++			return e;
++		}
++
++		if( s_gameKeys != 1 )
++			return e;
++
++		NSEventModifierFlags flags = e.modifierFlags;
++		if( flags & NSEventModifierFlagCommand )
++		{
++			// Cmd + key: the Mac's (the app menu: Cmd+Q asks first, Cmd+H, Cmd+M...), not the game's
++			// too (Cmd+Q also switched to the knife: Q is lastinv)
++			if( e.type == NSEventTypeKeyDown )
++				[[NSApp mainMenu] performKeyEquivalent:e];
++			return nil;
++		}
++		NSEventModifierFlags keep = flags & ~NSEventModifierFlagFunction;
++		if( keep == flags )
++			return e;
++
++		return [NSEvent keyEventWithType:e.type location:e.locationInWindow modifierFlags:keep
++			timestamp:e.timestamp windowNumber:e.windowNumber context:nil characters:e.characters
++			charactersIgnoringModifiers:e.charactersIgnoringModifiers isARepeat:e.isARepeat keyCode:e.keyCode];
++	}];
++	[s_monitor retain];
++	Mac_FnRestoreAfterCrash( );
++	Mac_FKeysRestoreAfterCrash( );
++	atexit( Mac_RestoreHotKeys );
++}
++
++// every frame, after the window's events: does the game have the keyboard now?
++void Mac_KeysFrame( int gameHasKeys, int fkeys );
++void Mac_KeysFrame( int gameHasKeys, int fkeys )
++{
++	if( !s_monitor )
++		Mac_InstallMonitor();
++
++	gameHasKeys = gameHasKeys && [NSApp isActive];
++	Mac_GameFKeys( gameHasKeys && fkeys );
++	Mac_GameFnKey( gameHasKeys );
++	if( gameHasKeys == s_gameKeys )
++		return;
++
++	s_gameKeys = gameHasKeys;
++	Mac_SetHotKeyMode( gameHasKeys && !( [NSEvent modifierFlags] & NSEventModifierFlagCommand ) ? 2 : 0 );
++	if( !gameHasKeys && s_fnDown )
++	{
++		// fn let go in another app: don't keep ducking
++		s_fnDown = 0;
++		Key_Event( K_FN, 0 );
++	}
++}
++
++// Cmd really held now? (SDL's own Cmd state stays "down" after Cmd+Tab: the key was let go in the
++// other app, SDL never saw it, and the game then dropped every key as a Mac shortcut)
++int Mac_CmdHeld( void );
++int Mac_CmdHeld( void )
++{
++	return ( [NSEvent modifierFlags] & NSEventModifierFlagCommand ) != 0;
++}
+diff --git a/engine/platform/sdl2/host_sdl2.c b/engine/platform/sdl2/host_sdl2.c
+index 8cd37394..1eb31509 100644
+--- a/engine/platform/sdl2/host_sdl2.c
++++ b/engine/platform/sdl2/host_sdl2.c
+@@ -42,6 +42,22 @@ static void SDLash_KeyEvent( SDL_KeyboardEvent key )
+ 	}
+ #endif
+ 
++#if XASH_APPLE && !XASH_IOS
++	// Cmd + a key is the Mac's (Cmd+Q asks to quit, Cmd+H hides...): while playing it isn't the
++	// game's too (Cmd+Q also switched to the knife, Q is lastinv). Key ups still go: nothing stays held
++	// SDL's Cmd state goes stale after Cmd+Tab (Cmd let go in the other app, SDL never saw it):
++	// every key was then dropped as a Mac shortcut and only the console worked. Ask the Mac.
++	if( FBitSet( SDL_GetModState(), KMOD_GUI ))
++	{
++		int Mac_CmdHeld( void );
++		if( !Mac_CmdHeld( ))
++			SDL_SetModState( SDL_GetModState() & ~KMOD_GUI );
++	}
++	if( down && cls.key_dest == key_game && FBitSet( SDL_GetModState(), KMOD_GUI )
++		&& keynum != SDL_SCANCODE_LGUI && keynum != SDL_SCANCODE_RGUI )
++		return;
++#endif
++
+ 	if( host.textmode && down )
+ 	{
+ 		// this is how engine understands ctrl+c, ctrl+v and other hotkeys
+@@ -302,8 +318,42 @@ static void SDLash_EventHandler( SDL_Event *event )
+ 		CL_RequestQuit( "caught SDL_QUIT" );
+ 		break;
+ 	case SDL_MOUSEWHEEL:
+-		IN_MWheelEvent( event->wheel.y );
++	{
++		// a trackpad sends many small scrolls (and momentum after the fingers lift): SDL rounds each
++		// one up to a whole wheel step, so lists flew past. Add up the fine movement and step once per
++		// whole notch; a real mouse wheel gives whole numbers and works as before
++		static float acc;
++		float y = event->wheel.preciseY;
++#if XASH_APPLE
++		int Mac_ScrollIsPrecise( void );
++		// a trackpad: SDL gives a tenth of its points, so 1.0 was 10 points of finger and a whole wheel
++		// notch (3 rows): a small swipe flew through the list. A notch per 5 (50 points, about 3 rows)
++		const int trackpad = Mac_ScrollIsPrecise( );
++#else
++		const int trackpad = 0;
++#endif
++		if( trackpad )
++		{
++			if(( acc > 0 && y < 0 ) || ( acc < 0 && y > 0 ))
++				acc = 0;
++			acc += y / 5.0f;
++			while( acc >= 1.0f ) { IN_MWheelEvent( 1 ); acc -= 1.0f; }
++			while( acc <= -1.0f ) { IN_MWheelEvent( -1 ); acc += 1.0f; }
++			break;
++		}
++		if( y == (float)(int)y )
++		{
++			acc = 0;
++			IN_MWheelEvent( (int)y );
++			break;
++		}
++		if(( acc > 0 && y < 0 ) || ( acc < 0 && y > 0 ))
++			acc = 0; // turned back
++		acc += y;
++		while( acc >= 1.0f ) { IN_MWheelEvent( 1 ); acc -= 1.0f; }
++		while( acc <= -1.0f ) { IN_MWheelEvent( -1 ); acc += 1.0f; }
+ 		break;
++	}
+ 
+ 	/* Touch events */
+ 	case SDL_FINGERDOWN:
+@@ -444,6 +494,15 @@ void Platform_RunEvents( void )
+ 	while( host.status != HOST_CRASHED && !host.shutdown_issued && SDL_PollEvent( &event ) )
+ 		SDLash_EventHandler( &event );
+ 
++#if XASH_APPLE && !XASH_IOS && !XASH_DEDICATED
++	// fn as a key of its own, no Mac shortcuts while playing (platform/apple/mac_keys.m)
++	{
++		extern convar_t mac_fkeys; // cl_main.c
++		void Mac_KeysFrame( int gameHasKeys, int fkeys );
++		Mac_KeysFrame( cls.key_dest == key_game && cls.state == ca_active && host.status == HOST_FRAME, mac_fkeys.value != 0.0f );
++	}
++#endif
++
+ #if XASH_PSVITA
+ 	PSVita_InputUpdate();
+ #endif
+diff --git a/engine/platform/sdl2/vid_sdl2.c b/engine/platform/sdl2/vid_sdl2.c
+index bae3b226..0de0370c 100644
+--- a/engine/platform/sdl2/vid_sdl2.c
++++ b/engine/platform/sdl2/vid_sdl2.c
+@@ -13,6 +13,9 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+ */
+ #include <SDL.h>
++#if defined( __APPLE__ )
++#include <dlfcn.h>
++#endif
+ #include <SDL_config.h>
+ #include "common.h"
+ #include "client.h"
+@@ -333,6 +336,8 @@ static qboolean WIN_SetWindowIcon( HICON ico )
+ #endif
+ 
+ 
++static qboolean s_glesContext; // OpenGL ES asked for (ANGLE on the Mac)
++
+ /*
+ =================
+ GL_GetProcAddress
+@@ -342,6 +347,18 @@ void *GL_GetProcAddress( const char *name )
+ {
+ 	void *func = SDL_GL_GetProcAddress( name );
+ 
++#if XASH_APPLE && !XASH_IOS
++	// Metal through ANGLE (an OpenGL ES context): a name ANGLE doesn't have (glGenBuffersARB) is
++	// found by SDL in Apple's own OpenGL library instead, and calling that one with no Apple
++	// context crashes. Only ANGLE's functions count then; the caller tries the other names.
++	if( func && s_glesContext )
++	{
++		Dl_info info;
++		if( dladdr( func, &info ) && info.dli_fname && Q_strstr( info.dli_fname, "/System/Library/Frameworks/OpenGL.framework" ))
++			func = NULL;
++	}
++#endif
++
+ #if XASH_PSVITA
+ 	// try to find in main module
+ 	if( !func )
+@@ -861,11 +878,18 @@ int GL_SetAttribute( int attr, int val )
+ 	case REF_GL_CONTEXT_PROFILE_MASK:
+ #if !XASH_WIN32
+ #ifdef SDL_HINT_OPENGL_ES_DRIVER
++		s_glesContext = val == REF_GL_CONTEXT_PROFILE_ES;
+ 		if( val == REF_GL_CONTEXT_PROFILE_ES )
+ 		{
+ 			SDL_SetHint( SDL_HINT_OPENGL_ES_DRIVER, "1" );
+ 			SDL_SetHint( "SDL_VIDEO_X11_FORCE_EGL", "1" );
+ 		}
++		else
++		{
++			// desktop OpenGL after a failed OpenGL ES (ANGLE) attempt: back to the normal driver
++			SDL_SetHint( SDL_HINT_OPENGL_ES_DRIVER, "0" );
++			SDL_SetHint( "SDL_VIDEO_X11_FORCE_EGL", "0" );
++		}
+ #endif // SDL_HINT_OPENGL_ES_DRIVER
+ #endif
+ 		return SDL_GL_SetAttribute( SDL_GL_CONTEXT_PROFILE_MASK, val );
+@@ -973,7 +997,12 @@ qboolean R_Init_Video( ref_graphic_apis_t type )
+ 	}
+ 
+ 	if( !VID_SetMode( ))
++	{
++		// let the next renderer load its own GL library (OpenGL after a failed ANGLE try)
++		if( type == REF_GL )
++			SDL_GL_UnloadLibrary();
+ 		return false;
++	}
+ 
+ 	switch( type )
+ 	{
+@@ -1187,6 +1216,9 @@ void R_Free_Video( void )
+ 
+ 	VID_DestroyWindow ();
+ 
++	if( !glw_state.software )
++		SDL_GL_UnloadLibrary(); // a renderer switch loads the other one (ANGLE / OpenGL)
++
+ 	R_FreeVideoModes();
+ 
+ 	ref.dllFuncs.GL_ClearExtensions();
+diff --git a/engine/wscript b/engine/wscript
+index dafbf490..6120891c 100644
+--- a/engine/wscript
++++ b/engine/wscript
+@@ -213,6 +213,9 @@ def build(bld):
+ 		includes += bld.path.ant_glob('platform/ios')
+ 	elif bld.env.DEST_OS == 'darwin':
+ 		source += bld.path.ant_glob('platform/apple/*.c')
++		# fn key and Mac shortcuts while playing (platform/apple/mac_keys.m)
++		source += bld.path.ant_glob('platform/apple/*.m')
++		bld.env.append_value('LINKFLAGS', ['-framework', 'AppKit'])
+ 	
+ 	# include sources for optional features
+ 	if bld.get_define('XASH_CUSTOM_SWAP'):
+diff --git a/ref/gl/gl2_shim/gl2_shim.c b/ref/gl/gl2_shim/gl2_shim.c
+index 91541c9b..2295c70f 100644
+--- a/ref/gl/gl2_shim/gl2_shim.c
++++ b/ref/gl/gl2_shim/gl2_shim.c
+@@ -37,7 +37,7 @@ It just allows to draw similar way as in native legacy context, but in es/core c
+ 
+ #define MAX_SHADERLEN 4096
+ // increase this when adding more attributes
+-#define MAX_PROGS 32
++#define MAX_PROGS 64 // every feature set with a position: all built at load, none mid-game
+ // must be LESS GL2_MAX_VERTS
+ #define MAX_BEGINEND_VERTS 8192
+ 
+@@ -546,6 +546,15 @@ static qboolean GL2_InitProgs( void )
+ 	for( int i = 0; i < (int)( precache_progs_count ); ++i )
+ 		if( !GL2_GetProg( precache_progs[i] ))
+ 				return false;
++
++	// and all the others: built the first time an effect needs one (a grenade's smoke or flash),
++	// each one froze the game for a moment with Metal (ANGLE compiles it to a Metal shader then)
++	for( GLuint f = 0; f < BIT( GL2_FLAG_MAX ); f++ )
++	{
++		if( !FBitSet( f, BIT( GL2_ATTR_POS )))
++			continue;
++		GL2_GetProg( f ); // a set that can't compile is simply built (and fails) later, as before
++	}
+ 	return true;
+ }
+ 
+@@ -1050,8 +1059,30 @@ static void APIENTRY GL2_TexImage2D( GLenum target, GLint level, GLint internalf
+ 		}
+ 		internalformat = format;
+ 	}
+-	if( internalformat == GL_LUMINANCE8_ALPHA8 || internalformat == GL_RGB || internalformat == GL_RGB8 || internalformat == GL_RGB5 )
++	if( pixels && format == GL_RGBA && ( internalformat == GL_INTENSITY8 || internalformat == GL_INTENSITY ))
++	{
++		// intensity: the grey value is also the alpha
++		const unsigned char *in = data;
++		const int size = width * height * 4;
++		unsigned char *out = (unsigned char *)malloc( size );
++		for( int i = 0; i < size; i += 4 )
++		{
++			out[i] = out[i + 1] = out[i + 2] = out[i + 3] = in[i];
++		}
++		if( data != pixels ) free( data );
++		data = out;
+ 		internalformat = GL_RGBA;
++	}
++	// OpenGL ES (Metal through ANGLE) refuses the old desktop formats with an RGBA upload
++	// (GL_INVALID_ENUM, the texture stayed empty): all of them are RGBA there
++	if( internalformat == GL_LUMINANCE8_ALPHA8 || internalformat == GL_RGB || internalformat == GL_RGB8 || internalformat == GL_RGB5
++		|| internalformat == GL_RGBA4 || internalformat == GL_RGB5_A1 || internalformat == GL_RGBA8 || internalformat == GL_ALPHA8
++		|| internalformat == GL_LUMINANCE8 || internalformat == GL_LUMINANCE || internalformat == GL_INTENSITY8 || internalformat == GL_INTENSITY
++		|| internalformat == GL_LUMINANCE_ALPHA || internalformat == GL_ALPHA )
++	{
++		if( format == GL_RGBA && type == GL_UNSIGNED_BYTE )
++			internalformat = GL_RGBA;
++	}
+ 	rpglTexImage2D( target, level, internalformat, width, height, border, format, type, data );
+ 	if( data != pixels )
+ 		free( data );
+diff --git a/ref/gl/gl_fbo.c b/ref/gl/gl_fbo.c
+index 79a39d8d..2e5b2b89 100644
+--- a/ref/gl/gl_fbo.c
++++ b/ref/gl/gl_fbo.c
+@@ -15,6 +15,8 @@ GNU General Public License for more details.
+ 
+ #include "gl_local.h"
+ 
++static qboolean s_sceneResolved; // this frame's scene is on the screen already
++
+ #if !XASH_GLES || !XASH_GL_STATIC
+ static void GL_FreeRenderTarget( gl_rendertarget_t *target )
+ {
+@@ -167,9 +169,17 @@ size of the 3D scene surface in the same orientation as gpGlobals,
+ window size when render targets are inactive
+ ================
+ */
++// a scene drawn after the frame's scene was already copied to the screen (the model in class
++// select / player setup, over the menu): straight onto the screen. Through the scene target its
++// copy covered the whole screen, the menu drawn before it too (class select lost its window)
++static qboolean GL_SceneIsSubView( void )
++{
++	return s_sceneResolved;
++}
++
+ void GL_GetSceneTargetSize( int *width, int *height )
+ {
+-	if( !GL_RenderTargetsActive( ))
++	if( !GL_RenderTargetsActive( ) || GL_SceneIsSubView( ))
+ 	{
+ 		*width = gpGlobals->width;
+ 		*height = gpGlobals->height;
+@@ -227,6 +237,7 @@ void GL_CheckRenderTargets( void )
+ 	{
+ 		pglBindFramebuffer( GL_FRAMEBUFFER, tr.targets.screen.fbo );
+ 		glState.sceneTargetDrawn = false;
++		s_sceneResolved = false;
+ 		return;
+ 	}
+ 
+@@ -258,6 +269,7 @@ void GL_CheckRenderTargets( void )
+ 	gEngfuncs.Con_Reportf( "%s: scene %dx%d (%dx MSAA), screen %dx%d\n", __func__, scene_width, scene_height, samples, width, height );
+ 
+ 	pglBindFramebuffer( GL_FRAMEBUFFER, tr.targets.screen.fbo );
++	s_sceneResolved = false;
+ }
+ 
+ static void GL_DrawTargetQuad( const gl_rendertarget_t *rt, int x, int y, int width, int height, GLint filter )
+@@ -325,6 +337,12 @@ void GL_BindSceneTarget( void )
+ 	if( !GL_RenderTargetsActive( ))
+ 		return;
+ 
++	if( GL_SceneIsSubView( ))
++	{
++		pglBindFramebuffer( GL_FRAMEBUFFER, tr.targets.screen.fbo );
++		return;
++	}
++
+ 	if( tr.targets.msaa.fbo )
+ 		pglBindFramebuffer( GL_FRAMEBUFFER, tr.targets.msaa.fbo );
+ 	else
+@@ -381,6 +399,7 @@ void GL_BindScreenTarget( void )
+ 		}
+ 
+ 		glState.sceneTargetDrawn = false;
++		s_sceneResolved = true;
+ 	}
+ 
+ 	pglBindFramebuffer( GL_FRAMEBUFFER, screen->fbo );
+diff --git a/ref/gl/gl_image.c b/ref/gl/gl_image.c
+index d89c0896..c4bfbb29 100644
+--- a/ref/gl/gl_image.c
++++ b/ref/gl/gl_image.c
+@@ -966,6 +966,9 @@ upload texture into video memory
+ */
+ static qboolean GL_UploadTexture( gl_texture_t *tex, rgbdata_t *pic )
+ {
++	// an error from an earlier call would be reported as this texture's
++	if( gl_check_errors.value )
++		while( pglGetError() != GL_NO_ERROR ) ;
+ 	// dedicated server
+ 	if( !glw_state.initialized )
+ 		return true;
+diff --git a/ref/gl/gl_rmain.c b/ref/gl/gl_rmain.c
+index 93b2f55f..98722847 100644
+--- a/ref/gl/gl_rmain.c
++++ b/ref/gl/gl_rmain.c
+@@ -1179,6 +1179,10 @@ void R_EndFrame( void )
+ 
+ 	// flush any remaining 2D bits
+ 	R_Set2DMode( false );
++	// the window's own framebuffer bound for the swap: R_Set2DMode just bound the scene target,
++	// and the Mac's OpenGL then showed a black window (High quality, r_scene_scale)
++	if( GL_RenderTargetsActive( ))
++		pglBindFramebuffer( GL_FRAMEBUFFER, 0 );
+ #if XASH_PS4
+ 	GNM_ShimEndFrame();
+ #endif
