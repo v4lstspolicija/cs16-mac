@@ -23,6 +23,11 @@ clean_binaries() {
 	local f
 	for f in "$1"/**/*(.N); do
 		file "$f" | grep -q Mach-O || continue
+		# a library's own name is its build folder path: the game opens them itself (dlopen), so a
+		# plain name is enough (nothing links to them by that path)
+		if otool -D "$f" 2>/dev/null | tail -n +2 | grep -q -F "$HOME"; then
+			install_name_tool -id "@rpath/${f:t}" "$f" 2>/dev/null
+		fi
 		strip -S -x "$f" 2>/dev/null || true
 	done
 	local who=("$HOME" "$(id -un)" "$(scutil --get ComputerName 2>/dev/null)" "$(scutil --get LocalHostName 2>/dev/null)" "$(hostname -s)")
