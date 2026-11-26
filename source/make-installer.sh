@@ -47,9 +47,14 @@ sign_app() {
 	xattr -cr "$A"
 	if [ -d "$M/SDL2.framework" ]; then
 		mkdir -p "$1/Contents/Frameworks"; mv "$M/SDL2.framework" "$1/Contents/Frameworks/"
-		for b in "$M/xash3d" "$M/libxash.dylib"; do
-			install_name_tool -add_rpath @loader_path/../Frameworks "$b" 2>/dev/null || true
-		done
+	fi
+	# always (a freshly built engine doesn't have it): without it the engine can't load SDL2 and
+	# the game doesn't start ("Unable to load libxash.dylib")
+	for b in "$M/xash3d" "$M/libxash.dylib"; do
+		otool -l "$b" | grep -q "@loader_path/../Frameworks" || install_name_tool -add_rpath @loader_path/../Frameworks "$b"
+	done
+	if ! otool -l "$M/libxash.dylib" | grep -q "@loader_path/../Frameworks"; then
+		echo "Stopped: libxash.dylib can't find SDL2 (no Frameworks search path)"; exit 1
 	fi
 	# the standard framework layout (links, not copies; no headers)
 	local F="$1/Contents/Frameworks/SDL2.framework"
