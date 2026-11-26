@@ -1,15 +1,30 @@
 # Counter-Strike 1.6 for Mac
 
-Counter-Strike 1.6 that runs natively on Macs with Apple Silicon (M1 and newer) and Intel, with
-Steam-style menus and a server browser without fake servers.
+Counter-Strike 1.6 running natively on today's Macs, on both Apple Silicon (M1 and newer) and
+Intel. You get the classic game with old Steam style menus, Steam login for Steam-only servers and
+a server browser without fake servers.
 
-You need your own copy of Counter-Strike 1.6. The setup takes the game files from Steam
-(you own Counter-Strike on Steam: install it there, it doesn't have to start on a Mac), or
-from a Half-Life / Counter-Strike 1.6 folder, for example one copied from a Windows PC.
+## Before you start: you need Counter-Strike 1.6
+
+This download is only the program that runs the game. **It does not include the game itself.**
+The maps, models, sounds and everything else come from your own copy of Counter-Strike 1.6:
+
+1. Buy **Counter-Strike** (1.6) on [Steam](https://store.steampowered.com/app/10/CounterStrike/),
+   if you don't own it yet.
+2. Install Steam for Mac, log in, and install Counter-Strike from your Library. It doesn't matter
+   if it won't start from Steam on your Mac: only its files are needed.
+3. Then install this app (below). Its setup finds the game in Steam by itself.
+
+No Steam on the Mac? You can also point the setup to a Half-Life or Counter-Strike 1.6 folder,
+for example one copied from your Windows PC.
+
+You need **macOS 11 Big Sur or newer**. To play on Steam-only servers, Steam must be running and
+logged in with the account that owns the game.
 
 ## Download
 
-**[Counter-Strike-Mac.dmg](https://github.com/v4lstspolicija/cs16-mac/releases/latest/download/Counter-Strike-Mac.dmg)** (56 MB, macOS 11 Big Sur or newer)
+**[Counter-Strike-Mac.dmg](https://github.com/v4lstspolicija/cs16-mac/releases/latest/download/Counter-Strike-Mac.dmg)**
+(55 MB). All versions are on the [Releases](https://github.com/v4lstspolicija/cs16-mac/releases) page.
 
 ## Install
 
@@ -65,6 +80,23 @@ and turn on **Options > Custom > Log in to servers with my Steam account**.
 
 Drag Counter-Strike from Applications to the Trash. Your game files and settings are in
 `~/Library/Application Support/Xash3D`. Delete that folder too to remove everything.
+
+## Why a server list without fake servers
+
+If you open the server browser of plain Counter-Strike 1.6 today, most of what you see isn't real.
+Valve's master server lists well over 100,000 Counter-Strike 1.6 servers, and most of them are fakes:
+
+- **Copies:** hundreds of entries with the name of a popular server, all pointing somewhere else.
+- **Fake players:** servers that show "28/32 players" with bots that pretend to be people, so
+  the server looks busy and sorts to the top.
+- **Proxies:** addresses that pass you on to a different server than the one you clicked, often
+  an advertising server.
+
+Real community servers get lost in all of that. So this game uses its own list, built from Valve's
+master server every day with the fakes taken out. Servers that show their bots honestly are kept,
+and you can hide them with a filter. How the list is built is explained in
+[cs16-server-list](https://github.com/v4lstspolicija/cs16-server-list), and you can build your
+own list there too.
 
 ## Source code
 
@@ -160,3 +192,29 @@ Steam must be running and logged in with an account that owns Counter-Strike.
 All the code is in [source](source) and in the `mac` branch of the forks listed there. The build
 needs a Mac with Xcode's command line tools. `make-dist.sh` makes a clean copy of the app and game
 folder, and `make-installer.sh` makes the .dmg.
+
+
+## Credits
+
+This game stands on the work of many people. Thank you:
+
+- **[Xash3D FWGS](https://github.com/FWGS/xash3d-fwgs)**: the engine, by Alibek Omarov
+  (a1batross) and the FWGS team, based on the original Xash3D by Uncle Mike.
+- **[CS16Client](https://github.com/FWGS/cs16-client)**: the Counter-Strike client, by
+  Velaron (Bohdan Shulyar), Vladislav Sukhov and the FWGS team.
+- **[mainui_cpp](https://github.com/FWGS/mainui_cpp)**: the menu, by the FWGS team.
+- **[ReGameDLL_CS](https://github.com/rehlds/ReGameDLL_CS)**: the game rules for playing offline
+  and hosting, by the ReHLDS team, in the
+  [version prepared for CS16Client](https://github.com/Vladislav4KZ/ReGameDLL_CS).
+- **[YaPB](https://github.com/yapb/yapb)**: the bots, by jeefo and the YaPB team.
+- **[SDL](https://www.libsdl.org/)**, **[FreeType](https://freetype.org/)** and
+  **[ANGLE](https://chromium.googlesource.com/angle/angle)**: windows, input, fonts and graphics.
+- **[DB-IP](https://db-ip.com/)**: the country database for the server filters
+  (IP Geolocation by DB-IP, CC BY 4.0).
+- **[fakeservers.link](https://fakeservers.link/)**: the rules for spotting fake servers.
+
+The engine and client are free software under their own licenses (Xash3D FWGS: GPL v3).
+The source code of every change is in [source](source).
+
+Counter-Strike, Half-Life and Steam are trademarks of Valve Corporation. This project is made by
+fans and is not made by, supported by or connected to Valve.
