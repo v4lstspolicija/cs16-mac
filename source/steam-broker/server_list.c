@@ -19,6 +19,11 @@ are dropped too (a server that doesn't answer is kept):
     whole-second times
   - name switching: a second answer 2 s later carries another server's name (proxies copying
     other servers); 2+ such ports on one IP drop every server on that IP
+  - more than 32 players (or more than its slots) in its own answer
+  - one operator's fake farm: "[CC] <map> <mode> | <stock slogans> #N" names that hide the player list
+  - 10+ players, player list hidden, in a country with 20 or fewer servers (cstrike/ip_country.dat)
+Before that, name-variant clone farms go too: the same specific name (tags and digits stripped, 10+
+letters) on 8+ listings across 6+ /16 networks.
 Servers from the previous list that Steam left out this time are checked again and kept if they
 answer and pass the checks (Steam's answer differs from call to call).
 */
@@ -27,6 +32,7 @@ answer and pass the checks (Steam's answer differs from call to call).
 #include <fcntl.h>
 #include <math.h>
 #include <netinet/in.h>
+#include <regex.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -342,7 +348,7 @@ typedef struct
 	uint32_t ip; uint16_t port;
 	int info1, info2, gotPlayers; /* 0 none, 1 'm' (old format), 2 'I' */
 	char name1[96], name2[96];
-	int players, bots, bots2;
+	int players, maxPlayers, bots, bots2;
 	int nDur; float dur[64];
 	/* split replies being put together */
 	uint32_t splitId; int splitTotal, splitHave; int splitLen[16]; unsigned char *split[16];
@@ -398,13 +404,13 @@ static void Handle( int sock, const unsigned char *d, int n, target_t *t, int ki
 	{
 		int *got = kind == Q_INFO1 ? &t->info1 : &t->info2;
 		if( *got == 2 || ( *got == 1 && type == 'm' )) { free( joined ); return; }
-		char name[96]; int players = 0, bots = 0, c;
+		char name[96]; int players = 0, maxPlayers = 0, bots = 0, c;
 		if( type == 'I' )
 		{
 			c = CStr( d, n, 6, name, sizeof name );
 			for( int i = 0; i < 3 && c >= 0; i++ ) c = CStr( d, n, c, NULL, 0 );
 			if( c < 0 || c + 4 >= n ) { free( joined ); return; }
-			players = d[c + 2]; bots = d[c + 4];
+			players = d[c + 2]; maxPlayers = d[c + 3]; bots = d[c + 4];
 		}
 		else
 		{
@@ -413,6 +419,7 @@ static void Handle( int sock, const unsigned char *d, int n, target_t *t, int ki
 			for( int i = 0; i < 3 && c >= 0; i++ ) c = CStr( d, n, c, NULL, 0 );
 			if( c < 0 || c >= n ) { free( joined ); return; }
 			players = d[c];
+			maxPlayers = c + 1 < n ? d[c + 1] : 0;
 			c += 6;
 			if( c >= n ) { free( joined ); return; }
 			int mod = d[c++];
@@ -420,7 +427,7 @@ static void Handle( int sock, const unsigned char *d, int n, target_t *t, int ki
 			bots = c >= 0 && c + 1 < n ? d[c + 1] : 0;
 		}
 		*got = type == 'I' ? 2 : 1;
-		if( kind == Q_INFO1 ) { strcpy( t->name1, name ); t->players = players; t->bots = bots; }
+		if( kind == Q_INFO1 ) { strcpy( t->name1, name ); t->players = players; t->maxPlayers = maxPlayers; t->bots = bots; }
 		else { strcpy( t->name2, name ); t->bots2 = bots; }
 	}
 	else if( kind == Q_PLAYERS && type == 'D' && d[5] > 0 )
@@ -504,7 +511,83 @@ static int Letters( const char *s, unsigned *out, int max )
 	return n;
 }
 
-/* bad[i]: 1 = fake signs; answered[i]: answered our info query */
+/* country of an IP from the game's cstrike/ip_country.dat (the menu's Country column: "IPCC1\n", text up
+   to a 0 byte, int32 count, then sorted rows of 4-byte big-endian range start + 2 letters; "ZZ" = none) */
+static unsigned char *g_cc; static const unsigned char *g_ccRows; static int g_ccN;
+static void LoadCountries( const char *keyfile )
+{
+	char path[2048];
+	snprintf( path, sizeof path, "%s", keyfile );
+	char *slash = strrchr( path, '/' );
+	snprintf( slash ? slash + 1 : path, sizeof path - ( slash ? slash + 1 - path : 0 ), "ip_country.dat" );
+	FILE *f = fopen( path, "rb" );
+	if( !f ) return;
+	fseek( f, 0, SEEK_END ); long len = ftell( f ); fseek( f, 0, SEEK_SET );
+	g_cc = malloc( len > 0 ? len : 1 );
+	if( len < 12 || fread( g_cc, 1, len, f ) != (size_t)len || memcmp( g_cc, "IPCC1\n", 6 )) { fclose( f ); return; }
+	fclose( f );
+	const unsigned char *z = memchr( g_cc, 0, len );
+	int count;
+	if( !z || z + 5 > g_cc + len ) return;
+	memcpy( &count, z + 1, 4 );
+	if( count <= 0 || z + 5 + (long)count * 6 > g_cc + len ) return;
+	g_ccRows = z + 5; g_ccN = count;
+}
+static int CountryOf( uint32_t ip ) /* 2 letters packed in an int, 0 = unknown */
+{
+	int lo = 0, hi = g_ccN - 1, found = -1;
+	while( lo <= hi )
+	{
+		int mid = ( lo + hi ) / 2;
+		const unsigned char *r = g_ccRows + mid * 6;
+		uint32_t start = ( (uint32_t)r[0] << 24 ) | ( r[1] << 16 ) | ( r[2] << 8 ) | r[3];
+		if( start <= ip ) { found = mid; lo = mid + 1; } else hi = mid - 1;
+	}
+	if( found < 0 ) return 0;
+	const unsigned char *r = g_ccRows + found * 6;
+	return ( r[4] == 'Z' && r[5] == 'Z' ) ? 0 : ( r[4] << 8 ) | r[5];
+}
+
+/* one operator's fake farm (Dec 2026): "[TR] de_dust2 Mix | Low Ping #8", "[KR] DUST2 Classic | Since 2009",
+   "[AT] Dust2 Respawn | Anti-Cheat | Low Ping #9": a country tag, a map + mode, then only stock slogans,
+   18-30 players claimed and the player list refused, placed in countries that have few real servers */
+static int FarmTemplate( const char *name )
+{
+	static regex_t re; static int ready;
+	if( !ready )
+	{
+		ready = regcomp( &re, "^\\[[A-Z]{2}\\] [A-Za-z0-9_ ]{3,40}( \\| (anti-?cheat|low ping|since 20[0-9][0-9]|no lag|"
+			"128 tick|top [0-9]+|new players|fast dl|rank|stats|24/7|1000 fps|steam & non-?steam|skins|free vip))+"
+			"( #[0-9]{1,2})?$", REG_EXTENDED | REG_ICASE | REG_NOSUB ) == 0 ? 1 : -1;
+	}
+	if( ready < 0 ) return 0;
+	char s[96];
+	while( *name == ' ' ) name++;
+	snprintf( s, sizeof s, "%s", name );
+	for( size_t l = strlen( s ); l && s[l - 1] == ' '; ) s[--l] = 0;
+	return regexec( &re, s, 0, NULL, 0 ) == 0;
+}
+
+/* name clone key: colour codes and [tags] / (tags) gone, letters a-z only (digits and the rest dropped) */
+static uint64_t CloneKey( const char *name, int *letters )
+{
+	char out[96]; int o = 0, depth = 0;
+	for( const unsigned char *p = (const unsigned char *)name; *p && o < 95; p++ )
+	{
+		if( *p == '^' && p[1] >= '0' && p[1] <= '9' ) { p++; continue; }
+		if( *p == '[' || *p == '(' || *p == '{' || *p == '<' ) { depth++; continue; }
+		if( depth && ( *p == ']' || *p == ')' || *p == '}' || *p == '>' )) { depth--; continue; }
+		if( depth ) continue;
+		unsigned char c = ( *p >= 'A' && *p <= 'Z' ) ? *p + 32 : *p;
+		if( c >= 'a' && c <= 'z' ) out[o++] = c;
+	}
+	out[o] = 0;
+	*letters = o;
+	return Fnv( out, 0 );
+}
+
+/* bad[i]: 1 = fake signs, 3 = impossible player count, 4 = fake farm name template, 5 = busy but hides
+   players in a country with few servers; answered[i]: answered our info query */
 static void Probe( uint32_t *ips, uint16_t *ports, int n, char *bad, char *answered )
 {
 	tg = calloc( n, sizeof *tg ); nTg = n;
@@ -523,14 +606,21 @@ static void Probe( uint32_t *ips, uint16_t *ports, int n, char *bad, char *answe
 	Round( sock, ans, nAns, Q_INFO2, 2 );
 	close( sock );
 
-	map_t switching = { 0 };
+	map_t switching = { 0 }, perCC = { 0 };
 	int nPlayers = 0;
+	/* how many answering servers each country has: lots of players on a server that hides its
+	   player list in a country with almost no servers (Austria, Korea...) is a fake */
+	if( g_ccN ) for( int k = 0; k < nAns; k++ ) MapAdd( &perCC, CountryOf( tg[ans[k]].ip ), 1 );
 	for( int k = 0; k < nAns; k++ )
 	{
 		target_t *t = &tg[ans[k]];
 		int i = ans[k];
 		answered[i] = 1;
 		if( t->gotPlayers ) nPlayers++;
+		int hides = t->players - t->bots >= 3 && !t->gotPlayers;
+		if( t->players > 32 || ( t->maxPlayers && t->players > t->maxPlayers )) { bad[i] = 3; continue; }
+		if( !t->gotPlayers && FarmTemplate( t->name1 )) { bad[i] = 4; continue; }
+		if( hides && t->players - t->bots >= 10 && g_ccN && MapGet( &perCC, CountryOf( t->ip )) <= 20 ) { bad[i] = 5; continue; }
 		int same = 0, timed = 0, whole = 0;
 		for( int x = 0; x < t->nDur; x++ )
 		{
@@ -624,9 +714,26 @@ int main( int argc, char **argv )
 	/* clone farms copy real servers' names: the original is the listing on an IP of its own */
 	for( int i = 0; i < nRows; i++ ) if( MapGet( &perIp, rows[i].ip ) < 10 ) MapAdd( &lone, sig[i], 1 );
 
-	int cnt[7] = { 0 };
-	static const char *whyText[7] = { "private/reserved address", "farm (same name+map+slots on 3+)", "40+ on one IP",
-		"200+ in one /24", "impossible slots/players", "empty name/map", "fake signs or didn't answer (own query)" };
+	/* name-variant clone farms: the same specific name (colour codes, [tags] and digits stripped, 10+
+	   letters) on 8+ listings across 6+ unrelated /16 networks; a real operator stays in one or two */
+	map_t clCount = { 0 }, clNets = { 0 }, clPair = { 0 };
+	uint64_t *ck = malloc(( nRows + 1 ) * sizeof *ck );
+	for( int i = 0; i < nRows; i++ )
+	{
+		int letters; ck[i] = CloneKey( rows[i].name, &letters );
+		if( letters < 10 ) { ck[i] = 0; continue; }
+		MapAdd( &clCount, ck[i], 1 );
+		uint64_t pair = Mix( ck[i] ^ ( rows[i].ip >> 16 ));
+		if( !MapGet( &clPair, pair )) { MapAdd( &clPair, pair, 1 ); MapAdd( &clNets, ck[i], 1 ); }
+	}
+	LoadCountries( argv[1] );
+	printf( "country database: %d ranges\n", g_ccN );
+
+	int cnt[11] = { 0 };
+	static const char *whyText[11] = { "private/reserved address", "farm (same name+map+slots on 3+)", "40+ on one IP",
+		"200+ in one /24", "impossible slots/players", "empty name/map", "fake signs or didn't answer (own query)",
+		"name clones across 6+ networks", "impossible player count (own query)", "fake farm name template, hides players",
+		"busy but hides players, country with few servers" };
 	int nKeep = 0, cap = nRows + 1024;
 	uint32_t *kIp = malloc( cap * sizeof *kIp ); uint16_t *kPort = malloc( cap * sizeof *kPort ); char *crowded = calloc( cap, 1 );
 	for( int i = 0; i < nRows; i++ )
@@ -637,6 +744,7 @@ int main( int argc, char **argv )
 		char nn[96]; Norm( s->name, nn, sizeof nn );
 		if( Unroutable( s->ip )) cnt[0]++;
 		else if( ps >= 3 && !original ) cnt[1]++;
+		else if( ck[i] && MapGet( &clCount, ck[i] ) >= 8 && MapGet( &clNets, ck[i] ) >= 6 ) cnt[7]++;
 		else if( pi >= 40 ) cnt[2]++;
 		else if( pn >= 200 ) cnt[3]++;
 		else if( s->maxPlayers > 32 || s->maxPlayers < 1 || s->players > s->maxPlayers ) cnt[4]++;
@@ -670,10 +778,29 @@ int main( int argc, char **argv )
 
 	char *bad = calloc( nKeep, 1 ), *answered = calloc( nKeep, 1 );
 	Probe( kIp, kPort, nKeep, bad, answered );
+
+	/* carried-over servers skipped the rules above: their names (just asked) join the clone count,
+	   and a carried server in a wide clone family goes too */
+	int firstCarried = nKeep - carried;
+	for( int i = firstCarried; i < nKeep; i++ )
+	{
+		int letters; uint64_t k = CloneKey( tg[i].name1, &letters );
+		if( !tg[i].info1 || letters < 10 ) continue;
+		MapAdd( &clCount, k, 1 );
+		uint64_t pair = Mix( k ^ ( kIp[i] >> 16 ));
+		if( !MapGet( &clPair, pair )) { MapAdd( &clPair, pair, 1 ); MapAdd( &clNets, k, 1 ); }
+	}
+	for( int i = firstCarried; i < nKeep; i++ )
+	{
+		int letters; uint64_t k = CloneKey( tg[i].name1, &letters );
+		if( !bad[i] && tg[i].info1 && letters >= 10 && MapGet( &clCount, k ) >= 8 && MapGet( &clNets, k ) >= 6 ) bad[i] = 6;
+	}
+
 	int kept = 0;
 	char **lines = malloc( nKeep * sizeof *lines );
 	for( int i = 0; i < nKeep; i++ )
 	{
+		if( bad[i] >= 3 ) { cnt[bad[i] == 6 ? 7 : bad[i] + 5]++; continue; }
 		if( bad[i] || ( crowded[i] && !answered[i] )) { cnt[6]++; continue; }
 		lines[kept] = malloc( 24 ); AddrStr( kIp[i], kPort[i], lines[kept] ); kept++;
 	}
@@ -686,6 +813,6 @@ int main( int argc, char **argv )
 	for( int i = 0; i < kept; i++ ) fprintf( f, "%s\n", lines[i] );
 	if( fclose( f ) != 0 || rename( tmp, out ) != 0 ) { fprintf( stderr, "can't write %s\n", out ); unlink( tmp ); return 1; }
 	printf( "%d API calls%s, %d listings, %d kept, %.0f s\n", g_calls, g_truncated ? " (truncated)" : "", nRows, kept, Now( ) - t0 );
-	for( int i = 0; i < 7; i++ ) if( cnt[i] ) printf( "  hidden %6d  %s\n", cnt[i], whyText[i] );
+	for( int i = 0; i < 11; i++ ) if( cnt[i] ) printf( "  hidden %6d  %s\n", cnt[i], whyText[i] );
 	return 0;
 }
