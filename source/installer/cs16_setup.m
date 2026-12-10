@@ -559,7 +559,9 @@ static NSString *AddShortcut( NSString *appPath, int *added )
 		int added = 0;
 		if( !err ) err = AddShortcut( app, &added );
 		if( running.count && ![err hasPrefix:@"Steam didn't"] )
-			[[NSWorkspace sharedWorkspace] launchApplication:@"Steam"];
+			// by bundle id: the Mac Steam only, never a CrossOver (Windows) "Steam" app of the same name
+			[[NSWorkspace sharedWorkspace] launchAppWithBundleIdentifier:@"com.valvesoftware.steam" options:NSWorkspaceLaunchDefault
+				additionalEventParamDescriptor:nil launchIdentifier:NULL];
 		dispatch_async( dispatch_get_main_queue(), ^{
 			self->addSteam.enabled = err != nil; self->addSteam.needsDisplay = YES;
 			self->steamNote.stringValue = err ? err : added ? @"Added! Counter-Strike is in your Steam library now (under Non-Steam)." :
@@ -795,10 +797,69 @@ static NSString *AddShortcut( NSString *appPath, int *added )
 }
 @end
 
+/* "--permissions": run by the launcher before every start. The Mac's permission questions came up in the
+   middle of a full screen game (the microphone one when voice chat starts on a server, the local network
+   one in the LAN tab) where they hid behind the game. Asked here, on the desktop, before the game opens;
+   once answered nothing shows and this returns at once */
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+
+static void AskMicrophone( void )
+{
+	if( @available( macOS 10.14, * ))
+	{
+		if( [AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeAudio] != AVAuthorizationStatusNotDetermined )
+			return;
+		dispatch_semaphore_t done = dispatch_semaphore_create( 0 );
+		[AVCaptureDevice requestAccessForMediaType:AVMediaTypeAudio completionHandler:^( BOOL granted ) {
+			dispatch_semaphore_signal( done );
+		}];
+		dispatch_semaphore_wait( done, dispatch_time( DISPATCH_TIME_NOW, 300 * NSEC_PER_SEC ));
+	}
+}
+
+/* local network: no way to ask the state, so once (a marker file): a LAN-search packet like the game's
+   LAN tab brings up the question; sending works as soon as it is allowed. Waits for the answer (max 60 s) */
+static void AskLocalNetwork( void )
+{
+	NSString *marker = [s_base stringByAppendingPathComponent:@".lan_permission_asked"];
+	if( [[NSFileManager defaultManager] fileExistsAtPath:marker] )
+		return;
+	int s = socket( AF_INET, SOCK_DGRAM, 0 );
+	if( s < 0 )
+		return;
+	int on = 1;
+	setsockopt( s, SOL_SOCKET, SO_BROADCAST, &on, sizeof( on ));
+	struct sockaddr_in to = { 0 };
+	to.sin_family = AF_INET;
+	to.sin_port = htons( 27015 );
+	to.sin_addr.s_addr = htonl( INADDR_BROADCAST );
+	static const char query[] = "\xff\xff\xff\xffTSource Engine Query";
+	for( int i = 0; i < 120; i++ )
+	{
+		if( sendto( s, query, sizeof( query ), 0, (struct sockaddr *)&to, sizeof( to )) > 0 )
+			break;
+		usleep( 500000 );
+	}
+	close( s );
+	[[NSData data] writeToFile:marker atomically:YES];
+}
+
 int main( int argc, const char **argv )
 {
 	@autoreleasepool
 	{
+		if( argc > 1 && !strcmp( argv[1], "--permissions" ))
+		{
+			const char *b = getenv( "XASH3D_BASEDIR" );
+			s_base = b ? [NSString stringWithUTF8String:b] :
+				[NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/Xash3D"];
+			AskMicrophone();
+			AskLocalNetwork();
+			return 0;
+		}
+
 		NSString *exe = [[NSString stringWithUTF8String:argv[0]] stringByResolvingSymlinksInPath];
 		if( ![exe isAbsolutePath] )
 			exe = [[[NSFileManager defaultManager] currentDirectoryPath] stringByAppendingPathComponent:exe];

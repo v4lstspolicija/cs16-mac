@@ -1,5 +1,5 @@
 diff --git a/BaseMenu.cpp b/BaseMenu.cpp
-index 41dd3e3..9dc0778 100755
+index 41dd3e3..8dc631c 100755
 --- a/BaseMenu.cpp
 +++ b/BaseMenu.cpp
 @@ -638,23 +638,21 @@ static bool UI_UpdateWindowInsets( void )
@@ -73,7 +73,22 @@ index 41dd3e3..9dc0778 100755
  	}
  
  	UI_DrawFinalCredits ();
-@@ -686,6 +713,8 @@ void UI_UpdateMenu( float flTime )
+@@ -675,6 +702,14 @@ void UI_UpdateMenu( float flTime )
+ 	{
+ 		if( !uiStatic.menu.IsActive() )
+ 			UI_Main_Menu();
++		// started again for a new video mode (Options > Video > Apply): back on that page
++		// (not when the game joins the server it was on again: the player goes straight back in)
++		if( EngFuncs::GetCvarFloat( "ui_reopen_video" ))
++		{
++			EngFuncs::CvarSetValue( "ui_reopen_video", 0 );
++			if( !EngFuncs::GetCvarFloat( "host_rejoining" ))
++				EngFuncs::ClientCmd( false, "menu_steamoptions\nui_opt_tab 4\n" );
++		}
+ 
+ 		uiStatic.nextFrameActive = false;
+ 	}
+@@ -686,6 +721,8 @@ void UI_UpdateMenu( float flTime )
  	if( uiStatic.client.IsActive( ))
  		uiStatic.client.Update();
  
@@ -82,7 +97,7 @@ index 41dd3e3..9dc0778 100755
  	if( !uiStatic.menu.IsActive( ))
  		return;
  
-@@ -1187,9 +1216,15 @@ void UI_Init( void )
+@@ -1187,9 +1224,16 @@ void UI_Init( void )
  {
  	// register our cvars and commands
  	ui_showmodels = EngFuncs::CvarRegister( "ui_showmodels", "0", FCVAR_ARCHIVE );
@@ -92,6 +107,7 @@ index 41dd3e3..9dc0778 100755
  	ui_borderclip = EngFuncs::CvarRegister( "ui_borderclip", "0", FCVAR_ARCHIVE );
 +	// Mac build: the launcher passes -console unless this is 0 (Options > Advanced)
 +	EngFuncs::CvarRegister( "ui_mac_console", "1", FCVAR_ARCHIVE );
++	EngFuncs::CvarRegister( "ui_reopen_video", "0", FCVAR_ARCHIVE ); // 1: Options > Video opens after the restart for a new video mode
 +	EngFuncs::CvarRegister( "ui_steam_login", "0", 0 );
 +	// where the Internet tab's list comes from (read by the launcher): 0 auto, 1 website, 2 own key
 +	EngFuncs::CvarRegister( "ui_serverlist_src", "0", FCVAR_ARCHIVE );
@@ -99,7 +115,7 @@ index 41dd3e3..9dc0778 100755
  	ui_prefer_won_background = EngFuncs::CvarRegister( "ui_prefer_won_background", "0", FCVAR_ARCHIVE );
  	ui_background_stretch = EngFuncs::CvarRegister( "ui_background_stretch", "0", FCVAR_ARCHIVE );
  	ui_logohorizontal = EngFuncs::CvarRegister( "ui_logohorizontal", "0", FCVAR_ARCHIVE );
-@@ -1200,14 +1235,64 @@ void UI_Init( void )
+@@ -1200,14 +1244,64 @@ void UI_Init( void )
  	// autofill ammo after bought weapon
  	EngFuncs::CvarRegister( "ui_cs_autofill", "0", FCVAR_ARCHIVE );
  
@@ -918,10 +934,10 @@ index 0000000..4867a04
 +#endif // STEAMRES_H
 diff --git a/controls/SteamUI.cpp b/controls/SteamUI.cpp
 new file mode 100644
-index 0000000..b179938
+index 0000000..1bff6d7
 --- /dev/null
 +++ b/controls/SteamUI.cpp
-@@ -0,0 +1,1987 @@
+@@ -0,0 +1,2019 @@
 +/*
 +SteamUI.cpp -- VGUI2 (Steam GoldSrc GameUI) look-alike widgets for mainui
 +
@@ -981,14 +997,18 @@ index 0000000..b179938
 +// when the screen scale changes, so the list starts again then
 +static struct { int tall; HFont font; } s_Fonts[16];
 +static int s_iNextFont;
-+static float s_flFontsBase = -1.0f;
++static int s_iFontsGen = -1;
 +
 +static HFont FontOfTall( int tall )
 +{
-+	if( s_flFontsBase != BaseScaleY())
++	// the list holds while the font manager keeps its fonts (it deletes them all for a new screen
++	// scale): starting it again on any scale change made second fonts with the same texture names,
++	// and freeing one of them took the text of the other away
++	if( s_iFontsGen != g_FontMgr->m_iGeneration )
 +	{
 +		memset( s_Fonts, 0, sizeof( s_Fonts ));
-+		s_flFontsBase = BaseScaleY();
++		s_iNextFont = 0;
++		s_iFontsGen = g_FontMgr->m_iGeneration;
 +	}
 +	for( int i = 0; i < 16; i++ )
 +		if( s_Fonts[i].font && s_Fonts[i].tall == tall )
@@ -2361,6 +2381,8 @@ index 0000000..b179938
 +	bFramedHintText = false;
 +	m_bThumbDrag = false;
 +	m_iThumbGrab = 0;
++	m_bBodyArmed = m_bBodyDragged = false;
++	m_iBodyGrabY = m_iBodyGrabTop = 0;
 +}
 +
 +void CSteamList::ScrollTo( int top )
@@ -2411,6 +2433,13 @@ index 0000000..b179938
 +		if( UI_CursorInRect( m_scPos, headerSize ))
 +			return true; // sorting happens on release
 +	}
++	// arm drag-to-scroll anywhere in the rows (touchpad): a real drag only past a threshold,
++	// so a tap still falls through to select the row on release
++	if( UI::Key::IsLeftMouse( key ) && FBitSet( iFlags, QMF_HASMOUSEFOCUS ) && UI_CursorInRect( boxPos, boxSize ))
++	{
++		m_bBodyArmed = true; m_bBodyDragged = false;
++		m_iBodyGrabY = uiStatic.cursorY; m_iBodyGrabTop = iTopItem;
++	}
 +	return BaseClass::KeyDown( key );
 +}
 +
@@ -2428,7 +2457,20 @@ index 0000000..b179938
 +			m_Disp[i + 1].width = Q_max( minW, m_flResizeStart[i + 1] - d ); // widen the stretching column by narrowing the next
 +		return true;
 +	}
-+	// no touch-style drag scrolling of the rows (it made clicks jump the list)
++	// drag-to-scroll the rows (touchpad / no mouse): past a small threshold it becomes a real
++	// drag — the content follows the finger, like a phone list; a shorter move stays a click
++	if( m_bBodyArmed )
++	{
++		if( !g_bCursorDown ) { m_bBodyArmed = false; }
++		else
++		{
++			int dy = uiStatic.cursorY - m_iBodyGrabY;
++			if( !m_bBodyDragged && ( dy < 0 ? -dy : dy ) > S( 6 )) { m_bBodyDragged = true; bUserMoved = true; }
++			if( m_bBodyDragged && m_scChSize > 0 )
++				ScrollTo( m_iBodyGrabTop - dy / m_scChSize );
++			if( m_bBodyDragged ) return true;
++		}
++	}
 +	if( m_bThumbDrag )
 +	{
 +		bUserMoved = true;
@@ -2593,6 +2635,12 @@ index 0000000..b179938
 +{
 +	bUserMoved = true; // the row under the mouse is selected on release
 +	bool rowClick = false;
++	if( UI::Key::IsLeftMouse( key ) && ( m_bBodyDragged || m_bBodyArmed ))
++	{
++		bool dragged = m_bBodyDragged;
++		m_bBodyArmed = m_bBodyDragged = false;
++		if( dragged ) return true; // a drag-scroll, not a click: don't select or sort
++	}
 +	if( UI::Key::IsLeftMouse( key ) && m_iResizeCol < 0 && !m_bThumbDrag && UI_CursorInRect( boxPos, boxSize ) &&
 +		m_pModel && iTopItem + ( uiStatic.cursorY - boxPos.y ) / Q_max( 1, m_scChSize ) < m_pModel->GetRows())
 +	{
@@ -2911,10 +2959,10 @@ index 0000000..b179938
 +}
 diff --git a/controls/SteamUI.h b/controls/SteamUI.h
 new file mode 100644
-index 0000000..e3b66c1
+index 0000000..df1f372
 --- /dev/null
 +++ b/controls/SteamUI.h
-@@ -0,0 +1,407 @@
+@@ -0,0 +1,411 @@
 +/*
 +SteamUI.h -- VGUI2 (Steam GoldSrc GameUI) look-alike widgets for mainui
 +Colors and fonts come from valve/resource/TrackerScheme.res of the Steam build.
@@ -3294,6 +3342,10 @@ index 0000000..e3b66c1
 +	void ThumbRect( int &ty, int &th );
 +	bool m_bThumbDrag;
 +	int m_iThumbGrab;
++	// drag anywhere in the rows to scroll (touchpad / no mouse): armed on press, becomes a real
++	// drag only past a small threshold so a tap still selects the row
++	bool m_bBodyArmed, m_bBodyDragged;
++	int m_iBodyGrabY, m_iBodyGrabTop;
 +	// dragging a column header's right edge changes the column's width
 +	int ResizeEdgeAt( void );
 +	int m_iResizeCol;
@@ -3600,7 +3652,7 @@ index ff53fa9..fe11858 100644
  
  	char m_szTextureName[256];
 diff --git a/font/FontManager.cpp b/font/FontManager.cpp
-index 971cab5..9fc7d55 100644
+index 971cab5..244eebd 100644
 --- a/font/FontManager.cpp
 +++ b/font/FontManager.cpp
 @@ -1,3 +1,5 @@
@@ -3619,7 +3671,15 @@ index 971cab5..9fc7d55 100644
  	}
  
  	m_FontFiles.Purge();
-@@ -540,7 +543,13 @@ HFont CFontBuilder::Create()
+@@ -114,6 +117,7 @@ void CFontManager::VidInit( void )
+ 
+ void CFontManager::DeleteAllFonts()
+ {
++	m_iGeneration++;
+ 	for( int i = 0; i < m_Fonts.Count(); i++ )
+ 	{
+ 		delete m_Fonts[i];
+@@ -540,7 +544,13 @@ HFont CFontBuilder::Create()
  
  bool CFontManager::FindFontDataFile( const char *name, int tall, int weight, int flags, char *dataFile, size_t dataFileChars )
  {
@@ -3634,7 +3694,7 @@ index 971cab5..9fc7d55 100644
  	{
  		Q_strncpy( dataFile, "gfx/fonts/FiraSans-Regular.ttf", dataFileChars );
  		return true;
-@@ -565,13 +574,37 @@ byte *CFontManager::LoadFontDataFile( const char *vfspath, int *plen )
+@@ -565,13 +575,37 @@ byte *CFontManager::LoadFontDataFile( const char *vfspath, int *plen )
  		return m_FontFiles[i].data;
  	}
  	int len = 0;
@@ -3674,10 +3734,19 @@ index 971cab5..9fc7d55 100644
  	}
  
 diff --git a/font/FontManager.h b/font/FontManager.h
-index edb77f2..71ad706 100644
+index edb77f2..8ca7e8f 100644
 --- a/font/FontManager.h
 +++ b/font/FontManager.h
-@@ -83,6 +83,7 @@ private:
+@@ -36,6 +36,8 @@ public:
+ 	void VidInit();
+ 
+ 	void DeleteAllFonts();
++	// goes up each time every font is deleted (a new screen scale): font handles kept elsewhere are gone then
++	int m_iGeneration = 0;
+ 	void DeleteFont( HFont hFont );
+ 
+ 	HFont GetFontByName( const char *name );
+@@ -83,6 +85,7 @@ private:
  	{
  		int length;
  		unsigned char *data;
@@ -3817,7 +3886,7 @@ index 176dead..ea81222 100644
  	byte *m_pFontData;
  
 diff --git a/menus/ConnectionProgress.cpp b/menus/ConnectionProgress.cpp
-index 3581908..c1cb7c8 100644
+index 3581908..557eaeb 100644
 --- a/menus/ConnectionProgress.cpp
 +++ b/menus/ConnectionProgress.cpp
 @@ -1,5 +1,5 @@
@@ -3866,7 +3935,7 @@ index 3581908..c1cb7c8 100644
  };
  
  enum ESource
-@@ -42,402 +56,705 @@ enum ESource
+@@ -42,402 +56,708 @@ enum ESource
  	SOURCE_CREATEGAME
  };
  
@@ -4090,7 +4159,7 @@ index 3581908..c1cb7c8 100644
  
 -	void SetCommonText( const char *pszText )
 +	// the server's download address under everything, while loading
-+	if( m_szDl[0] && m_iState != STATE_ERROR )
++	if( m_szDlShown[0] && m_iState != STATE_ERROR )
  	{
 -		Q_strncpy( sCommonString, pszText, sizeof( sCommonString ) );
 -		// snprintf( sCommonString, sizeof( sCommonString ) - 1, "%s", pszText );
@@ -4148,11 +4217,13 @@ index 3581908..c1cb7c8 100644
 +	// the download address arrives from the server while loading (engine cvar cl_downloadurl)
 +	const char *dl = EngFuncs::GetCvarString( "cl_downloadurl" );
 +	if( !dl ) dl = "";
-+	if( strcmp( dl, m_szDl ))
++	// keep the last address we saw for this connection: the engine clears cl_downloadurl
++	// between resource batches, and the line must not blink off mid-download. It is reset
++	// to empty only when a fresh join starts (see Connect()).
++	if( dl[0] && strcmp( dl, m_szDl ))
 +	{
 +		Q_strncpy( m_szDl, dl, sizeof( m_szDl ));
-+		if( !dl[0] ) m_szDlShown[0] = '\0';
-+		else if( strncasecmp( dl, "http://", 7 ) && strncasecmp( dl, "https://", 8 ))
++		if( strncasecmp( dl, "http://", 7 ) && strncasecmp( dl, "https://", 8 ))
 +			snprintf( m_szDlShown, sizeof( m_szDlShown ), "Download address \"%s\" isn't a web address: files come from the game server", dl );
  		else
  		{
@@ -4382,6 +4453,7 @@ index 3581908..c1cb7c8 100644
 -		EngFuncs::ClientCmd( true, "http_clear\n" );
 -		m_iState = STATE_CONNECTING;
 -		HandleDisconnect();
++		m_szDl[0] = m_szDlShown[0] = '\0'; // a new join: forget the previous server's download address
 +		m_iJoinAt = m_iStageAt = uiStatic.realTime;
 +		m_szStageRaw[0] = '\0';
 +		Q_strncpy( m_szStage, "Starting", sizeof( m_szStage ));
@@ -4882,7 +4954,7 @@ index 237a633..f7b6c30 100644
 +void UI_CreateGame_Menu( void ) { UI_SteamCreateServer_Menu(); }
 +ADD_COMMAND( menu_creategame, UI_CreateGame_Menu );
 diff --git a/menus/Main.cpp b/menus/Main.cpp
-index 254f4d8..d7fcdef 100644
+index 254f4d8..c2c015a 100644
 --- a/menus/Main.cpp
 +++ b/menus/Main.cpp
 @@ -30,6 +30,15 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
@@ -5053,14 +5125,25 @@ index 254f4d8..d7fcdef 100644
  }
  
  /*
-@@ -379,6 +422,39 @@ void CMenuMain::VidInit( bool connected )
+@@ -379,6 +422,50 @@ void CMenuMain::VidInit( bool connected )
  	console.SetCoord( hoffset, yoffset );
  	yoffset -= ygap;
  
 +	// Steam layout, in 1024x768 menu space measured from the Windows build:
 +	// text left edge x=85, 51px per row, Quit at the bottom, logo under it
 +	// (font size is in screen pixels, so it is scaled here)
-+	stFont = CFontBuilder( "Trebuchet MS Bold", 24 * uiStatic.scaleY, 1000 ).Create();
++	// a new font only for a new size, or when the font manager deleted them all: one made on every
++	// screen change had the same texture name as the old one, and freeing either took the text away
++	{
++		static int stTall = -1, stGen = -1;
++		int tall = (int)( 24 * uiStatic.scaleY );
++		if( !stFont || tall != stTall || stGen != g_FontMgr->m_iGeneration )
++		{
++			stFont = CFontBuilder( "Trebuchet MS Bold", 24 * uiStatic.scaleY, 1000 ).Create();
++			stTall = tall;
++			stGen = g_FontMgr->m_iGeneration;
++		}
++	}
 +	CMenuAction *items[] = { &stResume, &stDisconnect, &stPlayerList, &stNewGame, &stFindServers, &stOptions, &stQuit };
 +	for( CMenuAction *it : items )
 +	{
@@ -5094,7 +5177,7 @@ index 254f4d8..d7fcdef 100644
  	resumeGame.SetVisibility( connected );
  	disconnect.SetVisibility( connected && !single );
 diff --git a/menus/ServerBrowser.cpp b/menus/ServerBrowser.cpp
-index 9656eb7..915b3a4 100644
+index 9656eb7..dc5b9e2 100644
 --- a/menus/ServerBrowser.cpp
 +++ b/menus/ServerBrowser.cpp
 @@ -29,16 +29,178 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
@@ -5408,7 +5491,7 @@ index 9656eb7..915b3a4 100644
  struct filterMap_t
  {
  	char name[64];
-@@ -257,6 +499,133 @@ public:
+@@ -257,6 +499,137 @@ public:
  		filterEmpty = 0;
  		filterFull = 0;
  		filterProtocol = 0;
@@ -5522,6 +5605,10 @@ index 9656eb7..915b3a4 100644
 +	bool PassesFilters( const server_t &server ) const
 +	{
 +		if( server.fake && !server.favorite ) return false;
++		// Country is known from the IP before the server answers, so filter on it even while
++		// pending: the chosen country's list then fills in at once on refresh (an unknown
++		// country, country[0]==0, still shows).
++		if( filterCountry[0] && server.country[0] && !CountryPasses( server.country )) return false;
 +		if( server.pending_info ) return true;
 +		if( server.ping > filterPing ) return false;
 +		if( filterEmpty == '0' && server.IsEmpty()) return false;
@@ -5542,7 +5629,7 @@ index 9656eb7..915b3a4 100644
  	}
  
  	void Update() override;
-@@ -280,6 +649,8 @@ public:
+@@ -280,6 +653,8 @@ public:
  
  	const char *GetCellText( int line, int column ) override
  	{
@@ -5551,7 +5638,7 @@ index 9656eb7..915b3a4 100644
  		switch( column )
  		{
  		case COLUMN_PASSWORD: return servers[line].havePassword ? ART_BANNER_LOCK : NULL;
-@@ -289,12 +660,20 @@ public:
+@@ -289,12 +664,20 @@ public:
  		case COLUMN_PLAYERS: return servers[line].clientsstr;
  		case COLUMN_PING: return servers[line].pingstr;
  		case COLUMN_IP: return servers[line].ipstr;
@@ -5572,7 +5659,7 @@ index 9656eb7..915b3a4 100644
  		const server_t &s = servers[line];
  		const float fadeTime = 1.5f;
  		const uint green = PackRGB( 64, 255, 64 );
-@@ -339,17 +718,153 @@ public:
+@@ -339,17 +722,153 @@ public:
  	{
  		filterMaps.RemoveAll();
  		servers.RemoveAll();
@@ -5727,7 +5814,7 @@ index 9656eb7..915b3a4 100644
  
  	void SetFilterMap( const char *mapname )
  	{
-@@ -362,6 +877,10 @@ public:
+@@ -362,6 +881,10 @@ public:
  	char filterFull;
  	char filterProtocol;
  	CUtlVector<server_t> servers;
@@ -5738,7 +5825,7 @@ index 9656eb7..915b3a4 100644
  
  	filterMap_t filterMap;
  	CUtlVector<filterMap_t> filterMaps;
-@@ -372,10 +891,12 @@ private:
+@@ -372,10 +895,12 @@ private:
  	bool m_bAscend;
  };
  
@@ -5753,7 +5840,7 @@ index 9656eb7..915b3a4 100644
  	void Draw() override;
  	void Show() override;
  	void Hide() override;
-@@ -388,6 +909,16 @@ public:
+@@ -388,6 +913,16 @@ public:
  	void GetGamesList( void );
  	void ClearList( void );
  	void RefreshList( void );
@@ -5770,7 +5857,7 @@ index 9656eb7..915b3a4 100644
  	void JoinGame( void );
  	void ResetPing( void )
  	{
-@@ -399,6 +930,10 @@ public:
+@@ -399,6 +934,10 @@ public:
  	void ParseServerListFromFile( const char *filename, CUtlVector<favlist_entry_t> &list );
  	void SaveServerListToFile( const char *filename, const CUtlVector<favlist_entry_t> &list );
  	void QueryServerList( const CUtlVector<favlist_entry_t> &list );
@@ -5781,7 +5868,7 @@ index 9656eb7..915b3a4 100644
  	void FavoriteServer( void );
  	void MaybeEnableFavoriteButton( void );
  	void ToggleFavoriteButton( bool en );
-@@ -413,31 +948,83 @@ public:
+@@ -413,31 +952,83 @@ public:
  
  	static void Connect( server_t &server );
  
@@ -5887,7 +5974,7 @@ index 9656eb7..915b3a4 100644
  
  	int	  refreshTime;
  	int   refreshTime2;
-@@ -455,165 +1042,1515 @@ private:
+@@ -455,165 +1046,1546 @@ private:
  };
  
  static server_t staticServerSelect( netadr_t(), "", false );
@@ -6438,13 +6525,20 @@ index 9656eb7..915b3a4 100644
 +	int k = SentSlot( sadr, false );
 +	float r = k >= 0 ? s_Sent[k].rtt : 0;
 +	pthread_mutex_unlock( &s_PingLock );
++	// a measured round trip over ~1 s isn't a usable ping: it's a reply to a retry still timed
++	// from the first send (rtt = now - original t), so it read as nonsense like "5266 ms". Cap it
++	// like the fallback; real server pings are well under this.
++	if( r > 0.999f ) r = 0.999f;
 +	return r;
 +}
 +static void ProbeAskAgain( const char *sadr ) { PingAgain( sadr ); }
 +// a server shown without its bot count / language (the reply was lost): ask again every
 +// 4 s, up to 6 times -- when the answer comes the filters run again and can hide it
++static bool JoinInProgress( void );
 +static void ProbeRetryMissing( const char *sadr, bool needInfo, bool needRules )
 +{
++	if( JoinInProgress())
++		return; // no extra queries while the game is joining a server (see JoinInProgress)
 +	bool send = false;
 +	pthread_mutex_lock( &s_PingLock );
 +	int k = SentSlot( sadr, false );
@@ -6654,10 +6748,13 @@ index 9656eb7..915b3a4 100644
 +	if( r > 0 ) return r;
 +	// not measured yet (our own probe's reply hasn't come): time since THIS server was asked.
 +	// (Time since the refresh started made servers asked late in a 10-second queue show
-+	// seconds of "ping", up to 9999.)
++	// seconds of "ping", up to 9999.) A real GoldSrc round trip is well under a second, so
++	// cap this estimate: a server that hasn't answered our probe within ~1 s hasn't been
++	// measured, and showing the growing wait as "ping" read as nonsense like "7432 ms".
++	// The real round trip replaces this as soon as the reply arrives.
 +	double since = SinceSent( sadr );
-+	if( since >= 0 ) return since;
-+	return EngFuncs::DoubleTime() - refreshTime;
++	if( since >= 0 ) return Q_min( since, 0.999 );
++	return Q_min( EngFuncs::DoubleTime() - refreshTime, 0.999 );
 +}
 +
 +// ---- Steam master list (IGameServersService/GetServerList), saved by the launcher
@@ -6854,6 +6951,16 @@ index 9656eb7..915b3a4 100644
 +	Con_DPrintf( "Steam server list: %d servers, %d hidden as spam\n", s_SteamList.Count(), s_iSteamHidden );
 +}
 +
++// joining a server (contacting it, its info and files, the map): the list's own queries wait. The
++// list stays open behind the connect window and kept asking thousands of servers, which filled the
++// home router while the game was joining: the server answered after 12 s, the first downloads hung
++// for 45 s and the server kicked the player for idling on the connect screen
++static bool JoinInProgress( void )
++{
++	const char *s = EngFuncs::GetCvarString( "cl_connect_stage" );
++	return s && s[0];
++}
++
 +static bool s_bSteamActive;
 +static CUtlVector<favlist_entry_t> s_QueryQueue;
 +static int s_iQueryPos;
@@ -6866,7 +6973,7 @@ index 9656eb7..915b3a4 100644
 +	DrainInfoQueue();
 +	double now = EngFuncs::DoubleTime();
 +	if( s_flSeenSave && now > s_flSeenSave ) { s_flSeenSave = 0; SeenSave(); }
-+	if( !s_QueryQueue.Count()) { last = now; budget = 0; return; }
++	if( !s_QueryQueue.Count() || JoinInProgress()) { last = now; budget = 0; return; } // (picks up where it was after the join)
 +	budget = Q_min( budget + ( now - last ) * 320.0, 32.0 );
 +	last = now;
 +	for( ; budget >= 1.0 && s_iQueryPos < s_QueryQueue.Count(); budget -= 1.0, s_iQueryPos++ )
@@ -7301,12 +7408,23 @@ index 9656eb7..915b3a4 100644
 +	UI_ServerBrowser_Menu();
 +}
 +
++static void CountryOf( const char *sadr, char out[4] ); // defined below; needs only the IP
++
 +server_t::server_t( netadr_t adr, const char *info, bool is_favorite, bool pending_info ) :
 +	adr( adr ), favorite( is_favorite ), pending_info( pending_info ), vac( 0 ), steam( 0 ), steamOnly( 0 ), fake( 0 ), bots( 0 ),
 +	prevPing( 0.0f ), pingChangedTime( 0.0f ),
 +	prevNumcl( 0 ), playersChangedTime( 0.0f ), mapChangedTime( 0.0f )
 +{
 +	Q_strncpy( this->info, info, sizeof( this->info ));
++	// The country comes from the IP, not from the server's reply, so set it right away: the
++	// Country filter and its counts then work the moment a server is listed, not only after it
++	// answers (a slow or dropped reply used to leave the server country-less and hidden).
++	country[0] = 0;
++	// Guard the EngFuncs call: a file-scope server_t (staticServerSelect) is constructed at dylib
++	// load time, before the engine fills in EngFuncs, so calling it then would deref a null pointer
++	// and crash on launch. Such a static has no real address (NA_UNDEFINED); every runtime server does.
++	if( adr.type != NA_UNDEFINED )
++		CountryOf( EngFuncs::NET_AdrToString( adr ), country );
 +}
 +
 +// strip ASCII control characters and surrounding spaces (ValveSoftware/halflife#4038)
@@ -7526,7 +7644,7 @@ index 9656eb7..915b3a4 100644
  		servers[pos].pending_info = false;
  
  		if( !wasPending )
-@@ -634,73 +2571,112 @@ void CMenuGameListModel::AddServerToList( netadr_t adr, const char *info, bool i
+@@ -634,73 +2606,112 @@ void CMenuGameListModel::AddServerToList( netadr_t adr, const char *info, bool i
  				servers[pos].mapChangedTime = now;
  		}
  
@@ -7689,7 +7807,7 @@ index 9656eb7..915b3a4 100644
  }
  
  void CMenuServerBrowser::Connect( server_t &server )
-@@ -719,6 +2695,7 @@ void CMenuServerBrowser::Connect( server_t &server )
+@@ -719,6 +2730,7 @@ void CMenuServerBrowser::Connect( server_t &server )
  			staticWaitingPassword = true;
  
  			// show password request window
@@ -7697,7 +7815,7 @@ index 9656eb7..915b3a4 100644
  			menu_internetgames->askPassword.Show();
  
  			return;
-@@ -735,33 +2712,17 @@ void CMenuServerBrowser::Connect( server_t &server )
+@@ -735,33 +2747,17 @@ void CMenuServerBrowser::Connect( server_t &server )
  	const char *sadr = EngFuncs::NET_AdrToString( server.adr );
  	const char *prot = server.ToProtocol();
  
@@ -7738,7 +7856,7 @@ index 9656eb7..915b3a4 100644
  }
  
  /*
-@@ -771,7 +2732,15 @@ CMenuServerBrowser::JoinGame
+@@ -771,7 +2767,15 @@ CMenuServerBrowser::JoinGame
  */
  void CMenuServerBrowser::JoinGame()
  {
@@ -7755,7 +7873,7 @@ index 9656eb7..915b3a4 100644
  }
  
  void CMenuServerBrowser::FavoriteServer()
-@@ -782,7 +2751,8 @@ void CMenuServerBrowser::FavoriteServer()
+@@ -782,7 +2786,8 @@ void CMenuServerBrowser::FavoriteServer()
  		return;
  
  	server_t &serv = gameListModel.servers[i];
@@ -7765,7 +7883,7 @@ index 9656eb7..915b3a4 100644
  
  	serv.favorite = !serv.favorite;
  
-@@ -795,15 +2765,27 @@ void CMenuServerBrowser::FavoriteServer()
+@@ -795,15 +2800,27 @@ void CMenuServerBrowser::FavoriteServer()
  	}
  	else
  	{
@@ -7799,7 +7917,7 @@ index 9656eb7..915b3a4 100644
  }
  
  void CMenuServerBrowser::MaybeEnableFavoriteButton( void )
-@@ -817,26 +2799,20 @@ void CMenuServerBrowser::ToggleFavoriteButton( bool en )
+@@ -817,26 +2834,20 @@ void CMenuServerBrowser::ToggleFavoriteButton( bool en )
  {
  	if( en )
  	{
@@ -7829,7 +7947,7 @@ index 9656eb7..915b3a4 100644
  	joinGame->SetGrayed( true );
  	viewGameInfo->SetGrayed( true );
  	favorite->SetGrayed( true );
-@@ -847,17 +2823,20 @@ void CMenuServerBrowser::ParseServerListFromFile( const char *filename, CUtlVect
+@@ -847,17 +2858,20 @@ void CMenuServerBrowser::ParseServerListFromFile( const char *filename, CUtlVect
  	byte *pfile = EngFuncs::COM_LoadFile( filename );
  	char *afile = (char *)pfile;
  
@@ -7838,16 +7956,16 @@ index 9656eb7..915b3a4 100644
 +	while( afile && *afile )
  	{
 -		favlist_entry_t entry( "", "", true );
+-
+-		afile = EngFuncs::COM_ParseFile( afile, entry.sadr, sizeof( entry.sadr ));
+-		if( !afile )
+-			break;
 +		char line[256];
 +		int n = 0;
 +		while( *afile && *afile != '\n' && *afile != '\r' ) { if( n < (int)sizeof( line ) - 1 ) line[n++] = *afile; afile++; }
 +		while( *afile == '\n' || *afile == '\r' ) afile++;
 +		line[n] = 0;
  
--		afile = EngFuncs::COM_ParseFile( afile, entry.sadr, sizeof( entry.sadr ));
--		if( !afile )
--			break;
--
 -		afile = EngFuncs::COM_ParseFile( afile, entry.prot, sizeof( entry.prot ));
 -		if( !afile )
 -			break;
@@ -7859,7 +7977,7 @@ index 9656eb7..915b3a4 100644
  
  		// ignore legacy protocol
  		if( !strcmp( entry.prot, "48" ))
-@@ -884,7 +2863,10 @@ void CMenuServerBrowser::SaveServerListToFile( const char *filename, const CUtlV
+@@ -884,7 +2898,10 @@ void CMenuServerBrowser::SaveServerListToFile( const char *filename, const CUtlV
  		if( !list[i].favorited )
  			continue;
  
@@ -7871,7 +7989,7 @@ index 9656eb7..915b3a4 100644
  	}
  
  	EngFuncs::COM_SaveFile( filename, s.Get( ), s.Length( ));
-@@ -914,7 +2896,9 @@ void CMenuServerBrowser::QueryServerList( const CUtlVector<favlist_entry_t> &lis
+@@ -914,7 +2931,9 @@ void CMenuServerBrowser::QueryServerList( const CUtlVector<favlist_entry_t> &lis
  			}
  		}
  
@@ -7882,7 +8000,7 @@ index 9656eb7..915b3a4 100644
  		{
  			CUtlString fakeInfoString;
  			list[i].GenerateDummyInfoString( fakeInfoString );
-@@ -935,7 +2919,7 @@ void CMenuServerBrowser::QueryServerList( const CUtlVector<favlist_entry_t> &lis
+@@ -935,7 +2954,7 @@ void CMenuServerBrowser::QueryServerList( const CUtlVector<favlist_entry_t> &lis
  			}
  		}
  
@@ -7891,7 +8009,7 @@ index 9656eb7..915b3a4 100644
  	}
  
  	UI_MenuResetPing_f();
-@@ -944,6 +2928,8 @@ void CMenuServerBrowser::QueryServerList( const CUtlVector<favlist_entry_t> &lis
+@@ -944,6 +2963,8 @@ void CMenuServerBrowser::QueryServerList( const CUtlVector<favlist_entry_t> &lis
  void CMenuServerBrowser::RefreshList()
  {
  	gameListModel.serversRefreshTime = EngFuncs::DoubleTime();
@@ -7900,7 +8018,7 @@ index 9656eb7..915b3a4 100644
  
  	if( m_bLanOnly )
  	{
-@@ -956,47 +2942,181 @@ void CMenuServerBrowser::RefreshList()
+@@ -956,47 +2977,181 @@ void CMenuServerBrowser::RefreshList()
  		if( m_iLastRefreshTab >= 0 && m_iLastRefreshTab < INTERNET_TAB_COUNT )
  			m_InternetServers[m_iLastRefreshTab].RemoveAll();
  
@@ -7946,18 +8064,18 @@ index 9656eb7..915b3a4 100644
 -				remaining -= n;
 -				buf += n;
 -			}
-+		else if( tabSwitch.GetState() == 1 )
-+			AskFriends(); // the servers are queried when Steam's answer is in
-+		// Internet: only Valve's list (steam_servers.txt). The Xash3D community masters
-+		// (xash.su etc.) are not used: they aren't the official list.
- 
+-
 -			if( filterMap.GetItem( )[0] )
 -			{
 -				int n = snprintf(buf, remaining, "\\map\\%s", filterMap.GetItem( ) );
 -				remaining -= n;
 -				buf += n;
 -			}
--
++		else if( tabSwitch.GetState() == 1 )
++			AskFriends(); // the servers are queried when Steam's answer is in
++		// Internet: only Valve's list (steam_servers.txt). The Xash3D community masters
++		// (xash.su etc.) are not used: they aren't the official list.
+ 
 -			EngFuncs::ClientCmdF( false, "internetservers %s\n", filter );
 -		}
  
@@ -7983,7 +8101,7 @@ index 9656eb7..915b3a4 100644
 +	}
 +	if( m_bRetried || !s_bSteamActive || tabSwitch.GetState() != 0 )
 +		return;
-+	if( s_QueryQueue.Count()) { m_flQueueDone = 0; return; }
++	if( s_QueryQueue.Count() || JoinInProgress()) { m_flQueueDone = 0; return; }
 +	double now = EngFuncs::DoubleTime();
 +	if( !m_flQueueDone ) { m_flQueueDone = now; return; }
 +	if( now - m_flQueueDone < 3.0 )
@@ -8111,7 +8229,7 @@ index 9656eb7..915b3a4 100644
  void CMenuServerBrowser::ViewGameInfo()
  {
  	int idx = gameList.GetCurrentIndex();
-@@ -1004,7 +3124,25 @@ void CMenuServerBrowser::ViewGameInfo()
+@@ -1004,7 +3159,25 @@ void CMenuServerBrowser::ViewGameInfo()
  	if( idx < 0 || idx >= gameListModel.GetRows( ))
  		return;
  
@@ -8138,7 +8256,7 @@ index 9656eb7..915b3a4 100644
  }
  
  void CMenuServerBrowser::OnTabSwitch()
-@@ -1038,11 +3176,12 @@ void CMenuServerBrowser::OnTabSwitch()
+@@ -1038,11 +3211,12 @@ void CMenuServerBrowser::OnTabSwitch()
  void CMenuServerBrowser::OnChangeSelectedServer( void )
  {
  	int i = gameList.GetCurrentIndex();
@@ -8153,7 +8271,7 @@ index 9656eb7..915b3a4 100644
  
  	if( !selected )
  	{
-@@ -1065,27 +3204,27 @@ void CMenuServerBrowser::AddServer( void )
+@@ -1065,27 +3239,27 @@ void CMenuServerBrowser::AddServer( void )
  {
  	netadr_t adr;
  
@@ -8195,7 +8313,7 @@ index 9656eb7..915b3a4 100644
  	// FIXME: for now we can only show custom servers at favorites tab
  
  	// Check for duplicates in favorites list
-@@ -1099,7 +3238,8 @@ void CMenuServerBrowser::AddServer( void )
+@@ -1099,7 +3273,8 @@ void CMenuServerBrowser::AddServer( void )
  		}
  	}
  
@@ -8205,7 +8323,7 @@ index 9656eb7..915b3a4 100644
  	favoritesList.AddToTail( entry );
  
  	int previousTab = tabSwitch.GetState();
-@@ -1129,25 +3269,152 @@ void CMenuServerBrowser::AddServer( void )
+@@ -1129,25 +3304,152 @@ void CMenuServerBrowser::AddServer( void )
  UI_Background_Ownerdraw
  =================
  */
@@ -8361,7 +8479,7 @@ index 9656eb7..915b3a4 100644
  	{
  		gameList.SetColumnWidth( COLUMN_IP, 300, true );
  
-@@ -1155,7 +3422,7 @@ bool CMenuServerBrowser::KeyUp( int key )
+@@ -1155,7 +3457,7 @@ bool CMenuServerBrowser::KeyUp( int key )
  		gameListModel.Update();
  	}
  
@@ -8370,7 +8488,7 @@ index 9656eb7..915b3a4 100644
  }
  
  /*
-@@ -1165,262 +3432,960 @@ CMenuServerBrowser::Init
+@@ -1165,262 +3467,961 @@ CMenuServerBrowser::Init
  */
  void CMenuServerBrowser::_Init( void )
  {
@@ -9026,10 +9144,10 @@ index 9656eb7..915b3a4 100644
 +	addServerBox.AddItem( addressField );
 +	addServerBox.AddItem( addServerExample );
 +	addServerBox.onPositive = VoidCb( &CMenuServerBrowser::AddServer );
++
++	m_bFiltersShown = false;
  
 -	static const char *protlist[] =
-+	m_bFiltersShown = false;
-+
 +	// Valve's layout as the base for a bigger window
 +	m_iBaseW = m_iW; m_iBaseH = m_iH;
 +	m_iBasePageW = m_iPageW; m_iBasePageH = m_iPageH;
@@ -9461,12 +9579,12 @@ index 9656eb7..915b3a4 100644
 +		RefreshList();
 +	}
 +	else if( m_bBlacklistTab )
-+	{
+ 	{
+-		gameList.SetCoord( 360, 230 );
 +		ShowBlacklist();
 +	}
 +	else if( m_bNoQuery )
- 	{
--		gameList.SetCoord( 360, 230 );
++	{
 +		ClearList();
  	}
  	else
@@ -9479,10 +9597,11 @@ index 9656eb7..915b3a4 100644
 +
 +void CMenuServerBrowser::JoinPressed( void )
 +{
-+	if( CL_IsActive())
-+		msgBox.Show();
-+	else
-+		JoinGame();
++	// just connect, even from an in-progress game (single- or multiplayer): the engine's
++	// connect drops the current game on its own. The old "exit current game, OK?" prompt only
++	// got in the way -- a double-click on the row already connected straight through -- and
++	// after cancelling it the button needed a second press to take.
++	JoinGame();
 +}
  
 -	int x = gameList.pos.x;
@@ -9539,7 +9658,7 @@ index 9656eb7..915b3a4 100644
  }
  
  bool CMenuServerBrowser::IsAddressInTab( int tab, const netadr_t &adr ) const
-@@ -1439,64 +4404,36 @@ bool CMenuServerBrowser::IsAddressInTab( int tab, const netadr_t &adr ) const
+@@ -1439,64 +4440,36 @@ bool CMenuServerBrowser::IsAddressInTab( int tab, const netadr_t &adr ) const
  
  void CMenuServerBrowser::Show()
  {
@@ -9624,7 +9743,7 @@ index 9656eb7..915b3a4 100644
  }
  
  void CMenuServerBrowser::SaveLists()
-@@ -1506,9 +4443,6 @@ void CMenuServerBrowser::SaveLists()
+@@ -1506,9 +4479,6 @@ void CMenuServerBrowser::SaveLists()
  	// and then re-sync with master server is just delayed
  	// ... but I'm tired with this, so let's do it next time :)
  
@@ -9634,7 +9753,7 @@ index 9656eb7..915b3a4 100644
  	SaveServerListToFile( "favorite_servers.lst", favoritesList );
  	SaveServerListToFile( "history_servers.lst", historyList );
  }
-@@ -1516,7 +4450,14 @@ void CMenuServerBrowser::SaveLists()
+@@ -1516,7 +4486,14 @@ void CMenuServerBrowser::SaveLists()
  void CMenuServerBrowser::Hide()
  {
  	SaveLists();
@@ -9650,7 +9769,7 @@ index 9656eb7..915b3a4 100644
  }
  
  void CMenuServerBrowser::AddServerToList( netadr_t adr, const char *info )
-@@ -1534,6 +4475,20 @@ void CMenuServerBrowser::AddServerToList( netadr_t adr, const char *info )
+@@ -1534,6 +4511,20 @@ void CMenuServerBrowser::AddServerToList( netadr_t adr, const char *info )
  
  	const char *s = EngFuncs::NET_AdrToString( adr );
  	bool is_favorite = false;
@@ -9671,7 +9790,7 @@ index 9656eb7..915b3a4 100644
  
  	FOR_EACH_VEC( favoritesList, i )
  	{
-@@ -1562,14 +4517,14 @@ void CMenuServerBrowser::AddServerToList( netadr_t adr, const char *info )
+@@ -1562,14 +4553,14 @@ void CMenuServerBrowser::AddServerToList( netadr_t adr, const char *info )
  		{
  			Q_strncpy( buf[pos].info, info, sizeof( buf[pos].info ));
  			buf[pos].UpdateData();
@@ -9688,7 +9807,7 @@ index 9656eb7..915b3a4 100644
  			buf.AddToTail( serv );
  		}
  
-@@ -1621,6 +4576,14 @@ void CMenuServerBrowser::AddServerToList( netadr_t adr, const char *info )
+@@ -1621,6 +4612,14 @@ void CMenuServerBrowser::AddServerToList( netadr_t adr, const char *info )
  		if( !found )
  			return;
  	}
@@ -9703,7 +9822,7 @@ index 9656eb7..915b3a4 100644
  	else if( targetTab == 3 ) // History
  	{
  		bool found = false;
-@@ -1636,6 +4599,78 @@ void CMenuServerBrowser::AddServerToList( netadr_t adr, const char *info )
+@@ -1636,6 +4635,78 @@ void CMenuServerBrowser::AddServerToList( netadr_t adr, const char *info )
  			return;
  	}
  
@@ -9782,7 +9901,7 @@ index 9656eb7..915b3a4 100644
  	// Add or update entry in per-tab buffer
  	CUtlVector<server_t> &buf = m_InternetServers[targetTab];
  	int pos = -1;
-@@ -1652,19 +4687,19 @@ void CMenuServerBrowser::AddServerToList( netadr_t adr, const char *info )
+@@ -1652,19 +4723,19 @@ void CMenuServerBrowser::AddServerToList( netadr_t adr, const char *info )
  	{
  		Q_strncpy( buf[pos].info, info, sizeof( buf[pos].info ));
  		buf[pos].UpdateData();
@@ -9805,7 +9924,7 @@ index 9656eb7..915b3a4 100644
  	{
  		gameListModel.AddServerToList( adr, info, is_favorite );
  		OnChangeSelectedServer();
-@@ -1695,3 +4730,11 @@ void UI_MenuResetPing_f( void )
+@@ -1695,3 +4766,11 @@ void UI_MenuResetPing_f( void )
  		menu_internetgames->ResetPing();
  }
  ADD_COMMAND( menu_resetping, UI_MenuResetPing_f );
@@ -12572,10 +12691,10 @@ index 0000000..75d11d4
 +}
 diff --git a/menus/SteamOptions.cpp b/menus/SteamOptions.cpp
 new file mode 100644
-index 0000000..c5ce866
+index 0000000..98e599f
 --- /dev/null
 +++ b/menus/SteamOptions.cpp
-@@ -0,0 +1,1973 @@
+@@ -0,0 +1,2041 @@
 +/*
 +SteamOptions.cpp -- Steam CS 1.6 "Options" dialog (GameUI OptionsDialog look-alike)
 +Page layouts follow valve/resource/OptionsSub*.res and cstrike/resource/OptionsSubMultiplayer.res
@@ -13264,6 +13383,7 @@ index 0000000..c5ce866
 +	// mouse
 +	CSteamCheck reverseMouse, mouseFilter, autoAim, rawInput, lowLatency;
 +	CSteamLabel lReverse, lFilter, lAutoAim, lRaw, lLowLat, lSens;
++	CSteamLabel lMacMouse, lMacKeys; // Mac tips: the Mac's mouse settings; Cmd = the Mac's keys
 +	CSteamSlider sensitivity;
 +	CSteamEntry sensText;
 +
@@ -13271,6 +13391,7 @@ index 0000000..c5ce866
 +	CSteamLabel lSfx, lMp3, lSuit, lQuality, lMiles;
 +	CSteamSlider sfxVol, mp3Vol, suitVol;
 +	CSteamCombo quality;
++	CSteamCheck muteRadio;
 +
 +	// video
 +	CSteamLabel lRenderer, lRes, lDisplay, lBright, lGamma, lVidNote;
@@ -13488,37 +13609,42 @@ index 0000000..c5ce866
 +	keyList.SetupColumn( 2, L( "GameUI_Alternate" ), 0.22f );
 +	keyList.bAllowSorting = false;
 +	keyList.onRowClick = VoidCb( &CSteamOptions::KeyRowClicked ); // a click on a Key / Alternate cell sets that key
-+	Place( pKeys, keyList, 12, 12, 480, 200 );
++	Place( pKeys, keyList, 12, 12, 480, 184 );
 +	m_szKeyNote[0] = 0;
 +	lKeyNote.szName = m_szKeyNote;
 +	lKeyNote.bSmall = true;
 +	lKeyNote.color = DimText;
-+	Place( pKeys, lKeyNote, 12, 246, 480, 24 );
-+	LabelAt( pKeys, lKeyCombo, L( "GameUI_KeyButton" ), 12, 218, 88, 24 );
-+	Place( pKeys, keyCombo, 102, 218, 138, 24 );
-+	LabelAt( pKeys, lAltCombo, L( "GameUI_Alternate" ), 250, 218, 80, 24 );
-+	Place( pKeys, altCombo, 332, 218, 160, 24 );
++	Place( pKeys, lKeyNote, 12, 230, 480, 24 );
++	LabelAt( pKeys, lKeyCombo, L( "GameUI_KeyButton" ), 12, 202, 88, 24 );
++	Place( pKeys, keyCombo, 102, 202, 138, 24 );
++	LabelAt( pKeys, lAltCombo, L( "GameUI_Alternate" ), 250, 202, 80, 24 );
++	Place( pKeys, altCombo, 332, 202, 160, 24 );
 +	keyCombo.iVisibleRows = altCombo.iVisibleRows = 16; // 100+ keys: more of them at once
 +	FillKeyCombos();
 +	keyCombo.onChanged = VoidCb( &CSteamOptions::KeyComboChanged0 );
 +	altCombo.onChanged = VoidCb( &CSteamOptions::KeyComboChanged1 );
 +	keyList.onChanged = VoidCb( &CSteamOptions::KeyRowChanged );
-+	LabelAt( pKeys, lFind, "Find:", 124, 278, 34, 24 );
++	LabelAt( pKeys, lFind, "Find:", 124, 262, 34, 24 );
 +	findKeys.iMaxLength = 30;
 +	findKeys.onChanged = VoidCb( &CSteamOptions::FindChanged );
-+	Place( pKeys, findKeys, 158, 278, 140, 24 );
++	Place( pKeys, findKeys, 158, 262, 140, 24 );
 +	keysModel.pOwner = &keyList;
 +	keysModel.onActivate = VoidCb( &CSteamOptions::SetKey );
 +	keysModel.onDelete = VoidCb( &CSteamOptions::ClearKey );
 +	btnDefaults.szName = L( "GameUI_UseDefaults" );
 +	btnDefaults.onReleased = VoidCb( &CSteamOptions::ShowDefaultsBox );
-+	Place( pKeys, btnDefaults, 12, 278, 105, 24 );
++	Place( pKeys, btnDefaults, 12, 262, 105, 24 );
 +	btnSetKey.szName = L( "GameUI_SetNewKey" );
 +	btnSetKey.onReleased = VoidCb( &CSteamOptions::SetKey );
-+	Place( pKeys, btnSetKey, 310, 278, 84, 24 );
++	Place( pKeys, btnSetKey, 310, 262, 84, 24 );
 +	btnClearKey.szName = L( "GameUI_ClearKey" );
 +	btnClearKey.onReleased = VoidCb( &CSteamOptions::ClearKey );
-+	Place( pKeys, btnClearKey, 408, 278, 84, 24 );
++	Place( pKeys, btnClearKey, 408, 262, 84, 24 );
++	// the game takes the keyboard (mac_keys.m in the engine): say how to reach the Mac's keys
++	LabelAt( pKeys, lMacKeys, "Mac tip: hold Cmd for the Mac's keys (Cmd+Tab, Cmd+Q, Cmd+F10 mute, Cmd+F11/F12 volume). "
++		"Without Cmd all keys are the game's.", 12, 292, 480, 46, true );
++	lMacKeys.bSmall = true;
++	lMacKeys.color = DimText;
 +
 +	grab.szTitle = L( "GameUI_Keyboard" );
 +	grab.SetMessage( L( "GameUI_KeyboardPressKey" )[0] != 'G' ? L( "GameUI_KeyboardPressKey" ) : "Press a key or button to bind to this action." );
@@ -13594,6 +13720,12 @@ index 0000000..c5ce866
 +		}
 +	});
 +	Place( pMouse, sensText, 320, 222, 48, 24 );
++	// the Mac's own mouse settings, and which of them still count in the game
++	LabelAt( pMouse, lMacMouse, "Mac tip: with Raw input on, the Mac's pointer speed and acceleration don't change your aim: "
++		"set it here only. For the same feel in the menus too, turn off acceleration: System Settings > Mouse > "
++		"Advanced > Pointer acceleration (trackpad: System Settings > Trackpad > Tracking speed).", 34, 268, 440, 60, true );
++	lMacMouse.bSmall = true;
++	lMacMouse.color = DimText;
 +
 +	// ---- Audio (OptionsSubAudio.res)
 +	LabelAt( pAudio, lSfx, L( "GameUI_SoundEffectVolume" ), 42, 14, 200, 24 );
@@ -13614,6 +13746,10 @@ index 0000000..c5ce866
 +	quality.LinkCvar( "s_lerping" );
 +	Track( quality );
 +	Place( pAudio, quality, 40, 226, 180, 24 );
++	muteRadio.szName = "Mute radio messages";
++	muteRadio.LinkCvar( "cl_radio_mute" ); // silences the radio voice lines (z/x/c menus)
++	Track( muteRadio );
++	Place( pAudio, muteRadio, 240, 226, 230, 24 );
 +	LabelAt( pAudio, lMiles, L( "GameUI_Miles_Audio" ), 6, 270, 480, 72, true );
 +	lMiles.bSmall = true;
 +	lMiles.color = DimText;
@@ -13634,11 +13770,14 @@ index 0000000..c5ce866
 +	Place( pVideo, renderer, 140, 16, 180, 24 );
 +	LabelAt( pVideo, lRes, L( "GameUI_Resolution" ), 40, 50, 90, 24 );
 +	Place( pVideo, resolution, 140, 50, 180, 24 );
++	// like Steam's: "Display mode" Normal / Widescreen picks which shape of resolutions the list above shows
++	// (Widescreen: every wider one, Mac screens included: a MacBook's 1470x956 is neither 16:9 nor 16:10)
 +	LabelAt( pVideo, lDisplay, L( "GameUI_DisplayMode" ), 40, 84, 90, 24 );
-+	aspect.AddItem( L( "GameUI_AspectNormal" )[0] != 'G' ? L( "GameUI_AspectNormal" ) : "Normal (4:3)", "4:3" );
-+	aspect.AddItem( L( "GameUI_AspectWide16x9" )[0] != 'G' ? L( "GameUI_AspectWide16x9" ) : "Widescreen (16:9)", "16:9" );
-+	aspect.AddItem( L( "GameUI_AspectWide16x10" )[0] != 'G' ? L( "GameUI_AspectWide16x10" ) : "Widescreen (16:10)", "16:10" );
-+	aspect.AddItem( "All resolutions", "all" ); // (not a Windows choice: Mac screens come in other shapes)
++	// "Normal" = the old square-ish 4:3 screens (1024x768); the Steam game's wide ones are 16:9 and 16:10
++	// (Mac screens, 1.54 to 1.6, go with 16:10)
++	aspect.AddItem( "Normal (4:3)", "4:3" );
++	aspect.AddItem( "Widescreen (16:9)", "16:9" );
++	aspect.AddItem( "Widescreen (16:10)", "16:10" );
 +	aspect.onChanged = VoidCb( &CSteamOptions::FillResolutions );
 +	Place( pVideo, aspect, 140, 84, 180, 24 );
 +	windowed.szName = L( "GameUI_Windowed" );
@@ -13782,9 +13921,9 @@ index 0000000..c5ce866
 +	Track( steamLogin );
 +	Place( pAdv, steamLogin, 40, 310, 440, 24 );
 +	LabelAt( pAdv, lListSrc, "Server list from", 40, 340, 130, 24 );
-+	listSrc.AddItem( "Automatic (normal)", "0" );
-+	listSrc.AddItem( "Ready list (every start)", "1" );
-+	listSrc.AddItem( "Own key (made on this Mac, once a day)", "2" );
++	listSrc.AddItem( "Automatic (recommended)", "0" );
++	listSrc.AddItem( "Ready-made list (our server / GitHub)", "1" );
++	listSrc.AddItem( "Build my own (needs a key)", "2" );
 +	listSrc.LinkCvar( "ui_serverlist_src" );
 +	Track( listSrc );
 +	Place( pAdv, listSrc, 180, 340, 300, 24 );
@@ -13802,19 +13941,24 @@ index 0000000..c5ce866
 +	listInfoBox.szTitle = "Server list";
 +	listInfoBox.SetDialogSize( 540, 420 );
 +	listInfoBox.SetMessage(
-+		"The Internet tab shows real Counter-Strike 1.6 servers from Steam's list.\n\n"
-+		"Steam's own list is full of fake servers: servers that pretend to have players, or "
-+		"copies of the same server under many names. This game uses its own server list, made "
-+		"for it and updated many times a day, with the fakes taken out. It downloads by itself "
-+		"when the game starts. You don't have to set anything up.\n\n"
-+		"While you look at the list, the game also checks the servers itself and hides any that "
-+		"look fake. The ticks below the list can hide servers with bots and Russian or Romanian "
-+		"servers.\n\n"
-+		"Own key (optional, for experts): your Mac makes the list itself once a day. Click "
-+		"\"Get a key\", log in with Steam, type any name (for example localhost), agree, and paste "
-+		"the key here.\n\n"
-+		"No internet? The last list is kept. Servers that stopped answering for two weeks are "
-+		"hidden." );
++		"The Internet tab lists real Counter-Strike 1.6 servers.\n\n"
++		"Steam's own list is full of fakes - servers that pretend to have players, or the same "
++		"server copied under many names. So this game uses a cleaned-up list instead. The "
++		"\"Server list from\" setting picks how you get it:\n\n"
++		"1. Automatic (recommended): if you have set a Steam key (below), your Mac builds the "
++		"list itself; if not, it downloads our ready-made list. If the key ever fails, it falls "
++		"back to the ready-made list.\n\n"
++		"2. Ready-made list: always download our list - kept updated with the fakes removed and "
++		"published on our server, with a GitHub mirror as backup. Nothing to set up.\n\n"
++		"3. Build my own: your Mac asks Steam directly and strips the fakes itself, once a day. "
++		"Needs a free Steam Web API key - click \"Get a key\", sign in with Steam, type any name "
++		"(for example localhost), agree, and paste the key here.\n\n"
++		"While you browse, the game also probes servers and hides any that still look fake. The "
++		"ticks below the list can also hide bot servers and Russian or Romanian servers.\n\n"
++		"If a download fails - our server and the GitHub mirror both unreachable, or no internet "
++		"- the game keeps the last list it had, so the Internet tab is never empty. A brand-new "
++		"install that has no list yet uses a built-in list that ships with the game. Servers that "
++		"stop answering for two weeks drop off." );
 +	listInfoBox.SetButtons( L( "GameUI_OK" ), NULL );
 +	listInfoBox.Link( this );
 +
@@ -13915,7 +14059,7 @@ index 0000000..c5ce866
 +	{
 +		int w = EngFuncs::GetCvarFloat( "width" ), h = EngFuncs::GetCvarFloat( "height" );
 +		float ar = h > 0 ? (float)w / h : 1.333f;
-+		aspect.Select( fabs( ar - 16.0f / 9.0f ) < 0.05f ? 1 : fabs( ar - 1.6f ) < 0.05f ? 2 : fabs( ar - 4.0f / 3.0f ) < 0.05f ? 0 : 3 );
++		aspect.Select( ar < 1.4f ? 0 : ar >= 1.7f ? 1 : 2 );
 +	}
 +	FillResolutions();
 +	windowed.bChecked = m_iOrigFullscreen == 0;
@@ -13930,30 +14074,54 @@ index 0000000..c5ce866
 +	char cur[64];
 +	snprintf( cur, sizeof( cur ), "%d", m_iOrigMode );
 +	resolution.Clear();
-+	for( int pass = 0; pass < 2 && !resolution.Count(); pass++ ) // no mode of this shape: all of them
 +	for( int i = 0; ; i++ )
 +	{
 +		const char *mode = EngFuncs::GetModeString( i );
 +		if( !mode ) break;
 +		int w = 0, h = 0;
 +		sscanf( mode, "%dx%d", &w, &h );
-+		if( h > 0 && strcmp( want, "all" ) && pass == 0 )
++		if( h > 0 )
 +		{
++			// 4:3 (and 5:4): under 1.4; 16:9: 1.7 and wider; 16:10: between (a Mac's 1.54 too)
 +			float ar = (float)w / h;
-+			float target = !strcmp( want, "16:9" ) ? 16.0f / 9.0f : !strcmp( want, "16:10" ) ? 1.6f : 4.0f / 3.0f;
-+			if( fabs( ar - target ) > 0.05f ) continue;
++			const char *shape = ar < 1.4f ? "4:3" : ar >= 1.7f ? "16:9" : "16:10";
++			if( strcmp( want, shape )) continue;
 +		}
 +		char idx[16], text[64];
 +		snprintf( idx, sizeof( idx ), "%d", i );
 +		snprintf( text, sizeof( text ), "%d x %d", w, h );
 +		resolution.AddItem( text, idx );
 +	}
-+	// the window as it is now (dragged to any size: not one of the modes) is always there and picked
++	// this screen has no size of that shape (a MacBook has no 4:3 or 16:9 ones): say so, Apply changes nothing
++	if( !resolution.Count())
++	{
++		resolution.AddItem( "None on this screen", "-1" );
++		resolution.SelectValue( "-1" );
++		return;
++	}
++	// the size the game really runs at is the one picked (vid_mode can name another: a full screen at the
++	// screen's own size is a bit shorter under a MacBook's notch, 1470x923 for 1470x956)
 +	int cw = (int)EngFuncs::GetCvarFloat( "width" ), ch = (int)EngFuncs::GetCvarFloat( "height" );
 +	bool haveCur = false;
++	for( int pass = 0; pass < 2 && cw > 0; pass++ ) // the exact size first, then one a notch taller
++	for( int i = 0; i < resolution.Count(); i++ )
++	{
++		int mw = 0, mh = 0;
++		sscanf( EngFuncs::GetModeString( atoi( resolution.GetValue( i ))), "%dx%d", &mw, &mh );
++		if( mw == cw && ( pass == 0 ? mh == ch : ( mh > ch && mh <= ch + 64 )))
++		{
++			resolution.Select( i );
++			snprintf( cur, sizeof( cur ), "%s", resolution.GetValue( i ));
++			m_iOrigMode = atoi( cur );
++			return;
++		}
++	}
 +	for( int i = 0; i < resolution.Count() && !haveCur; i++ )
 +		if( !strcmp( resolution.GetValue( i ), cur )) haveCur = true;
-+	if( !haveCur && cw > 0 && ch > 0 )
++	// the window as it is now (dragged to any size: not one of the modes) is there and picked, under its shape
++	float car = ch > 0 ? (float)cw / ch : 0;
++	const char *cshape = car < 1.4f ? "4:3" : car >= 1.7f ? "16:9" : "16:10";
++	if( !haveCur && cw > 0 && ch > 0 && !strcmp( want, cshape ))
 +	{
 +		char text[64];
 +		snprintf( text, sizeof( text ), "%d x %d (now)", cw, ch );
@@ -14144,7 +14312,26 @@ index 0000000..c5ce866
 +		EngFuncs::CvarSetValue( "r_metal", !stricmp( renderer.GetValue(), "gles3compat" ) ? 1.0f : 0.0f );
 +		EngFuncs::CvarSetValue( "r_metal_v2", 1.0f );
 +	}
-+	if( mode != m_iOrigMode || fullscreen != m_iOrigFullscreen )
++	if(( mode != m_iOrigMode || fullscreen != m_iOrigFullscreen ) && EngFuncs::GetCvarFloat( "host_allow_restart" ) != 0.0f )
++	{
++		// like the Windows game: a new video mode starts the game again, and Options opens on the Video
++		// page (changed while running, the menu lost all its text). The mode is saved, then used at the start
++		EngFuncs::CvarSetValue( "vid_mode", mode );
++		// the engine starts at width x height (vid_mode is only stored)
++		int mw = 0, mh = 0;
++		const char *ms = EngFuncs::GetModeString( mode );
++		if( ms && sscanf( ms, "%dx%d", &mw, &mh ) == 2 && mw > 0 && mh > 0 )
++		{
++			EngFuncs::CvarSetValue( "width", mw );
++			EngFuncs::CvarSetValue( "height", mh );
++		}
++		EngFuncs::CvarSetValue( "fullscreen", fullscreen );
++		EngFuncs::CvarSetValue( "ui_reopen_video", 1 );
++		m_iOrigMode = mode;
++		m_iOrigFullscreen = fullscreen;
++		EngFuncs::ClientCmd( false, "host_writeconfig\nhost_restart\n" );
++	}
++	else if( mode != m_iOrigMode || fullscreen != m_iOrigFullscreen )
 +	{
 +		if( fullscreen == 0 && m_iOrigFullscreen != 0 )
 +			EngFuncs::CvarSetValue( "fullscreen", 0 );
@@ -15510,10 +15697,10 @@ index 0000000..71c2613
 +}
 diff --git a/menus/client/MOTDWeb.mm b/menus/client/MOTDWeb.mm
 new file mode 100644
-index 0000000..e3cf941
+index 0000000..bfd2b19
 --- /dev/null
 +++ b/menus/client/MOTDWeb.mm
-@@ -0,0 +1,316 @@
+@@ -0,0 +1,318 @@
 +/*
 +MOTDWeb -- shows HTML / web page MOTDs in a real web view on macOS, like the embedded
 +Internet Explorer panel of the Windows game. A borderless child panel of the game window
@@ -15551,7 +15738,9 @@ index 0000000..e3cf941
 +- (WKWebView *)webView:(WKWebView *)webView createWebViewWithConfiguration:(WKWebViewConfiguration *)configuration
 +	forNavigationAction:(WKNavigationAction *)navigationAction windowFeatures:(WKWindowFeatures *)windowFeatures
 +{
-+	if( navigationAction.request.URL )
++	// only web pages: a steam:// or other app link could open some other app (e.g. a CrossOver Windows Steam)
++	NSString *scheme = navigationAction.request.URL.scheme.lowercaseString;
++	if( [scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"] )
 +		[[NSWorkspace sharedWorkspace] openURL:navigationAction.request.URL];
 +	return nil;
 +}

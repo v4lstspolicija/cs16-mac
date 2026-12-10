@@ -63,6 +63,11 @@ sign_app() {
 		ln -s A "$F/Versions/Current"; ln -s Versions/Current/SDL2 "$F/SDL2"; ln -s Versions/Current/Resources "$F/Resources"
 	fi
 	codesign --force -s - "$F"
+	# the game libraries in Resources (overlay, gamefiles) too: clean_binaries changed them, and macOS
+	# kills the game when it loads a library whose signature no longer matches
+	for b in "$1"/Contents/Resources/**/*(.N); do
+		file "$b" | grep -q Mach-O && codesign --force -s - "$b"
+	done
 	for b in "$M"/*(.N) "$M"/angle/*(.N); do
 		file "$b" | grep -q Mach-O && codesign --force -s - "$b"
 	done
