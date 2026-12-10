@@ -10,6 +10,9 @@ the query is split into smaller buckets until none is capped. Then these are dro
   - 40+ listings on one IP, 200+ in one /24 (fake farms); smaller crowds (10+ on an IP or
     50+ in a /24: hosting companies, common in AR / KZ / UZ / CN) are kept only if they
     answer our own query and pass the checks below
+  - name-variant clone farms: the same specific name (colour codes, [tags] and digits stripped)
+    on 8+ listings spread across 6+ unrelated /16 networks (these vary each listing slightly to
+    beat the exact name+map+slots rule; a real operator stays in one or two networks)
   - more than 32 slots or more players than slots (impossible on GoldSrc)
   - private / reserved addresses
 Then every remaining server is asked for its info and player list (like the game does) and
@@ -109,14 +112,14 @@ def _info(d):
         name, c = _cstr(d, c)
         for _ in range(3):
             _, c = _cstr(d, c)
-        return {"name": name, "players": d[c + 2], "bots": d[c + 4]}
+        return {"name": name, "players": d[c + 2], "max": d[c + 3], "bots": d[c + 4]}
     if d[4:5] == b"m":
         c = 5
         _, c = _cstr(d, c)
         name, c = _cstr(d, c)
         for _ in range(3):
             _, c = _cstr(d, c)
-        pl = d[c]
+        pl, mx = d[c], d[c + 1]
         c += 6
         mod = d[c]
         c += 1
@@ -124,7 +127,7 @@ def _info(d):
             _, c = _cstr(d, c)
             _, c = _cstr(d, c)
             c += 11
-        return {"name": name, "players": pl, "bots": d[c + 1] if c + 1 < len(d) else 0}
+        return {"name": name, "players": pl, "max": mx, "bots": d[c + 1] if c + 1 < len(d) else 0}
     return None
 
 
@@ -199,7 +202,15 @@ def _letters(n):
     return re.sub(r"[^a-z\u0080-\uffff]", "", re.sub(r"\^\d", "", n.lower()))
 
 
-def probe(addrs):
+# one operator's fake farm (Dec 2026): "[TR] de_dust2 Mix | Low Ping #8", "[KR] DUST2 Classic | Since 2009",
+# "[AT] Dust2 Respawn | Anti-Cheat | Low Ping #9": a country tag, a map + mode, then only stock slogans,
+# 18-30 players claimed and the player list refused, placed in countries that have few real servers
+FARM_SLOGANS = (r"anti-?cheat|low ping|since 20\d\d|no lag|128 tick|top \d+|new players|fast dl|rank|stats|"
+                r"24/7|1000 fps|steam & non-?steam|skins|free vip")
+FARM_TEMPLATE = re.compile(r"^\[[A-Z]{2}\] [A-Za-z0-9_ ]{3,40}?( \| (?:%s))+( #\d{1,2})?$" % FARM_SLOGANS, re.I)
+
+
+def probe(addrs, cc=None):
     """returns {addr: reason} for servers that show fake signs"""
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 8 << 20)
@@ -220,9 +231,23 @@ def probe(addrs):
     probe.names = {"%s:%d" % a: v["name"] for a, v in info1.items()}
 
     bad = {}
+    # how many answering servers each country has: lots of players on a server that hides its
+    # player list in a country with almost no servers (Austria, Korea...) is a fake
+    country = {a: (cc(a[0]) if cc else "") for a in info1}
+    per_cc = collections.Counter(country.values())
     for a, v in info1.items():
         key = "%s:%d" % a
         pl = players.get(a) or []
+        hides = a in asked and a not in players
+        if v["players"] > 32 or (v.get("max") and v["players"] > v["max"]):
+            bad[key] = "impossible player count"
+            continue
+        if FARM_TEMPLATE.match(v["name"].strip()) and a not in players:
+            bad[key] = "fake farm name template, hides players"
+            continue
+        if hides and v["players"] - v["bots"] >= 10 and cc and per_cc[country[a]] <= 20:
+            bad[key] = "busy but hides players, country with few servers"
+            continue
         long_times = [d for _, d in pl if d > 600]
         same = max([sum(1 for y in long_times if abs(x - y) < 0.05) for x in long_times] or [0])
         timed = [d for _, d in pl if 60 < d < 100000]
@@ -356,12 +381,33 @@ def main():
         group = lone.get(sig(s), [])
         return per_ip[ip(s)] < 10 and len(group) <= 2
 
+    # Fuzzy clone farms: the same specific name (colour codes, [tags] and digits stripped) spread
+    # across many UNRELATED /16 networks is a clone farm that varies each listing's name slightly
+    # to beat the exact name+map+slots rule above. A real operator sits in one or two networks, so
+    # the cross-network span is the tell. Gated on a specific (>=10-letter) key so generic names
+    # ("dust", "public") never trip it; dropped whatever the reported player count.
+    net16 = lambda a: ".".join(a.split(".")[:2])
+    def clusterkey(name):
+        n = re.sub(r"\^\d", "", name or "").lower()            # ^1 colour codes
+        n = re.sub(r"[\[\(\{<][^\]\)\}>]*[\]\)\}>]", " ", n)   # [tags] (clan / country)
+        return re.sub(r"[^a-z]", "", n)                         # letters only (drop digits/punct)
+    cl_members = collections.defaultdict(list)
+    for s in servers:
+        k = clusterkey(s.get("name"))
+        if len(k) >= 10:
+            cl_members[k].append(s)
+    cl_nets = {k: {net16(ip(s)) for s in g} for k, g in cl_members.items()}
+    def wide_cluster(s):
+        k = clusterkey(s.get("name"))
+        return len(k) >= 10 and len(cl_members.get(k, [])) >= 8 and len(cl_nets.get(k, ())) >= 6
+
     why = collections.Counter()
     keep, crowded = [], set()
     for s in servers:
         i, mx, pl = ip(s), s.get("max_players", 0), s.get("players", 0)
         if unroutable(i): why["private/reserved address"] += 1
         elif per_sig[sig(s)] >= 3 and not original(s): why["farm (same name+map+slots on 3+)"] += 1
+        elif wide_cluster(s): why["name clones across 6+ networks"] += 1
         elif per_ip[i] >= 40: why["40+ on one IP"] += 1
         elif per_net[i.rsplit(".", 1)[0]] >= 200: why["200+ in one /24"] += 1
         elif mx > 32 or mx < 1 or pl > mx: why["impossible slots/players"] += 1
@@ -387,20 +433,41 @@ def main():
     crowded.update(carried)
     print("%d servers from the previous list were not in Steam's answer: checking them again" % len(carried))
 
-    bad = probe(keep)
+    cc = load_countries()
+    bad = probe(keep, cc)
     for a in crowded:
         if a not in bad and a not in probe.answered:
             bad[a] = "crowded or cloned and didn't answer"
     for reason in bad.values():
         why[reason] += 1
     keep = [a for a in keep if a not in bad]
+
+    # Carried-over servers skip the pre-probe rules, so a stale list could re-admit a name-variant
+    # clone farm. Re-check the name clusters over everything we keep plus this run's Steam answer,
+    # using the names we just probed for the carried ones, and drop wide clusters (same rule as
+    # above: a specific >=10-letter name on 8+ listings across 6+ /16 networks).
+    allnames = {s["addr"]: (s.get("name") or "") for s in servers}
+    for a, nm in probe.names.items():
+        allnames.setdefault(a, nm)
+    cmemb = collections.defaultdict(set)
+    for a, nm in allnames.items():
+        k = clusterkey(nm)
+        if len(k) >= 10:
+            cmemb[k].add(a)
+    cnet = {k: {net16(a.rsplit(":", 1)[0]) for a in g} for k, g in cmemb.items()}
+    wide_keys = {k for k in cmemb if len(cmemb[k]) >= 8 and len(cnet[k]) >= 6}
+    carried_clones = [a for a in keep if clusterkey(allnames.get(a, "")) in wide_keys]
+    if carried_clones:
+        why["name clones across 6+ networks"] += len(carried_clones)
+        drop = set(carried_clones)
+        keep = [a for a in keep if a not in drop]
+
     with open(out + ".tmp", "w") as f:
         f.write("\n".join(sorted(keep)) + "\n")
     import os
     os.replace(out + ".tmp", out)
     # second list: the same servers, only those that answered and have no bots
     # third list: without Russian and Romanian servers
-    cc = load_countries()
     api_name = {s["addr"]: s.get("name", "") for s in servers}
     noruro = [a for a in keep if not looks_ru_ro(probe.names.get(a) or api_name.get(a, ""),
                                                   cc(a.rsplit(":", 1)[0]) if cc else "",
