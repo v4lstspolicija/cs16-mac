@@ -1,3 +1,68 @@
+diff --git a/CONTRIBUTING.md b/CONTRIBUTING.md
+index e53fc280..a5885514 100644
+--- a/CONTRIBUTING.md
++++ b/CONTRIBUTING.md
+@@ -27,16 +27,35 @@
+ 
+ ### Code style
+ 
+-* This project uses a mix of Quake's and HLSDK's C/C++ code style convention. 
+-* In short:
+-  * Use spaces in parenthesis, but not when two parentheses are consecutive.
+-  * Use only tabs for indentation.
+-  * Any brace must have it's own line.
+-  * Use short blocks, if statements and loops on single line are allowed.
++* This project uses a mix of Quake's and HLSDK's C/C++ code style convention. If you are unsure, mimic the code around your change.
++* Formatting:
++  * Tabs for indentation. Spaces for alignment after the first token.
++  * Spaces inside parentheses, but not between consecutive ones: `if( !Q_strcmp( a, b ))`.
++  * Every brace on its own line.
++  * A single statement body may go without braces, but on its own line, never `if( x ) return;`.
++  * Don't wrap long lines to fit 80 columns, keep a `Con_Printf( ... )` call on one line.
++* Code:
++  * The code is C99: declare variables at first use, `for( int i = 0; ... )` is fine. Don't open a `{ }` block just to hold a declaration.
++  * Order static functions so they are defined before use, instead of adding a forward declaration.
++  * Index arrays explicitly (`d[i*4+0]`) instead of advancing a pointer in the `for()` header.
++  * Test `XASH_*` macros from `build.h` with `#if`, not `#ifdef`.
++  * Mark helpers that only some configurations use with `MAYBE_UNUSED` instead of wrapping them in `#if`.
+   * Prefer generic utilities from libpublic over rolling your own.
+   * Avoid magic numbers.
+   * While macros are powerful, it's better to avoid overusing them.
+-  * If you are unsure, try to mimic the code style from anywhere else in the engine source code.
++* Comments:
++  * Don't restate what the code already says, comment only a non-obvious reason.
++  * The explanation of a bug fix goes into the commit message, not into a comment.
++  * Function banners have the name, a blank line, and, rarely, a description of a non-obvious contract:
++    ```c
++    /*
++    ====================
++    Mod_LoadAliasFrames
++
++    stores the poses only once pposeverts is allocated, so run it to count them first
++    ====================
++    */
++    ```
+ * **ANY** commit message should start from declaring  tags, in the format:
+   
+   `tag: added some bugs`
+@@ -48,6 +67,17 @@
+   * simple feature name or even just a filename, without the extension.
+   Just always keep them the same because it helps keep the commit history clean and messages short.
+ 
++### Error handling
++
++* Don't use `assert()` or similar macros. They make the same input behave differently depending on the build type.
++* For every check, ask what happens when the condition is false:
++  * If it can't be false, because the caller guarantees it or the pointer was already dereferenced a line above, don't check.
++  * If it can, because the value comes from a file, a save, the network, a game, client or menu DLL, or the user, check it at runtime in every build and recover: print an error and skip the work, return, or use a safe value.
++* Report errors with `Con_Printf( S_ERROR "%s: ...\n", __func__, ... )`. Keep per-frame and per-entity paths quiet, they would flood the console.
++* Check sizes, counts and offsets read from files and network against the buffer before allocating or indexing, including overflow when adding them up.
++* Use `Host_Error` only when the current game can't continue and `Sys_Error` only when the engine can't. Neither of them returns: `Host_Error` aborts the frame, `Sys_Error` quits, and an error raised during shutdown or while handling another error quits immediately.
++* End messages with `\n`, neither the print functions nor `Host_Error` and `Sys_Error` add one.
++
+ ## LLM-based tools usage.
+ 
+ While we wouldn't recommend using any LLM-based (also misleadingly called AI) tools, we understand that they are here to stay.
 diff --git a/engine/client/cl_custom.c b/engine/client/cl_custom.c
 index cd66d44f..ed493091 100644
 --- a/engine/client/cl_custom.c
@@ -68,7 +133,7 @@ index 35c2939c..3c5fdc7a 100644
  
  	if( !font || !font->valid )
 diff --git a/engine/client/cl_main.c b/engine/client/cl_main.c
-index df197e63..008f5158 100644
+index df197e63..dd714db0 100644
 --- a/engine/client/cl_main.c
 +++ b/engine/client/cl_main.c
 @@ -16,6 +16,7 @@ GNU General Public License for more details.
@@ -91,7 +156,7 @@ index df197e63..008f5158 100644
 +// 1 once the 1999 network values (rate 25000, updates 20 / 30 a second) were raised to today's
 +static CVAR_DEFINE_AUTO( cl_net_v2, "0", FCVAR_ARCHIVE, "internal: network settings brought up to date" );
 +static CVAR_DEFINE_AUTO( cl_low_latency, "1", FCVAR_ARCHIVE, "1 = fps_max 100 (like Steam CS 1.6, input reaches the game sooner), 0 = fps_max 72 (old WON cap)" );
-+CVAR_DEFINE_AUTO( mac_fkeys, "1", FCVAR_ARCHIVE, "Mac: while playing, the top row keys are F1-F12 (no fn needed; volume and the rest need fn then)" );
++CVAR_DEFINE_AUTO( mac_fkeys, "1", FCVAR_ARCHIVE, "Mac: while the game is in front (menu too), the top row keys are F1-F12 (volume and the rest: hold Cmd)" );
  static CVAR_DEFINE_AUTO( cl_logofile, "lambda", FCVAR_ARCHIVE, "player logo name" );
  static CVAR_DEFINE_AUTO( cl_logocolor, "255 120 24", FCVAR_ARCHIVE, "player logo color" );
  static CVAR_DEFINE_AUTO( cl_logoext, "bmp", FCVAR_ARCHIVE, "temporary cvar to tell engine which logo must be packed" );
@@ -121,7 +186,56 @@ index df197e63..008f5158 100644
  static CVAR_DEFINE_AUTO( cl_log_outofband, "0", FCVAR_ARCHIVE, "log out of band messages, can be useful for server admins and for engine debugging" );
  static CVAR_DEFINE_AUTO( cl_autorecord, "0", 0, "automatically start recording a demo after joining the server" );
  
-@@ -1296,6 +1307,7 @@ static void CL_SendConnectPacket( connprotocol_t proto, int challenge )
+@@ -235,10 +246,35 @@ static void CL_CreateResourceList( void )
+ 	if( Q_strcmp( cl_logoext.string, "bmp" ) && Q_strcmp( cl_logoext.string, "png" ))
+ 		Cvar_DirectSet( &cl_logoext, "bmp" );
+ 
++	// Resolve the spray source robustly so the user's custom spray always comes back.
++	// The menu writes the chosen spray to logos/remapped.<ext> and stores the extension in
++	// cl_logoext. A reset config, or a cfg a server exec's on us, can leave cl_logoext
++	// pointing at the extension we did NOT write, which would make us pack a missing file
++	// and lose the spray. So trust whichever remapped.* file is actually on disk. If no
++	// custom spray is present at all, fall back to the full-size "lambda" logo -- never the
++	// tiny default decal.
+ 	Q_snprintf( szFileName, sizeof( szFileName ), "logos/remapped.%s", cl_logoext.string );
++	if( !FS_FileExists( szFileName, false ))
++	{
++		const char *other = !Q_strcmp( cl_logoext.string, "png" ) ? "bmp" : "png";
++		Q_snprintf( szFileName, sizeof( szFileName ), "logos/remapped.%s", other );
++
++		if( FS_FileExists( szFileName, false ))
++		{
++			Cvar_DirectSet( &cl_logoext, other ); // keep the cvar in step with the real file
++		}
++		else
++		{
++			Q_strncpy( szFileName, "logos/lambda.bmp", sizeof( szFileName ));
++			Cvar_DirectSet( &cl_logoext, "bmp" );
++		}
++	}
++
+ 	if( cls.net_protocol == PROTO_GOLDSRC )
+ 	{
+-		CL_ConvertImageToWAD3( szFileName );
++		// if the chosen source can't be packed, fall back to the big lambda before giving up
++		if( !CL_ConvertImageToWAD3( szFileName ) && Q_stricmp( szFileName, "logos/lambda.bmp" ))
++			CL_ConvertImageToWAD3( "logos/lambda.bmp" );
+ 		Q_strncpy( szFileName, "tempdecal.wad", sizeof( szFileName ));
+ 	}
+ 	file_t		*fp = FS_Open( szFileName, "rb", true );
+@@ -1145,6 +1181,11 @@ Show the quit confirmation dialog if the menu supports it, so the game can't be
+ */
+ void CL_RequestQuit( const char *reason )
+ {
++#if XASH_APPLE
++	// on the Mac Cmd+Q (and the window's close button) always quits at once: the player wants out,
++	// and a question box that doesn't show (loading, a stuck menu) left no way to close the game
++	Sys_Quit( reason );
++#endif
+ 	if( Cmd_Exists( "menu_quit" ))
+ 	{
+ 		Con_Reportf( "%s: quit requested (%s), passing to the menu\n", __func__, reason );
+@@ -1296,6 +1337,7 @@ static void CL_SendConnectPacket( connprotocol_t proto, int challenge )
  			if( SteamBroker_InitiateGameConnection( adr, challenge ))
  			{
  				// we are waiting for the broker response...
@@ -129,7 +243,7 @@ index df197e63..008f5158 100644
  				cls.broker_wait = true;
  				cls.timestart = Platform_DoubleTime();
  				return;
-@@ -1488,6 +1500,9 @@ static void CL_CheckForResend( void )
+@@ -1488,6 +1530,9 @@ static void CL_CheckForResend( void )
  	else if( !cls.broker_wait )
  	{
  		Con_Printf( "Connecting to %s... (retry #%i)\n", cls.servername, cls.connect_retry );
@@ -139,7 +253,7 @@ index df197e63..008f5158 100644
  		CL_SendGetChallenge( adr );
  	}
  }
-@@ -1632,7 +1647,7 @@ static void CL_Connect_f( void )
+@@ -1632,7 +1677,7 @@ static void CL_Connect_f( void )
  	CL_Disconnect();
  
  	// TESTTEST: a see console during connection
@@ -148,7 +262,7 @@ index df197e63..008f5158 100644
  	{
  		UI_SetActiveMenu( false );
  		Key_SetKeyDest( key_console );
-@@ -1903,6 +1918,7 @@ void CL_Disconnect( void )
+@@ -1903,6 +1948,7 @@ void CL_Disconnect( void )
  
  	cls.state = ca_disconnected;
  	memset( &cls.serveradr, 0, sizeof( cls.serveradr ));
@@ -156,7 +270,7 @@ index df197e63..008f5158 100644
  
  	// the menu's loading dialog: back to where the connection was started from
  	if( s_menu_progress || !cls.demoplayback )
-@@ -1915,8 +1931,15 @@ void CL_Disconnect( void )
+@@ -1915,8 +1961,15 @@ void CL_Disconnect( void )
  	cls.signon = 0;
  	cls.net_protocol = PROTO_CURRENT;
  
@@ -174,7 +288,7 @@ index df197e63..008f5158 100644
  		return;
  
  	UI_SetActiveMenu( true );
-@@ -2089,7 +2112,7 @@ static void CL_Retry_f( void )
+@@ -2089,7 +2142,7 @@ static void CL_Retry_f( void )
  	Con_Printf( "Commencing connection retry to %s\n", cls.servername );
  	CL_Disconnect();
  
@@ -183,7 +297,241 @@ index df197e63..008f5158 100644
  	{
  		UI_SetActiveMenu( false );
  		Key_SetKeyDest( key_console );
-@@ -2827,6 +2850,13 @@ static void CL_Challenge( const char *c, netadr_t from, sizebuf_t *msg )
+@@ -2244,6 +2297,160 @@ static void CL_NetRequestComplete( net_request_t *nr, netadr_t from, const char
+ 	else memset( nr, 0, sizeof( *nr )); // done
+ }
+ 
++/*
++=================
++CL_SendGoldSrcQuery
++=================
++*/
++static qboolean CL_SendGoldSrcQuery( netadr_t to, int type, int challenge )
++{
++	byte buf[64];
++	sizebuf_t msg;
++
++	MSG_Init( &msg, "GoldSrcQuery", buf, sizeof( buf ));
++
++	switch( type )
++	{
++	case NETAPI_REQUEST_DETAILS:
++		MSG_WriteString( &msg, A2S_GOLDSRC_INFO );
++		break;
++	case NETAPI_REQUEST_PLAYERS:
++		MSG_WriteByte( &msg, A2S_GOLDSRC_PLAYERS );
++		break;
++	case NETAPI_REQUEST_RULES:
++		MSG_WriteByte( &msg, A2S_GOLDSRC_RULES );
++		break;
++	default:
++		return false;
++	}
++
++	MSG_WriteLong( &msg, challenge );
++
++	Netchan_OutOfBand( NS_CLIENT, to, MSG_GetNumBytesWritten( &msg ), MSG_GetData( &msg ));
++
++	return true;
++}
++
++/*
++=================
++CL_ServerQueryHash
++=================
++*/
++static uint CL_ServerQueryHash( netadr_t adr )
++{
++	return COM_HashKey( NET_AdrToString( adr ), SERVER_QUERY_BUCKETS );
++}
++
++/*
++=================
++CL_ServerQueryPrune
++
++drop expired queries, at most once per second
++=================
++*/
++static void CL_ServerQueryPrune( void )
++{
++	if( host.realtime < cls.server_queries_cleanup_time )
++		return;
++
++	cls.server_queries_cleanup_time = host.realtime + 1.0;
++
++	for( int i = 0; i < SERVER_QUERY_BUCKETS; i++ )
++	{
++		server_query_t **link = &cls.server_queries[i];
++
++		while( *link )
++		{
++			server_query_t *query = *link;
++
++			if( query->expire_time > host.realtime )
++			{
++				link = &query->next;
++				continue;
++			}
++
++			*link = query->next;
++			Mem_Free( query );
++		}
++	}
++}
++
++/*
++=================
++CL_ServerQueryTrack
++=================
++*/
++void CL_ServerQueryTrack( netadr_t adr )
++{
++	CL_ServerQueryPrune();
++
++	uint bucket = CL_ServerQueryHash( adr );
++	server_query_t *query;
++
++	for( query = cls.server_queries[bucket]; query; query = query->next )
++	{
++		if( NET_CompareAdr( query->adr, adr ))
++			break;
++	}
++
++	if( !query )
++	{
++		query = Mem_Calloc( host.mempool, sizeof( *query ));
++		query->adr = adr;
++		query->next = cls.server_queries[bucket];
++		cls.server_queries[bucket] = query;
++	}
++
++	query->expire_time = host.realtime + SERVER_QUERY_TIMEOUT;
++	query->challenged = false;
++}
++
++/*
++=================
++CL_ServerQueryChallenge
++=================
++*/
++static void CL_ServerQueryChallenge( netadr_t from, int challenge )
++{
++	CL_ServerQueryPrune();
++
++	for( server_query_t *query = cls.server_queries[CL_ServerQueryHash( from )]; query; query = query->next )
++	{
++		if( !NET_CompareAdr( query->adr, from ))
++			continue;
++
++		// already answered, ignore duplicates
++		if( query->challenged )
++			return;
++
++		query->challenged = true;
++		CL_SendGoldSrcQuery( from, NETAPI_REQUEST_DETAILS, challenge );
++		return;
++	}
++}
++
++/*
++=================
++CL_ServerQueryComplete
++=================
++*/
++static void CL_ServerQueryComplete( netadr_t from )
++{
++	server_query_t **link = &cls.server_queries[CL_ServerQueryHash( from )];
++
++	for( ; *link; link = &( *link )->next )
++	{
++		server_query_t *query = *link;
++
++		if( !NET_CompareAdr( query->adr, from ))
++			continue;
++
++		*link = query->next;
++		Mem_Free( query );
++		return;
++	}
++}
++
+ static void CL_ParseGoldSrcStatusMessage( netadr_t from, sizebuf_t *msg, qboolean legacy_format )
+ {
+ 	static char	s[512+8];
+@@ -2349,6 +2556,7 @@ static void CL_ParseGoldSrcStatusMessage( netadr_t from, sizebuf_t *msg, qboolea
+ 
+ 	// tell mainui about server
+ 	UI_AddServerToList( from, s );
++	CL_ServerQueryComplete( from );
+ 
+ 	// now process NetAPI requst
+ 	net_request_t *nr = CL_NetRequestFind( from, NETAPI_REQUEST_DETAILS );
+@@ -2373,37 +2581,13 @@ CL_NetRequestSend
+ */
+ qboolean CL_NetRequestSend( net_request_t *nr )
+ {
+-	byte buf[64];
+-	sizebuf_t msg;
+-
+ 	if( nr->resp.type == NETAPI_REQUEST_PING )
+ 	{
+ 		Netchan_OutOfBandPrint( NS_CLIENT, nr->resp.remote_address, A2A_GOLDSRC_PING );
+ 		return true;
+ 	}
+ 
+-	MSG_Init( &msg, "NetRequest", buf, sizeof( buf ));
+-
+-	switch( nr->resp.type )
+-	{
+-	case NETAPI_REQUEST_DETAILS:
+-		MSG_WriteString( &msg, A2S_GOLDSRC_INFO );
+-		break;
+-	case NETAPI_REQUEST_PLAYERS:
+-		MSG_WriteByte( &msg, A2S_GOLDSRC_PLAYERS );
+-		break;
+-	case NETAPI_REQUEST_RULES:
+-		MSG_WriteByte( &msg, A2S_GOLDSRC_RULES );
+-		break;
+-	default:
+-		return false;
+-	}
+-
+-	MSG_WriteLong( &msg, nr->challenge );
+-
+-	Netchan_OutOfBand( NS_CLIENT, nr->resp.remote_address, MSG_GetNumBytesWritten( &msg ), MSG_GetData( &msg ));
+-
+-	return true;
++	return CL_SendGoldSrcQuery( nr->resp.remote_address, nr->resp.type, nr->challenge );
+ }
+ 
+ /*
+@@ -2440,8 +2624,12 @@ static void CL_NetRequestChallenge( netadr_t from, sizebuf_t *msg )
+ 	MSG_SeekToBit( msg, ( sizeof( uint32_t ) + sizeof( uint8_t )) << 3, SEEK_SET );
+ 	int challenge = MSG_ReadLong( msg );
+ 
++	if( MSG_CheckOverflow( msg ))
++		return;
++
+ 	// give the challenge to the first request without one,
+-	// the server sends a challenge per received query
++	// the server sends a challenge per received query;
++	// NetAPI goes first as challenge doesn't say who it's for
+ 	for( int i = 0; i < ARRAYSIZE( clgame.net_requests ); i++ )
+ 	{
+ 		net_request_t *nr = &clgame.net_requests[i];
+@@ -2457,8 +2645,10 @@ static void CL_NetRequestChallenge( netadr_t from, sizebuf_t *msg )
+ 
+ 		nr->challenge = challenge;
+ 		CL_NetRequestSend( nr );
+-		break;
++		return;
+ 	}
++
++	CL_ServerQueryChallenge( from, challenge );
+ }
+ 
+ /*
+@@ -2827,6 +3017,13 @@ static void CL_Challenge( const char *c, netadr_t from, sizebuf_t *msg )
  			cls.server_steamid = strtoull( Cmd_Argv( 3 ), NULL, 10 );
  			cls.vac2_secure = Q_atoi( Cmd_Argv( 4 ));
  		}
@@ -197,7 +545,42 @@ index df197e63..008f5158 100644
  	}
  
  	cls.bandwidth_test.challenge = Q_atoi( Cmd_Argv( 1 ));
-@@ -2884,6 +2914,33 @@ static void CL_ErrorMsg( const char *c, const char *args, netadr_t from, sizebuf
+@@ -2855,6 +3052,7 @@ static void CL_Challenge( const char *c, netadr_t from, sizebuf_t *msg )
+ static void CL_ErrorMsg( const char *c, const char *args, netadr_t from, sizebuf_t *msg )
+ {
+ 	char formatted_msg[MAX_VA_STRING];
++	formatted_msg[0] = '\0';
+ 
+ 	if( !CL_IsFromConnectingServer( from ))
+ 		return;
+@@ -2870,10 +3068,24 @@ static void CL_ErrorMsg( const char *c, const char *args, netadr_t from, sizebuf
+ 	}
+ 	else if( c[0] == S2C_GOLDSRC_REJECT_BADPASSWORD )
+ 	{
++		// most servers send "BADPASSWORD" with no text of their own, which left a blank box;
++		// show a clear reason so a wrong password actually says so
++		size_t alen = Q_strlen( args );
++		const char *body = "";
+ 		if( !Q_strnicmp( &c[1], "BADPASSWORD", 11 ))
+-			Q_snprintf( formatted_msg, sizeof( formatted_msg ), "^3Server message^7\n%s", args + 12 );
++			body = alen >= 12 ? args + 12 : "";
+ 		else
+-			Q_snprintf( formatted_msg, sizeof( formatted_msg ), "^3Server message^7\n%s", args + 1 );
++			body = alen >= 1 ? args + 1 : "";
++		while( *body == ' ' || *body == '\t' || *body == '\r' || *body == '\n' )
++			body++;
++		if( !body[0] )
++			body = "The password you entered is incorrect.";
++		Q_snprintf( formatted_msg, sizeof( formatted_msg ), "^3Server message^7\n%s", body );
++	}
++	else
++	{
++		// a plain reject with no recognised body: say something rather than nothing
++		Q_snprintf( formatted_msg, sizeof( formatted_msg ), "^3Server message^7\nThe server refused the connection." );
+ 	}
+ 
+ 	// in case we're in console or it's classic mainui which doesn't support messageboxes
+@@ -2884,6 +3096,33 @@ static void CL_ErrorMsg( const char *c, const char *args, netadr_t from, sizebuf
  	// always followed by disconnect message
  }
  
@@ -231,7 +614,7 @@ index df197e63..008f5158 100644
  static void CL_Reject( const char *c, const char *args, netadr_t from )
  {
  	// this message only used during connection
-@@ -2894,6 +2951,7 @@ static void CL_Reject( const char *c, const char *args, netadr_t from )
+@@ -2894,6 +3133,7 @@ static void CL_Reject( const char *c, const char *args, netadr_t from )
  	if( !CL_IsFromConnectingServer( from ))
  		return;
  
@@ -239,7 +622,7 @@ index df197e63..008f5158 100644
  	CL_ErrorMsg( c, args, from, NULL );
  
  	// a disconnect message from the server, which will happen if the server
-@@ -3782,8 +3840,83 @@ static void CL_ListMessages_f( void )
+@@ -3782,8 +4022,83 @@ static void CL_ListMessages_f( void )
  CL_InitLocal
  =================
  */
@@ -323,7 +706,7 @@ index df197e63..008f5158 100644
  	cls.state = ca_disconnected;
  	cls.signon = 0;
  	memset( &cls.serveradr, 0, sizeof( cls.serveradr ) );
-@@ -3803,6 +3936,15 @@ static void CL_InitLocal( void )
+@@ -3803,6 +4118,15 @@ static void CL_InitLocal( void )
  	Cvar_RegisterVariable( &cl_allow_upload );
  	Cvar_RegisterVariable( &cl_allow_download );
  	Cvar_RegisterVariable( &cl_download_ingame );
@@ -339,7 +722,7 @@ index df197e63..008f5158 100644
  	Cvar_RegisterVariable( &cl_logofile );
  	Cvar_RegisterVariable( &cl_logocolor );
  	Cvar_RegisterVariable( &cl_logoext );
-@@ -3833,7 +3975,8 @@ static void CL_InitLocal( void )
+@@ -3833,7 +4157,8 @@ static void CL_InitLocal( void )
  
  	// userinfo
  	Cvar_RegisterVariable( &cl_nopred );
@@ -349,7 +732,7 @@ index df197e63..008f5158 100644
  	Cvar_RegisterVariable( &name );
  	Cvar_Get( "ui_username", username, FCVAR_READ_ONLY|FCVAR_PRIVILEGED, "default user name" );
  	Cvar_RegisterVariable( &model );
-@@ -3867,6 +4010,7 @@ static void CL_InitLocal( void )
+@@ -3867,6 +4192,7 @@ static void CL_InitLocal( void )
  	Cvar_RegisterVariable( &hud_fontrender );
  	Cvar_RegisterVariable( &hud_scale );
  	Cvar_RegisterVariable( &hud_scale_minimal_width );
@@ -357,7 +740,7 @@ index df197e63..008f5158 100644
  	Cvar_RegisterVariable( &cl_showevents );
  	Cvar_Get( "lastdemo", "", FCVAR_ARCHIVE, "last played demo" );
  	Cvar_RegisterVariable( &ui_renderworld );
-@@ -4017,8 +4161,111 @@ Host_ClientFrame
+@@ -4017,8 +4343,111 @@ Host_ClientFrame
  
  ==================
  */
@@ -469,7 +852,7 @@ index df197e63..008f5158 100644
  	// if client is not active, do nothing
  	if( !cls.initialized ) return;
  	if( cls.key_dest == key_game && cls.state == ca_active && !Con_Visible() )
-@@ -4028,13 +4275,17 @@ void Host_ClientFrame( void )
+@@ -4028,13 +4457,17 @@ void Host_ClientFrame( void )
  	// the incoming messages have been read
  	if( !SV_Active( )) CL_SendCommand ();
  
@@ -487,7 +870,7 @@ index df197e63..008f5158 100644
  
  	// do prediction again in case we got
  	// a new portion updates from server
-@@ -4044,7 +4295,9 @@ void Host_ClientFrame( void )
+@@ -4044,7 +4477,9 @@ void Host_ClientFrame( void )
  	Voice_Idle( host.frametime );
  
  	// emit visible entities
@@ -497,7 +880,7 @@ index df197e63..008f5158 100644
  
  	// in case we lost connection
  	CL_CheckForResend ();
-@@ -4065,10 +4318,13 @@ void Host_ClientFrame( void )
+@@ -4065,10 +4500,13 @@ void Host_ClientFrame( void )
  	VID_CheckChanges();
  
  	// update the screen
@@ -649,7 +1032,7 @@ index fa40bf1a..0e1dbd5a 100644
  {
  	Cvar_RegisterVariable( &net_graph );
 diff --git a/engine/client/cl_scrn.c b/engine/client/cl_scrn.c
-index 74220429..1af737f9 100644
+index 74220429..68bda81e 100644
 --- a/engine/client/cl_scrn.c
 +++ b/engine/client/cl_scrn.c
 @@ -15,6 +15,7 @@ GNU General Public License for more details.
@@ -705,6 +1088,17 @@ index 74220429..1af737f9 100644
  
  	// update screen sizes for menu
  	if( gameui.globals )
+@@ -938,8 +957,8 @@ void SCR_Init( void )
+ 	Cmd_AddCommand( "skyname", CL_SetSky_f, "set new skybox by basename" );
+ 	Cmd_AddCommand( "loadsky", CL_SetSky_f, "set new skybox by basename" );
+ 	Cmd_AddCommand( "viewpos", SCR_Viewpos_f, "prints current player origin" );
+-	Cmd_AddCommand( "sizeup", SCR_SizeUp_f, "screen size up to 10 points" );
+-	Cmd_AddCommand( "sizedown", SCR_SizeDown_f, "screen size down to 10 points" );
++	Cmd_AddRestrictedCommand( "sizeup", SCR_SizeUp_f, "screen size up to 10 points" );
++	Cmd_AddRestrictedCommand( "sizedown", SCR_SizeDown_f, "screen size down to 10 points" );
+ 
+ 	if( !UI_LoadProgs( ))
+ 	{
 diff --git a/engine/client/cl_spray.c b/engine/client/cl_spray.c
 index cb7fa4f6..0ca9b22e 100644
 --- a/engine/client/cl_spray.c
@@ -1729,10 +2123,40 @@ index 38480e87..22133486 100644
  		Con_DrawConsole();
  		if( !CL_MenuShowsProgress( ) || !UI_IsVisible( ))
 diff --git a/engine/client/client.h b/engine/client/client.h
-index 0e3e6de0..2df687ce 100644
+index 0e3e6de0..d447d236 100644
 --- a/engine/client/client.h
 +++ b/engine/client/client.h
-@@ -694,6 +694,7 @@ extern convar_t	mp_decals;
+@@ -546,6 +546,18 @@ typedef struct bandwidth_test_s
+ 	qboolean failed;  // if bandwidth test has been failed
+ } bandwidth_test_t;
+ 
++#define SERVER_QUERY_BUCKETS 256
++#define SERVER_QUERY_TIMEOUT 10.0
++
++// outstanding GoldSrc server browser query
++typedef struct server_query_s
++{
++	struct server_query_s *next;
++	netadr_t adr;
++	double expire_time;
++	qboolean challenged;
++} server_query_t;
++
+ typedef struct
+ {
+ 	connstate_t	state;
+@@ -655,6 +667,10 @@ typedef struct
+ 
+ 	netadr_t serveradr;
+ 
++	// GoldSrc server browser queries waiting for an answer
++	server_query_t *server_queries[SERVER_QUERY_BUCKETS];
++	double server_queries_cleanup_time;
++
+ 	// do we accept utf8 as input
+ 	qboolean accept_utf8;
+ 
+@@ -694,6 +710,7 @@ extern convar_t	mp_decals;
  extern convar_t	cl_logomaxdim;
  extern convar_t	cl_allow_download;
  extern convar_t	cl_download_ingame;
@@ -1740,16 +2164,18 @@ index 0e3e6de0..2df687ce 100644
  extern convar_t	cl_nopred;
  extern convar_t	cl_timeout;
  extern convar_t	cl_interp;
-@@ -800,6 +801,8 @@ void CL_SignonReply( connprotocol_t proto );
+@@ -800,7 +817,10 @@ void CL_SignonReply( connprotocol_t proto );
  void CL_ClearState( void );
  void CL_SetCheatState( qboolean multiplayer, qboolean allow_cheats );
  void CL_SendGoldSrcConnectPacket( netadr_t adr, int challenge, const void *ticket, size_t ticketlen );
 +void CL_SetConnectStage( const char *fmt, ... ) FORMAT_CHECK( 1 );
 +void CL_NoteSteamReject( const char *reason );
  void CL_NotifyServerListResponse( void );
++void CL_ServerQueryTrack( netadr_t adr );
  qboolean CL_NetRequestSend( net_request_t *nr );
  void CL_Escape_f( void );
-@@ -995,6 +998,7 @@ int R_GetSpriteTexture( const model_t *m_pSpriteModel, int frame );
+ 
+@@ -995,6 +1015,7 @@ int R_GetSpriteTexture( const model_t *m_pSpriteModel, int frame );
  //
  void CL_InitNetgraph( void );
  void SCR_DrawNetGraph( void );
@@ -2234,7 +2660,7 @@ index 712a86e1..6758764e 100644
  
  	VGui_MWheelEvent( y );
 diff --git a/engine/client/parse/cl_parse.c b/engine/client/parse/cl_parse.c
-index a6398f46..473c28d4 100644
+index a6398f46..94131169 100644
 --- a/engine/client/parse/cl_parse.c
 +++ b/engine/client/parse/cl_parse.c
 @@ -776,16 +776,19 @@ static void CL_ParseServerData( sizebuf_t *msg, connprotocol_t proto )
@@ -2317,7 +2743,7 @@ index a6398f46..473c28d4 100644
  	CL_StartResourceDownloading( "Verifying and downloading resources...\n", false );
  }
  
-@@ -1920,6 +1943,59 @@ static void CL_ParseVoiceData( sizebuf_t *msg, connprotocol_t proto )
+@@ -1920,6 +1943,69 @@ static void CL_ParseVoiceData( sizebuf_t *msg, connprotocol_t proto )
  	Voice_AddIncomingData( idx, received, size, frames );
  }
  
@@ -2340,6 +2766,16 @@ index a6398f46..473c28d4 100644
 +	int lines = 0;
 +
 +	Cvar_DirectSet( &cl_downloadurl, url );
++
++	// show the download source in the console too, same text as the loading window
++	if( url[0] )
++	{
++		if( !Q_strnicmp( url, "http://", 7 ) || !Q_strnicmp( url, "https://", 8 ))
++			Con_Printf( "Files download from %s\n", url );
++		else
++			Con_Printf( "Download address \"%s\" isn't a web address: files come from the game server\n", url );
++	}
++
 +	if( COM_StringEmptyOrNULL( adr ) || Q_strchr( adr, ' ' ) || Q_strpbrk( url, "\r\n" ))
 +		return;
 +
@@ -2377,7 +2813,7 @@ index a6398f46..473c28d4 100644
  /*
  ==================
  CL_ParseResLocation
-@@ -1937,11 +2013,18 @@ static void CL_ParseResLocation( sizebuf_t *msg )
+@@ -1937,11 +2023,18 @@ static void CL_ParseResLocation( sizebuf_t *msg )
  		return;
  	}
  
@@ -2634,6 +3070,20 @@ index c44345d0..c3584cdd 100644
  	if( Voice_IsGoldSrcMode( pszCodecName ))
  	{
  		if( !Voice_InitGoldSrcMode( quality ))
+diff --git a/engine/client/vgui/vgui_draw.c b/engine/client/vgui/vgui_draw.c
+index e57f5612..f1879112 100644
+--- a/engine/client/vgui/vgui_draw.c
++++ b/engine/client/vgui/vgui_draw.c
+@@ -259,7 +259,8 @@ static void GAME_EXPORT *VGUI_EngineMalloc( size_t size )
+ 
+ static qboolean GAME_EXPORT VGUI_IsInGame( void )
+ {
+-	return cls.state == ca_active && cls.key_dest == key_game;
++	// VGUI is drawn under the chat like in GoldSrc
++	return cls.state == ca_active && ( cls.key_dest == key_game || cls.key_dest == key_message );
+ }
+ 
+ static void GAME_EXPORT VGUI_GetMousePos( int *_x, int *_y )
 diff --git a/engine/common/cmd.c b/engine/common/cmd.c
 index 62b81df4..8d55a7c8 100644
 --- a/engine/common/cmd.c
@@ -2667,7 +3117,7 @@ index 62b81df4..8d55a7c8 100644
  	}
  }
 diff --git a/engine/common/common.h b/engine/common/common.h
-index ab83ca54..4de74fb6 100644
+index ab83ca54..fcc97820 100644
 --- a/engine/common/common.h
 +++ b/engine/common/common.h
 @@ -155,6 +155,12 @@ extern convar_t	host_developer;
@@ -2683,6 +3133,15 @@ index ab83ca54..4de74fb6 100644
  extern convar_t	sys_timescale;
  extern convar_t	cl_filterstuffcmd;
  extern convar_t	rcon_password;
+@@ -594,7 +600,7 @@ void Host_WriteServerConfig( const char *name );
+ void Host_WriteOpenGLConfig( void );
+ void Host_WriteVideoConfig( void );
+ void Host_WriteConfig( void );
+-void Host_Error( const char *error, ... ) FORMAT_CHECK( 1 );
++void Host_Error( const char *error, ... ) FORMAT_CHECK( 1 ) NORETURN;
+ void Host_ValidateEngineFeatures( uint32_t mask, uint32_t features );
+ void Host_Frame( double time );
+ void Host_Credits( void );
 @@ -843,6 +849,7 @@ void GL_FreeImage( const char *name );
  void VID_Init( void );
  void VID_UpdateWindowInsets( void );
@@ -2692,10 +3151,24 @@ index ab83ca54..4de74fb6 100644
  void Cmd_Null_f( void );
  void Rcon_Print( host_redirect_t *rd, const char *pMsg );
 diff --git a/engine/common/cvar.c b/engine/common/cvar.c
-index 0084a31f..0963bef7 100644
+index 0084a31f..cd5f9aa9 100644
 --- a/engine/common/cvar.c
 +++ b/engine/common/cvar.c
-@@ -422,6 +422,12 @@ convar_t *Cvar_Get( const char *name, const char *value, uint32_t flags, const c
+@@ -391,6 +391,13 @@ convar_t *Cvar_Get( const char *name, const char *value, uint32_t flags, const c
+ 
+ 	ASSERT( name && *name );
+ 
++	// '@' names are reserved for system cvars, so user-created ones can't use them
++	if( FBitSet( flags, FCVAR_USER_CREATED ) && name[0] == '@' )
++	{
++		Con_DPrintf( S_ERROR "can't register variable '%s', name is reserved for system cvars\n", name );
++		return NULL;
++	}
++
+ 	BaseCmd_FindAll( name, &cmd, &alias, &var );
+ 
+ 	// check for command coexisting
+@@ -422,6 +429,12 @@ convar_t *Cvar_Get( const char *name, const char *value, uint32_t flags, const c
  				Cvar_Changed( var );
  			}
  		}
@@ -2708,6 +3181,187 @@ index 0084a31f..0963bef7 100644
  		else
  		{
  			SetBits( var->flags, flags );
+@@ -612,6 +625,49 @@ static void Cvar_SanitizeAndSet( convar_t *var, const char *value )
+ 	Cvar_DirectFullSet( var, fixed_string, var->flags );
+ }
+ 
++static int ShouldSetCvar_splitstr_handler( char *prev, char *next, void *userdata )
++{
++	size_t len = next - prev;
++
++	if( !Q_strnicmp( prev, userdata, len ))
++		return 1;
++
++	return 0;
++}
++
++static qboolean Cvar_ShouldSetCvar( convar_t *v, qboolean isPrivileged )
++{
++	const char *prefixes[] = { "cl_", "gl_", "m_", "r_", "hud_", "joy_", "con_", "scr_" };
++
++	if( isPrivileged )
++		return true;
++
++	if( FBitSet( v->flags, FCVAR_PRIVILEGED ) || v->name[0] == '@' )
++		return false;
++
++	if( cl_filterstuffcmd.value <= 0.0f )
++		return true;
++
++	// check if game-specific filter exceptions should be applied
++	// TODO: for cmd exceptions, make generic function
++	if( cvar_active_filter_quirks )
++	{
++		if( Q_splitstr((char *)cvar_active_filter_quirks->cvars, ';', v->name, ShouldSetCvar_splitstr_handler ))
++			return true;
++	}
++
++	if( FBitSet( v->flags, FCVAR_FILTERABLE ))
++		return false;
++
++	for( int i = 0; i < ARRAYSIZE( prefixes ); i++ )
++	{
++		if( !Q_strnicmp( v->name, prefixes[i], Q_strlen( prefixes[i] )))
++			return false;
++	}
++
++	return true;
++}
++
+ /*
+ ============
+ Cvar_Set2
+@@ -633,22 +689,13 @@ static convar_t *Cvar_Set2( const char *var_name, const char *value )
+ 		// if cvar not found, create it
+ 		return Cvar_Get( var_name, value, FCVAR_USER_CREATED, NULL );
+ 	}
+-	else
++	else if( !Cmd_CurrentCommandIsPrivileged( ) && !Cvar_ShouldSetCvar( var, false ))
+ 	{
+-		if( !Cmd_CurrentCommandIsPrivileged( ))
+-		{
+-			if( FBitSet( var->flags, FCVAR_PRIVILEGED ))
+-			{
+-				Con_Printf( "%s is priveleged.\n", var->name );
+-				return var;
+-			}
+-
+-			if( cl_filterstuffcmd.value > 0.0f && FBitSet( var->flags, FCVAR_FILTERABLE ))
+-			{
+-				Con_Printf( "%s is filterable.\n", var->name );
+-				return var;
+-			}
+-		}
++		// set command is not privileged itself, but it must respect
++		// the same restrictions as direct cvar commands in unprivileged mode
++		qboolean privileged = FBitSet( var->flags, FCVAR_PRIVILEGED ) || var->name[0] == '@';
++		Con_Printf( "%s is %s.\n", var->name, privileged ? "priveleged" : "filterable" );
++		return var;
+ 	}
+ 
+ 	// use this check to prevent acessing for unexisting fields
+@@ -931,49 +978,6 @@ static void Cvar_SetGL( const char *name, const char *value )
+ 	Cvar_FullSet( name, value, FCVAR_GLCONFIG );
+ }
+ 
+-static int ShouldSetCvar_splitstr_handler( char *prev, char *next, void *userdata )
+-{
+-	size_t len = next - prev;
+-
+-	if( !Q_strnicmp( prev, userdata, len ))
+-		return 1;
+-
+-	return 0;
+-}
+-
+-static qboolean Cvar_ShouldSetCvar( convar_t *v, qboolean isPrivileged )
+-{
+-	const char *prefixes[] = { "cl_", "gl_", "m_", "r_", "hud_", "joy_", "con_", "scr_" };
+-
+-	if( isPrivileged )
+-		return true;
+-
+-	if( FBitSet( v->flags, FCVAR_PRIVILEGED ) || v->name[0] == '@' )
+-		return false;
+-
+-	if( cl_filterstuffcmd.value <= 0.0f )
+-		return true;
+-
+-	// check if game-specific filter exceptions should be applied
+-	// TODO: for cmd exceptions, make generic function
+-	if( cvar_active_filter_quirks )
+-	{
+-		if( Q_splitstr((char *)cvar_active_filter_quirks->cvars, ';', v->name, ShouldSetCvar_splitstr_handler ))
+-			return true;
+-	}
+-
+-	if( FBitSet( v->flags, FCVAR_FILTERABLE ))
+-		return false;
+-
+-	for( int i = 0; i < ARRAYSIZE( prefixes ); i++ )
+-	{
+-		if( !Q_strnicmp( v->name, prefixes[i], Q_strlen( prefixes[i] )))
+-			return false;
+-	}
+-
+-	return true;
+-}
+-
+ /*
+ ============
+ Cvar_Command
+@@ -1352,5 +1356,51 @@ void Test_RunCvar( void )
+ 	TASSERT( test_unprivileged->value != 0.0f );
+ 	TASSERT( hud_filtered->value      == 0.0f );
+ 	TASSERT( filtered2->value         == 0.0f );
++
++	// set command is not privileged itself, but must respect the same
++	// restrictions as direct cvar commands in unprivileged mode
++	convar_t *test_at = Cvar_Get( "@test_at", "0", 0, "system cvar" );
++
++	Cvar_DirectSet( test_privileged,   "0" );
++	Cvar_DirectSet( test_unprivileged, "0" );
++	Cvar_DirectSet( hud_filtered,      "0" );
++	Cvar_DirectSet( filtered2,         "0" );
++	Cvar_DirectSet( test_at,           "0" );
++	Cvar_DirectSet( &cl_filterstuffcmd, "0" );
++	Cbuf_AddFilteredText( "set test_privileged 1; set test_unprivileged 1; set hud_filtered 1; set filtered2 1; set @test_at 1\n" );
++	Cbuf_Execute();
++	Cbuf_Execute();
++	Cbuf_Execute();
++	TASSERT( test_privileged->value   == 0.0f );
++	TASSERT( test_unprivileged->value != 0.0f );
++	TASSERT( hud_filtered->value      != 0.0f );
++	TASSERT( filtered2->value         != 0.0f );
++	TASSERT( test_at->value           == 0.0f );
++
++	Cvar_DirectSet( test_privileged,   "0" );
++	Cvar_DirectSet( test_unprivileged, "0" );
++	Cvar_DirectSet( hud_filtered,      "0" );
++	Cvar_DirectSet( filtered2,         "0" );
++	Cvar_DirectSet( test_at,           "0" );
++	Cvar_DirectSet( &cl_filterstuffcmd, "1" );
++	Cbuf_AddFilteredText( "set test_privileged 1; set test_unprivileged 1; set hud_filtered 1; set filtered2 1; set @test_at 1\n" );
++	Cbuf_Execute();
++	Cbuf_Execute();
++	Cbuf_Execute();
++	TASSERT( test_privileged->value   == 0.0f );
++	TASSERT( test_unprivileged->value != 0.0f );
++	TASSERT( hud_filtered->value      == 0.0f );
++	TASSERT( filtered2->value         == 0.0f );
++	TASSERT( test_at->value           == 0.0f );
++
++	// clean up the test system cvar
++	TASSERT_EQi( Cvar_UnlinkVar( "@test_at", 0 ), 1 );
++	TASSERT( Cvar_FindVar( "@test_at" ) == NULL );
++
++	TASSERT( Cvar_Get( "", "0", 0, "empty name" ) == NULL );
++	TASSERT( Cvar_Get( NULL, "0", 0, "no name" ) == NULL );
++	Cbuf_AddText( "set \"\" 1\n" );
++	Cbuf_Execute();
++	TASSERT( Cvar_FindVar( "" ) == NULL );
+ }
+ #endif
 diff --git a/engine/common/cvar.h b/engine/common/cvar.h
 index 8d8f1a2d..233ba433 100644
 --- a/engine/common/cvar.h
@@ -2735,7 +3389,7 @@ index 4be46bd4..1408d940 100644
 +
  #endif // XASH_DEDICATED
 diff --git a/engine/common/host.c b/engine/common/host.c
-index 8b43cfc2..e3e604ee 100644
+index 8b43cfc2..4155bf82 100644
 --- a/engine/common/host.c
 +++ b/engine/common/host.c
 @@ -74,7 +74,7 @@ static CVAR_DEFINE_AUTO( host_serverstate, "0", FCVAR_READ_ONLY, "displays curre
@@ -2747,7 +3401,37 @@ index 8b43cfc2..e3e604ee 100644
  CVAR_DEFINE_AUTO( fps_override, "0", FCVAR_FILTERABLE, "unlock higher framerate values, not supported" );
  static CVAR_DEFINE_AUTO( host_framerate, "0", FCVAR_FILTERABLE, "locks frame timing to this value in seconds" );
  static CVAR_DEFINE( host_sleeptime, "sleeptime", "1", FCVAR_ARCHIVE|FCVAR_FILTERABLE, "milliseconds to sleep for each frame. higher values reduce fps accuracy" );
-@@ -656,6 +656,71 @@ static qboolean Host_FilterTime( double time )
+@@ -375,6 +375,29 @@ static void Host_NewInstance( const char *name, const char *finalmsg )
+ 		Con_Printf( S_ERROR "Failed to restart the engine\n" );
+ }
+ 
++/*
++=================
++Host_Restart_f
++
++the game starts again as it is (a new video mode: like the Windows game, which restarts for one; a
++mode changed while running left the menu without its text)
++=================
++*/
++static CVAR_DEFINE_AUTO( host_restart_connect, "", FCVAR_ARCHIVE|FCVAR_PRIVILEGED, "server to join again after host_restart (set by it, cleared at the start)" );
++static CVAR_DEFINE_AUTO( host_rejoining, "0", FCVAR_READ_ONLY, "1: this start joins the server it was on before host_restart (the menu then doesn't open Options)" );
++
++static void Host_Restart_f( void )
++{
++#if !XASH_DEDICATED
++	// on a server: back on it after the restart, like the Windows game (not a local game or a demo)
++	if( cls.state == ca_active && !cls.demoplayback && !Host_IsLocalClient( ))
++		Cvar_DirectSet( &host_restart_connect, NET_AdrToString( cls.netchan.remote_address ));
++	else
++		Cvar_DirectSet( &host_restart_connect, "" );
++#endif
++	Host_NewInstance( GI->gamefolder, "restart" );
++}
++
+ /*
+ =================
+ Host_ChangeGame_f
+@@ -656,6 +679,71 @@ static qboolean Host_FilterTime( double time )
  Host_Frame
  =================
  */
@@ -2819,7 +3503,7 @@ index 8b43cfc2..e3e604ee 100644
  void Host_Frame( double time )
  {
  	// decide the simulation time
-@@ -663,17 +728,23 @@ void Host_Frame( double time )
+@@ -663,17 +751,23 @@ void Host_Frame( double time )
  		return;
  
  	double t1 = Platform_DoubleTime();
@@ -2843,8 +3527,30 @@ index 8b43cfc2..e3e604ee 100644
  
  	host.framecount++;
  	host.pureframetime = Platform_DoubleTime() - t1;
-@@ -710,7 +781,13 @@ void GAME_EXPORT Host_Error( const char *error, ... )
+@@ -697,35 +791,39 @@ void GAME_EXPORT Host_Error( const char *error, ... )
+ 
+ 	CL_WriteMessageHistory (); // before Q_error call
+ 
+-	if( host.framecount < 3 )
++	if( host.status == HOST_ERR_FATAL )
++		Sys_Error( "%s: %s", __func__, hosterror1 );
++
++	if( host.shutdown_issued )
+ 	{
+-		Sys_Error( "%sInit: %s", __func__, hosterror1 );
+-		return;
++		Con_Printf( S_RED "%s" S_DEFAULT ": %s", __func__, hosterror1 );
++		Sys_QuitImmediately( "an error occurred during shutdown" );
  	}
+ 
++	if( host.framecount < 3 )
++		Sys_Error( "%sInit: %s", __func__, hosterror1 );
++
+ 	if( host.framecount == host.errorframe )
+-	{
+ 		Sys_Error( "%sMulti: %s", __func__, hosterror2 );
+-		return;
+-	}
  
  	Con_Printf( S_RED "%s" S_DEFAULT ": %s", __func__, hosterror1 );
 -	if( host_developer.value )
@@ -2858,7 +3564,37 @@ index 8b43cfc2..e3e604ee 100644
  	{
  		UI_SetActiveMenu( false );
  		Key_SetKeyDest( key_console );
-@@ -1296,6 +1373,9 @@ int EXPORT Host_Main( int argc, char **argv, const char *progname, int bChangeGa
+ 	}
+ 	else Platform_MessageBox( "Host Error", hosterror1, true );
+ 
+-	// host is shutting down. don't invoke infinite loop
+-	if( host.status == HOST_SHUTDOWN || host.status == HOST_ERR_FATAL )
+-		return;
+-
+ 	if( recursive )
+ 	{
+ 		Con_Printf( S_RED "%sRecursive" S_DEFAULT ": %s", __func__, hosterror2 );
+ 		Sys_Error( "%s", hosterror1 );
+-		return;
+ 	}
+ 
+ 	recursive = true;
+@@ -1242,6 +1340,14 @@ int EXPORT Host_Main( int argc, char **argv, const char *progname, int bChangeGa
+ 	NET_InitMasters();
+ 	Netchan_Init();
+ 
++	if( Sys_CanRestart( ))
++	{
++		Cmd_AddRestrictedCommand( "host_restart", Host_Restart_f, "start the game again (the menu does it for a new video mode)" );
++		Cvar_RegisterVariable( &host_restart_connect );
++		Cvar_RegisterVariable( &host_rejoining );
++		Cvar_Get( "host_allow_restart", "1", FCVAR_READ_ONLY, "host_restart works here (the menu restarts for a new video mode)" );
++	}
++
+ 	// allow to change game from the console
+ 	if( pChangeGame != NULL && Sys_CanRestart( ))
+ 	{
+@@ -1296,6 +1402,9 @@ int EXPORT Host_Main( int argc, char **argv, const char *progname, int bChangeGa
  
  		if( !host.config_executed )
  		{
@@ -2868,11 +3604,193 @@ index 8b43cfc2..e3e604ee 100644
  			Cbuf_AddText( "exec config.cfg\n" );
  			Cbuf_Execute();
  		}
+@@ -1312,6 +1421,15 @@ int EXPORT Host_Main( int argc, char **argv, const char *progname, int bChangeGa
+ 
+ 	host.change_game = false;	// done
+ 	Cbuf_ExecStuffCmds();	// execute stuffcmds (commandline)
++
++	// started again (host_restart) while on a server: join it again
++	if( host_restart_connect.string[0] )
++	{
++		Con_Printf( "Joining %s again after the restart\n", host_restart_connect.string );
++		Cbuf_AddTextf( "connect %s\n", host_restart_connect.string );
++		Cvar_DirectSet( &host_restart_connect, "" );
++		Cvar_DirectSet( &host_rejoining, "1" );
++	}
+ 	SCR_CheckStartupVids();	// must be last
+ 
+ #ifndef XASH_DEDICATED
+diff --git a/engine/common/host_state.c b/engine/common/host_state.c
+index a10185a9..109c1bd0 100644
+--- a/engine/common/host_state.c
++++ b/engine/common/host_state.c
+@@ -17,6 +17,7 @@ GNU General Public License for more details.
+ #include "platform/platform.h"
+ 
+ static jmp_buf g_abortframe;
++static qboolean g_inframe;
+ 
+ void COM_InitHostState( void )
+ {
+@@ -189,13 +190,24 @@ aborts the current host frame and goes on with the next one
+ */
+ void Host_AbortCurrentFrame( void )
+ {
++	if( host.shutdown_issued )
++		Sys_QuitImmediately( "an error occurred during shutdown" );
++
++	if( !g_inframe )
++		Sys_Error( "%s: called outside of a frame\n", __func__ );
++
+ 	longjmp( g_abortframe, 1 );
+ }
+ 
+ void COM_Frame( double time )
+ {
+ 	if( setjmp( g_abortframe ))
++	{
++		g_inframe = false;
+ 		return;
++	}
++
++	g_inframe = true;
+ 
+ 	int loopCount = 0;
+ 	while( 1 )
+@@ -231,4 +243,6 @@ void COM_Frame( double time )
+ 		if(( GameState->curstate == oldState ) || ( ++loopCount > 8 ))
+ 			Sys_Error( "state infinity loop!\n" );
+ 	}
++
++	g_inframe = false;
+ }
 diff --git a/engine/common/http/net_http_xash.c b/engine/common/http/net_http_xash.c
-index b6a4596f..0478b5b3 100644
+index b6a4596f..99b18f25 100644
 --- a/engine/common/http/net_http_xash.c
 +++ b/engine/common/http/net_http_xash.c
-@@ -814,6 +814,23 @@ static void HTTP_AutoClean( void )
+@@ -120,8 +120,20 @@ typedef struct httpserver_s
+ 	qboolean resolved;
+ 	struct sockaddr_storage addr;
+ 	struct httpserver_s *next;
++	int connect_failures; // connections that never got through: past HTTP_SITE_DOWN the site is skipped
+ } httpserver_t;
+ 
++// a download that failed for a passing reason (a lost connection, a hiccup at the site, a busy home
++// router) is tried again from the same site before the file comes from the game server, which sends
++// files very slowly (a 343 s join for 59 files); a missing file (404) goes to the game server at once
++#define HTTP_RETRIES        2
++// a connection that isn't up after this many seconds is started over instead of waiting out
++// http_timeout (45 s): the first ones of a join hung for 45 s while the home router was busy
++#define HTTP_CONNECT_STALL  8.0f
++// this many connections to one site that never got through: it is down, the rest of the files come
++// from the game server right away instead of each one waiting for its own tries
++#define HTTP_SITE_DOWN      6
++
+ typedef struct httpfile_s httpfile_t;
+ typedef int (*http_process_fn_t)( httpfile_t *file );
+ 
+@@ -164,6 +176,10 @@ typedef struct httpfile_s
+ 
+ 	char query_backup[1024];
+ 
++	int retries;        // tries again from the same site (HTTP_RETRIES)
++	qboolean not_found; // the site answered 4xx: no use asking it again
++	qboolean connected; // the connection got through
++
+ 	// query or response, allocated when socket is created, freed in HTTP_FreeFile
+ 	char *buf;
+ 	int header_size, query_length, bytes_sent;
+@@ -266,6 +282,26 @@ static void HTTP_FreeFile( httpfile_t *file, qboolean error )
+ 
+ 	if( error )
+ 	{
++		if( file->server && !file->connected )
++			file->server->connect_failures++;
++
++		// the same site again, from the start, when the failure looks like it can pass
++		if( file->server && !file->not_found && file->retries < HTTP_RETRIES && file->server->connect_failures < HTTP_SITE_DOWN )
++		{
++			file->retries++;
++			Con_Printf( "HTTP: trying %s again from %s (try %d of %d)\n", file->path, file->server->host, file->retries + 1, HTTP_RETRIES + 1 );
++			file->got_response = false;
++			file->connected = false;
++			file->chunked = false;
++			file->compressed = false;
++			file->chunksize = 0;
++			file->header_size = 0;
++			file->bytes_sent = 0;
++			file->size = file->reported_size;
++			file->pfn_process = HTTP_FileQueue;
++			return;
++		}
++
+ 		// switch to next fastdl server if present
+ 		if( file->server )
+ 		{
+@@ -277,6 +313,16 @@ static void HTTP_FreeFile( httpfile_t *file, qboolean error )
+ 				file->own_server = false;
+ 			}
+ 			file->server = next;
++			file->retries = 0; // the next site gets its own tries
++			file->connected = false;
++			file->not_found = false;
++			file->got_response = false;
++			file->chunked = false;
++			file->compressed = false;
++			file->chunksize = 0;
++			file->header_size = 0;
++			file->bytes_sent = 0;
++			file->size = file->reported_size;
+ 
+ 			file->pfn_process = HTTP_FileQueue; // Reset download state, HTTP_Run() will open file again
+ 			return;
+@@ -332,6 +378,15 @@ static int HTTP_FileQueue( httpfile_t *file )
+ 		return 0;
+ 	}
+ 
++	// the site is down (HTTP_SITE_DOWN connections never got through): don't make this file wait too
++	if( file->server->connect_failures >= HTTP_SITE_DOWN && !file->to_memory )
++	{
++		file->retries = HTTP_RETRIES;
++		file->connected = true; // not a failure of its own: the site's count is already past the limit
++		HTTP_FreeFile( file, true );
++		return 0;
++	}
++
+ 	file->pfn_process = HTTP_FileResolveNS;
+ 	file->blocktime = file->downloaded = file->lastchecksize = file->checktime = 0;
+ 	return 1;
+@@ -502,6 +557,11 @@ static int HTTP_FileWaitConnect( httpfile_t *file )
+ 	{
+ 		file->blocktime += host.frametime;
+ 		file->blockreason = "connecting";
++		if( file->blocktime > HTTP_CONNECT_STALL )
++		{
++			Con_Printf( S_WARN "HTTP: no connection to %s after %.0f s\n", file->server->host, HTTP_CONNECT_STALL );
++			HTTP_FreeFile( file, true ); // a fresh try (HTTP_RETRIES), then the game server
++		}
+ 		return 0;
+ 	}
+ 
+@@ -522,6 +582,8 @@ static int HTTP_FileWaitConnect( httpfile_t *file )
+ 		return 0;
+ 	}
+ 
++	file->connected = true;
++	file->server->connect_failures = 0; // it answers: earlier failures were passing ones
+ 	file->pfn_process = HTTP_FilePrepareRequest;
+ 	return 1;
+ }
+@@ -545,6 +607,8 @@ static int HTTP_FileConnect( httpfile_t *file )
+ 		return 1;
+ 	}
+ 
++	file->connected = true;
++	file->server->connect_failures = 0;
+ 	file->pfn_process = HTTP_FilePrepareRequest;
+ 	return 1;
+ }
+@@ -814,6 +878,23 @@ static void HTTP_AutoClean( void )
  		// unlink before running callbacks (in-memory cb may queue another GET, which prepends to first_file)
  		*prev = cur->next;
  
@@ -2896,7 +3814,14 @@ index b6a4596f..0478b5b3 100644
  #if !XASH_DEDICATED
  		if( cur->process )
  		{
-@@ -1059,6 +1076,9 @@ static int HTTP_FileProcessStream( httpfile_t *curfile )
+@@ -1055,10 +1136,16 @@ static int HTTP_FileProcessStream( httpfile_t *curfile )
+ 					if( !p ) p = Q_strchr( curfile->buf, '\n' );
+ 					if( p ) *p = 0;
+ 
++					// 4xx: the site has no such file (or won't give it): asking again won't change that
++					curfile->not_found = num >= 400 && num < 500;
++
+ 					switch( num )
  					{
  					case 404:
  						Con_Printf( S_ERROR "%s: file not found\n", curfile->path );
@@ -2906,7 +3831,7 @@ index b6a4596f..0478b5b3 100644
  						break;
  					default:
  						Con_Printf( S_ERROR "%s: bad response: %s\n", curfile->path, curfile->buf );
-@@ -1294,24 +1314,24 @@ HTTP_AddDownload
+@@ -1294,24 +1381,24 @@ HTTP_AddDownload
  Add new download to end of queue
  ===================
  */
@@ -2936,7 +3861,7 @@ index b6a4596f..0478b5b3 100644
  	}
  
  	httpfile_t *httpfile = Mem_Calloc( http_mempool, sizeof( *httpfile ));
-@@ -1330,6 +1350,7 @@ void HTTP_AddDownload( const char *path, int size, qboolean process, resource_t
+@@ -1330,6 +1417,7 @@ void HTTP_AddDownload( const char *path, int size, qboolean process, resource_t
  
  	httpfile->next = http.first_file;
  	http.first_file = httpfile;
@@ -2944,7 +3869,7 @@ index b6a4596f..0478b5b3 100644
  }
  
  /*
-@@ -1562,24 +1583,26 @@ static qboolean HTTP_FileRedirect( httpfile_t *file, const char *location )
+@@ -1562,24 +1650,26 @@ static qboolean HTTP_FileRedirect( httpfile_t *file, const char *location )
  HTTP_AddCustomServer
  =======================
  */
@@ -2975,7 +3900,7 @@ index b6a4596f..0478b5b3 100644
  }
  
  /*
-@@ -1608,6 +1631,12 @@ Clear all queue
+@@ -1608,6 +1698,12 @@ Clear all queue
  */
  static void HTTP_Clear_f( void )
  {
@@ -3013,6 +3938,41 @@ index b99a44e4..5819fa46 100644
 +	Hitch_Note( "image", filename ? filename : "?", Platform_DoubleTime() - t );
 +	return r;
 +}
+diff --git a/engine/common/masterlist.c b/engine/common/masterlist.c
+index a95b5739..7333c29b 100644
+--- a/engine/common/masterlist.c
++++ b/engine/common/masterlist.c
+@@ -220,7 +220,12 @@ NET_QueryServerByAddress
+ void NET_QueryServerByAddress( netadr_t adr, connprotocol_t proto )
+ {
+ 	if( proto == PROTO_GOLDSRC )
++	{
++#if !XASH_DEDICATED
++		CL_ServerQueryTrack( adr );
++#endif
+ 		Netchan_OutOfBand( NS_CLIENT, adr, sizeof( A2S_GOLDSRC_INFO ), (const byte *)A2S_GOLDSRC_INFO ); // includes null terminator
++	}
+ 	else
+ 		Netchan_OutOfBandPrint( NS_CLIENT, adr, A2A_INFO " %i", PROTOCOL_VERSION );
+ }
+@@ -253,12 +258,16 @@ static int NET_ParseMasterStaticBody( const byte *body, size_t size )
+ 		if( !pfile )
+ 			continue;
+ 
+-		if( !NET_StringToAdr( token, &adr ))
++		net_gai_state_t state = NET_StringToAdrNB( token, &adr, false );
++		if( state == NET_EAI_NONAME )
+ 		{
+ 			Con_Reportf( S_WARN "masterstatic: can't parse address \"%s\"\n", token );
+ 			continue;
+ 		}
+ 
++		if( state != NET_EAI_OK )
++			continue;
++
+ 		if( adr.port == 0 )
+ 			adr.port = MSG_BigShort( PORT_SERVER );
+ 
 diff --git a/engine/common/model.c b/engine/common/model.c
 index 0ea6c3c9..7b2f507b 100644
 --- a/engine/common/model.c
@@ -3053,6 +4013,113 @@ index d7cbec47..434096f1 100644
  void HTTP_ClearCustomServers( void );
  void HTTP_Shutdown( void );
  void HTTP_ResetProcessState( void );
+diff --git a/engine/common/system.c b/engine/common/system.c
+index 9dd2b41b..5671be62 100644
+--- a/engine/common/system.c
++++ b/engine/common/system.c
+@@ -417,6 +417,7 @@ before call this
+ */
+ void Sys_Error( const char *error, ... )
+ {
++	static char s_fatal_error[MAX_PRINT_MSG];
+ 	va_list	argptr;
+ 	char	text[MAX_PRINT_MSG];
+ 
+@@ -424,17 +425,32 @@ void Sys_Error( const char *error, ... )
+ 	if( !Host_IsDedicated( ))
+ 		Platform_SetCursorType( dc_arrow );
+ 
++	va_start( argptr, error );
++	Q_vsnprintf( text, MAX_PRINT_MSG, error, argptr );
++	va_end( argptr );
++
++	error_on_exit = 1;
++
++	// the first error may not be printed yet, e.g. when the game dll fails in SV_SysError
+ 	if( host.status == HOST_ERR_FATAL )
+-		return; // don't multiple executes
++	{
++		Sys_Print( s_fatal_error );
++		Sys_Print( "During handling of the error above, another error occurred:\n" );
++		Sys_Print( text );
++		Sys_QuitImmediately( "another error occurred while handling an error" );
++	}
++
++	if( host.shutdown_issued )
++	{
++		Sys_Print( text );
++		Sys_QuitImmediately( "an error occurred during shutdown" );
++	}
+ 
+ 	// make sure that console received last message
+ 	if( host.change_game ) Platform_Sleep( 200 );
+ 
+-	error_on_exit = 1;
+ 	host.status = HOST_ERR_FATAL;
+-	va_start( argptr, error );
+-	Q_vsnprintf( text, MAX_PRINT_MSG, error, argptr );
+-	va_end( argptr );
++	Q_strncpy( s_fatal_error, text, sizeof( s_fatal_error ));
+ 
+ 	Sys_DebugBreak();
+ 
+@@ -475,6 +491,35 @@ void Sys_Quit( const char *reason )
+ 	Host_ExitInMain();
+ }
+ 
++/*
++================
++Sys_QuitImmediately
++
++for errors raised while the engine goes down, skips the rest of the shutdown
++================
++*/
++void Sys_QuitImmediately( const char *reason )
++{
++	static qboolean s_quitting;
++
++	error_on_exit = 1;
++
++	if( !s_quitting )
++	{
++		s_quitting = true;
++		Con_Printf( S_NOTE "Quitting immediately due to reason \"%s\"\n", reason );
++		Sys_CloseLog( reason );
++	}
++
++#if XASH_ENABLE_MAIN
++	Host_ExitInMain();
++#else
++	// external launcher like game_launch unloads the engine once Host_Main returns,
++	// while threads and libraries that weren't shut down still run its code
++	_exit( error_on_exit );
++#endif
++}
++
+ /*
+ ================
+ Sys_Print
+diff --git a/engine/common/system.h b/engine/common/system.h
+index ef6270f0..7e0d01b4 100644
+--- a/engine/common/system.h
++++ b/engine/common/system.h
+@@ -58,7 +58,7 @@ char *Sys_GetClipboardData( void );
+ const char *Sys_GetCurrentUser( void );
+ int Sys_CheckParm( const char *parm );
+ void Sys_Warn( const char *format, ... ) FORMAT_CHECK( 1 );
+-void Sys_Error( const char *error, ... ) FORMAT_CHECK( 1 );
++void Sys_Error( const char *error, ... ) FORMAT_CHECK( 1 ) NORETURN;
+ qboolean Sys_LoadLibrary( dll_info_t *dll );
+ qboolean Sys_FreeLibrary( dll_info_t *dll );
+ void Sys_ParseCommandLine( int argc, const char **argv );
+@@ -68,6 +68,7 @@ qboolean _Sys_GetParmFromCmdLine( const char *parm, char *out, size_t size );
+ qboolean Sys_GetIntFromCmdLine( const char *parm, int *out );
+ void Sys_Print( const char *pMsg );
+ void Sys_Quit( const char *reason ) NORETURN;
++void Sys_QuitImmediately( const char *reason ) NORETURN;
+ qboolean Sys_CanRestart( void );
+ qboolean Sys_NewInstance( const char *gamedir, const char *finalmsg );
+ void *Sys_GetNativeObject( const char *obj );
 diff --git a/engine/keydefs.h b/engine/keydefs.h
 index fbe8e00d..64fb6d7b 100644
 --- a/engine/keydefs.h
@@ -3067,10 +4134,10 @@ index fbe8e00d..64fb6d7b 100644
  // joystick buttons
 diff --git a/engine/platform/apple/mac_keys.m b/engine/platform/apple/mac_keys.m
 new file mode 100644
-index 00000000..8fb26843
+index 00000000..e6e54240
 --- /dev/null
 +++ b/engine/platform/apple/mac_keys.m
-@@ -0,0 +1,300 @@
+@@ -0,0 +1,451 @@
 +/*
 +mac_keys.m - Mac keyboard for playing: the fn (Globe) key as a key of its own, no Mac shortcuts while playing
 +Copyright (C) 2026
@@ -3085,13 +4152,14 @@ index 00000000..8fb26843
 +
 +While playing (the game has the keyboard: no menu, console or chat, the window in front):
 +- Cmd + a key is the Mac's, like in other Mac games: Cmd+Tab, Cmd+Space, Cmd+H, Cmd+M... all work
-+  (Cmd+Q asks first in a game: the engine passes it to the menu's quit question);
-+- without Cmd the keys are the game's: the Mac's own shortcuts are off (Ctrl+Space switching the
-+  input language on crouch-jump, Ctrl+arrows, Mission Control...), accessibility ones always work;
++  (Cmd+Q quits at once; another app in front puts the full screen game behind it);
++- without Cmd the keys are the game's: the Mac's own shortcuts that don't use Cmd are off, one by one
++  (Ctrl+Space switching the input language on crouch-jump, Ctrl+arrows, Mission Control...);
 +- fn is taken off key presses (fn is a game key, often duck), so fn+F full screen, fn+E emoji...
 +  don't fire: the game gets the plain key;
-+- mac_fkeys 1: the top row is F1-F12 (Fn+F1 is not needed, F5 is not dictation): the Mac's
-+  "Use F1, F2, etc. keys as standard function keys" is turned on and put back as it was.
++- mac_fkeys 1: the top row is F1-F12 whenever the game is in front, menu included (Fn+F1 is not needed, F5 is not dictation): the Mac's
++  "Use F1, F2, etc. keys as standard function keys" is turned on and put back as it was; with Cmd
++  held the top row is the Mac's again (Cmd+F10 mutes, Cmd+F11/F12 volume, Cmd+F1/F2 brightness).
 +Everything is back as soon as the menu, console or chat opens or another app comes to the front.
 +*/
 +#import <AppKit/AppKit.h>
@@ -3105,6 +4173,7 @@ index 00000000..8fb26843
 +#pragma clang diagnostic ignored "-Wdeprecated-declarations" // IOHIDGet/SetParameter: still the way to set it
 +
 +void Key_Event( int key, int down );
++void Con_Reportf( const char *szFmt, ... );
 +#define K_FN 179
 +
 +typedef int (*pfnCGSConnection)( void );
@@ -3137,8 +4206,107 @@ index 00000000..8fb26843
 +			connection = (pfnCGSConnection)dlsym( RTLD_DEFAULT, "_CGSDefaultConnection" );
 +		setMode = (pfnCGSSetGlobalHotKeyOperatingMode)dlsym( RTLD_DEFAULT, "CGSSetGlobalHotKeyOperatingMode" );
 +	}
-+	if( connection && setMode )
-+		setMode( connection(), mode );
++	static int current = -1;
++	if( mode == current )
++		return;
++	current = mode;
++	int err = ( connection && setMode ) ? setMode( connection(), mode ) : -1;
++	Con_Reportf( "Mac shortcuts %s (mode %d, result %d)\n", mode ? "off: the keys are the game's" : "on", mode, err );
++}
++
++/* the Mac's shortcuts without Cmd (Ctrl+Space input language, Ctrl+arrows Spaces, Mission Control,
++   Ctrl+1..9 desktops...) are off while playing, one by one; every shortcut with Cmd stays on, so Cmd+Tab,
++   Cmd+Space, Cmd+Shift+5... always work. (Turning all of them off and back on when Cmd goes down didn't
++   work: macOS decides about Cmd+Tab when Cmd is pressed, before the game could turn them back on.)
++   They are kept off by the window server, not by the game: a file lists them, and the next start turns
++   them back on if the game crashed */
++typedef int (*pfnSymHotKeyValue)( int hk, unsigned short *keyEquivalent, unsigned short *virtualKey, unsigned int *modifiers );
++typedef int (*pfnSymHotKeyIsEnabled)( int hk );
++typedef int (*pfnSymHotKeySetEnabled)( int hk, int enabled );
++static pfnSymHotKeyValue s_symValue;
++static pfnSymHotKeyIsEnabled s_symIsEnabled;
++static pfnSymHotKeySetEnabled s_symSetEnabled;
++#define MAX_SYMHOTKEY 512
++static int s_symOff[MAX_SYMHOTKEY];
++static int s_numSymOff = -1; // -1: ours are not off
++
++static const char *Mac_SymRestorePath( void )
++{
++	static char path[1024];
++	const char *home = getenv( "HOME" );
++	snprintf( path, sizeof( path ), "%s/Library/Application Support/Xash3D/mac_shortcuts_restore.txt", home ? home : "." );
++	return path;
++}
++
++static int Mac_SymInit( void )
++{
++	static int tried;
++	if( !tried )
++	{
++		tried = 1;
++		s_symValue = (pfnSymHotKeyValue)dlsym( RTLD_DEFAULT, "CGSGetSymbolicHotKeyValue" );
++		s_symIsEnabled = (pfnSymHotKeyIsEnabled)dlsym( RTLD_DEFAULT, "CGSIsSymbolicHotKeyEnabled" );
++		s_symSetEnabled = (pfnSymHotKeySetEnabled)dlsym( RTLD_DEFAULT, "CGSSetSymbolicHotKeyEnabled" );
++		if( !s_symValue || !s_symIsEnabled || !s_symSetEnabled )
++			Con_Reportf( "Mac keys: the Mac's shortcut list isn't reachable, its shortcuts stay on\n" );
++	}
++	return s_symValue && s_symIsEnabled && s_symSetEnabled;
++}
++
++static void Mac_SymRestoreAfterCrash( void )
++{
++	FILE *f = fopen( Mac_SymRestorePath( ), "r" );
++	int hk, n = 0;
++	if( !f ) return;
++	if( Mac_SymInit( ))
++		while( fscanf( f, "%d", &hk ) == 1 )
++		{
++			s_symSetEnabled( hk, 1 );
++			n++;
++		}
++	fclose( f );
++	unlink( Mac_SymRestorePath( ));
++	Con_Reportf( "Mac keys: %d Mac shortcuts turned back on (the game didn't quit normally)\n", n );
++}
++
++static void Mac_BlockShortcuts( int on )
++{
++	if( !Mac_SymInit( ))
++		return;
++	if( on && s_numSymOff < 0 )
++	{
++		FILE *f = fopen( Mac_SymRestorePath( ), "w" );
++		s_numSymOff = 0;
++		for( int hk = 0; hk < MAX_SYMHOTKEY; hk++ )
++		{
++			unsigned short ke = 0, vk = 0;
++			unsigned int mods = 0;
++			if( !s_symIsEnabled( hk ) || s_symValue( hk, &ke, &vk, &mods ) != 0 )
++				continue;
++			if( vk == 0xFFFF || ( mods & kCGEventFlagMaskCommand ))
++				continue; // no key set, or with Cmd: stays the Mac's
++			if( f ) { fprintf( f, "%d\n", hk ); fflush( f ); } // written first: a crash right now still finds it
++			s_symSetEnabled( hk, 0 );
++			s_symOff[s_numSymOff++] = hk;
++		}
++		if( f ) fclose( f );
++		Con_Reportf( "Mac keys: %d Mac shortcuts without Cmd off while playing\n", s_numSymOff );
++	}
++	else if( !on && s_numSymOff >= 0 )
++	{
++		for( int i = 0; i < s_numSymOff; i++ )
++			s_symSetEnabled( s_symOff[i], 1 );
++		Con_Reportf( "Mac keys: %d Mac shortcuts on again\n", s_numSymOff );
++		s_numSymOff = -1;
++		unlink( Mac_SymRestorePath( ));
++	}
++}
++
++// Cmd held on the keyboard right now, read from the keyboard itself (not from the game window's events,
++// which came too late or not at all: Cmd+Tab reached the game while the Mac's shortcuts were still off)
++static int Mac_CmdDown( void )
++{
++	return ( CGEventSourceFlagsState( kCGEventSourceStateHIDSystemState ) & kCGEventFlagMaskCommand ) != 0;
 +}
 +
 +// the Mac's F-key mode (kIOHIDFKeyModeKey: 0 = media keys, 1 = F1-F12), changed only while playing
@@ -3155,7 +4323,10 @@ index 00000000..8fb26843
 +	kern_return_t kr = IOServiceOpen( svc, mach_task_self(), kIOHIDParamConnectType, &s_hid );
 +	IOObjectRelease( svc );
 +	if( kr != KERN_SUCCESS )
++	{
++		Con_Reportf( "Mac keys: no keyboard settings connection (error 0x%x): the top row stays as the Mac has it\n", kr );
 +		s_hid = 0;
++	}
 +	return s_hid != 0;
 +}
 +
@@ -3190,15 +4361,21 @@ index 00000000..8fb26843
 +	{
 +		UInt32 mode = 0;
 +		IOByteCount size = 0;
-+		if( !Mac_HID() || IOHIDGetParameter( s_hid, CFSTR( kIOHIDFKeyModeKey ), sizeof( mode ), &mode, &size ) != KERN_SUCCESS )
++		static int failed;
++		kern_return_t kr = Mac_HID() ? IOHIDGetParameter( s_hid, CFSTR( kIOHIDFKeyModeKey ), sizeof( mode ), &mode, &size ) : -1;
++		if( kr != KERN_SUCCESS )
++		{
++			if( !failed++ ) Con_Reportf( "Mac keys: can't read the top row's mode (error 0x%x)\n", kr );
 +			return;
++		}
 +		s_fkeyRestore = (int)mode;
 +		if( mode != 1 )
 +		{
 +			FILE *f = fopen( Mac_FKeyRestorePath( ), "w" );
 +			if( f ) { fprintf( f, "%u\n", (unsigned)mode ); fclose( f ); }
 +			UInt32 fkeys = 1;
-+			IOHIDSetParameter( s_hid, CFSTR( kIOHIDFKeyModeKey ), &fkeys, sizeof( fkeys ));
++			kern_return_t kr2 = IOHIDSetParameter( s_hid, CFSTR( kIOHIDFKeyModeKey ), &fkeys, sizeof( fkeys ));
++			Con_Reportf( "Mac keys: top row F1-F12 (was %u, result 0x%x)\n", (unsigned)mode, kr2 );
 +		}
 +	}
 +	else if( !on && s_fkeyRestore >= 0 )
@@ -3281,13 +4458,50 @@ index 00000000..8fb26843
 +static void Mac_RestoreHotKeys( void )
 +{
 +	Mac_GameFnKey( 0 );
-+	if( s_gameKeys == 1 )
-+		Mac_SetHotKeyMode( 0 );
++	Mac_BlockShortcuts( 0 );
 +	Mac_GameFKeys( 0 );
++}
++
++/* Cmd+Tab out of a full screen game: SDL keeps an exclusive full screen window at the shielding level
++   (and the engine makes it always-on-top), above every other app, and doesn't minimize it when the
++   game's mode is the desktop's. The other app did come to the front, hidden under the game: Cmd+Tab
++   looked dead. The game's windows go to the normal level while another app is in front and get their
++   own level back when the game is active again */
++static NSMutableDictionary *s_savedLevels;
++
++static void Mac_WatchAppSwitch( void )
++{
++	s_savedLevels = [[NSMutableDictionary alloc] init];
++	NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
++
++	[nc addObserverForName:NSApplicationDidResignActiveNotification object:nil queue:nil usingBlock:^( NSNotification *n )
++	{
++		for( NSWindow *w in [NSApp windows] )
++		{
++			if( w.level <= NSNormalWindowLevel )
++				continue;
++			s_savedLevels[@( w.windowNumber )] = @( w.level );
++			w.level = NSNormalWindowLevel;
++			[w orderBack:nil];
++		}
++	}];
++
++	[nc addObserverForName:NSApplicationDidBecomeActiveNotification object:nil queue:nil usingBlock:^( NSNotification *n )
++	{
++		for( NSWindow *w in [NSApp windows] )
++		{
++			NSNumber *lv = s_savedLevels[@( w.windowNumber )];
++			if( lv && w.level == NSNormalWindowLevel )
++				w.level = lv.integerValue;
++		}
++		[s_savedLevels removeAllObjects];
++	}];
 +}
 +
 +static void Mac_InstallMonitor( void )
 +{
++	Mac_WatchAppSwitch();
++
 +	NSEventMask mask = NSEventMaskKeyDown | NSEventMaskKeyUp | NSEventMaskFlagsChanged | NSEventMaskScrollWheel;
 +
 +	s_monitor = [NSEvent addLocalMonitorForEventsMatchingMask:mask handler:^NSEvent *( NSEvent *e )
@@ -3299,10 +4513,6 @@ index 00000000..8fb26843
 +		}
 +		if( e.type == NSEventTypeFlagsChanged )
 +		{
-+			// Cmd held while playing: the Mac's shortcuts work (Cmd+Tab, Cmd+Space)
-+			if(( e.keyCode == 55 || e.keyCode == 54 ) && s_gameKeys == 1 )
-+				Mac_SetHotKeyMode(( e.modifierFlags & NSEventModifierFlagCommand ) ? 0 : 2 );
-+
 +			if( e.keyCode == 63 ) // kVK_Function
 +			{
 +				int down = ( e.modifierFlags & NSEventModifierFlagFunction ) != 0;
@@ -3337,6 +4547,8 @@ index 00000000..8fb26843
 +	}];
 +	[s_monitor retain];
 +	Mac_FnRestoreAfterCrash( );
++	Mac_SymRestoreAfterCrash( );
++	Mac_SetHotKeyMode( 0 ); // (an older build turned them all off: on, whatever it left)
 +	Mac_FKeysRestoreAfterCrash( );
 +	atexit( Mac_RestoreHotKeys );
 +}
@@ -3348,14 +4560,20 @@ index 00000000..8fb26843
 +	if( !s_monitor )
 +		Mac_InstallMonitor();
 +
-+	gameHasKeys = gameHasKeys && [NSApp isActive];
-+	Mac_GameFKeys( gameHasKeys && fkeys );
++	const int active = [NSApp isActive];
++	gameHasKeys = gameHasKeys && active;
++	// every frame: Cmd held = the keyboard is the Mac's, whatever the window's events said: its
++	// shortcuts, and the top row is the Mac's own again (Cmd+F10 mutes, Cmd+F11/F12 volume, not the game's F10)
++	const int cmd = Mac_CmdDown( );
++	// the top row is F1-F12 whenever the game is the app in front: the menu and console too (the game's
++	// F-key binds work there as well), not only while playing
++	Mac_GameFKeys( active && fkeys && !cmd );
 +	Mac_GameFnKey( gameHasKeys );
++	Mac_BlockShortcuts( gameHasKeys );
 +	if( gameHasKeys == s_gameKeys )
 +		return;
 +
 +	s_gameKeys = gameHasKeys;
-+	Mac_SetHotKeyMode( gameHasKeys && !( [NSEvent modifierFlags] & NSEventModifierFlagCommand ) ? 2 : 0 );
 +	if( !gameHasKeys && s_fnDown )
 +	{
 +		// fn let go in another app: don't keep ducking
@@ -3372,10 +4590,21 @@ index 00000000..8fb26843
 +	return ( [NSEvent modifierFlags] & NSEventModifierFlagCommand ) != 0;
 +}
 diff --git a/engine/platform/sdl2/host_sdl2.c b/engine/platform/sdl2/host_sdl2.c
-index 8cd37394..1eb31509 100644
+index 8cd37394..777fa625 100644
 --- a/engine/platform/sdl2/host_sdl2.c
 +++ b/engine/platform/sdl2/host_sdl2.c
-@@ -42,6 +42,22 @@ static void SDLash_KeyEvent( SDL_KeyboardEvent key )
+@@ -30,6 +30,10 @@ SDLash_KeyEvent
+ 
+ =============
+ */
++#if XASH_APPLE
++int Mac_NeedsDisplayAgain( void ); // platform/apple/mac_display.m
++#endif
++
+ static void SDLash_KeyEvent( SDL_KeyboardEvent key )
+ {
+ 	int down = key.state != SDL_RELEASED;
+@@ -42,6 +46,22 @@ static void SDLash_KeyEvent( SDL_KeyboardEvent key )
  	}
  #endif
  
@@ -3398,7 +4627,22 @@ index 8cd37394..1eb31509 100644
  	if( host.textmode && down )
  	{
  		// this is how engine understands ctrl+c, ctrl+v and other hotkeys
-@@ -302,8 +318,42 @@ static void SDLash_EventHandler( SDL_Event *event )
+@@ -253,7 +273,13 @@ static void SDLash_ActiveEvent( int gain )
+ 			IN_ActivateMouse( );
+ 
+ 		host.force_draw_version_time = host.realtime + FORCE_DRAW_VERSION_TIME;
+-		if( vid_fullscreen.value == WINDOW_MODE_FULLSCREEN )
++		if( vid_fullscreen.value == WINDOW_MODE_FULLSCREEN
++#if XASH_APPLE
++			// still full screen over the desktop (nothing was undone when it lost focus): nothing to set,
++			// unless the game's own display mode has to come back (platform/apple/mac_display.m)
++			&& (( SDL_GetWindowFlags( host.hWnd ) & SDL_WINDOW_FULLSCREEN_DESKTOP ) != SDL_WINDOW_FULLSCREEN_DESKTOP || Mac_NeedsDisplayAgain( ))
++#endif
++		)
+ 			VID_SetMode();
+ 	}
+ 	else
+@@ -302,8 +328,42 @@ static void SDLash_EventHandler( SDL_Event *event )
  		CL_RequestQuit( "caught SDL_QUIT" );
  		break;
  	case SDL_MOUSEWHEEL:
@@ -3442,7 +4686,20 @@ index 8cd37394..1eb31509 100644
  
  	/* Touch events */
  	case SDL_FINGERDOWN:
-@@ -444,6 +494,15 @@ void Platform_RunEvents( void )
+@@ -420,6 +480,12 @@ static void SDLash_EventHandler( SDL_Event *event )
+ 			SDLash_ActiveEvent( false );
+ 			break;
+ 		case SDL_WINDOWEVENT_RESIZED:
++#if XASH_APPLE
++			// the Mac's own display mode is back for a moment (the game at its own one is behind another
++			// app): the window follows the screen, but the game's size stays the one it comes back to
++			if( Mac_NeedsDisplayAgain( ))
++				break;
++#endif
+ 			VID_SaveWindowSize( event->window.data1, event->window.data2 );
+ 			break;
+ 		case SDL_WINDOWEVENT_MAXIMIZED:
+@@ -444,6 +510,23 @@ void Platform_RunEvents( void )
  	while( host.status != HOST_CRASHED && !host.shutdown_issued && SDL_PollEvent( &event ) )
  		SDLash_EventHandler( &event );
  
@@ -3452,6 +4709,14 @@ index 8cd37394..1eb31509 100644
 +		extern convar_t mac_fkeys; // cl_main.c
 +		void Mac_KeysFrame( int gameHasKeys, int fkeys );
 +		Mac_KeysFrame( cls.key_dest == key_game && cls.state == ca_active && host.status == HOST_FRAME, mac_fkeys.value != 0.0f );
++		// black bars: the window stays in its place, the drawing size is set once OpenGL is up (mac_display.m)
++		int Mac_LetterboxFrame( void );
++		if( Mac_LetterboxFrame( ))
++		{
++			int w, h;
++			SDL_GetWindowSize( host.hWnd, &w, &h );
++			VID_SaveWindowSize( w, h );
++		}
 +	}
 +#endif
 +
@@ -3459,7 +4724,7 @@ index 8cd37394..1eb31509 100644
  	PSVita_InputUpdate();
  #endif
 diff --git a/engine/platform/sdl2/vid_sdl2.c b/engine/platform/sdl2/vid_sdl2.c
-index bae3b226..0de0370c 100644
+index bae3b226..4c1d104d 100644
 --- a/engine/platform/sdl2/vid_sdl2.c
 +++ b/engine/platform/sdl2/vid_sdl2.c
 @@ -13,6 +13,9 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
@@ -3472,7 +4737,67 @@ index bae3b226..0de0370c 100644
  #include <SDL_config.h>
  #include "common.h"
  #include "client.h"
-@@ -333,6 +336,8 @@ static qboolean WIN_SetWindowIcon( HICON ico )
+@@ -264,10 +267,35 @@ static void R_InitVideoModes( void )
+ 	if( !modes )
+ 		return;
+ 
+-	vidmodes = Mem_Malloc( host.mempool, modes * sizeof( vidmode_t ) );
++	vidmodes = Mem_Malloc( host.mempool, ( modes + 1 ) * sizeof( vidmode_t ) );
+ 
+ 	char buf[MAX_VA_STRING];
+ 
++#if XASH_APPLE
++	// the classic sizes too: the screen has no mode for them, they get black bars (mac_display.m)
++	static const int classic[][2] = {
++		{ 640, 480 }, { 800, 600 }, { 1024, 768 }, { 1152, 864 }, { 1280, 960 }, { 1280, 1024 }, { 1600, 1200 },
++		{ 1280, 720 }, { 1366, 768 }, { 1600, 900 }, { 1920, 1080 },
++		{ 1280, 800 }, { 1440, 900 }, { 1680, 1050 },
++	};
++	vidmodes = Mem_Realloc( host.mempool, vidmodes, ( modes + 1 + sizeof( classic ) / sizeof( classic[0] )) * sizeof( vidmode_t ));
++#endif
++#if XASH_APPLE
++	// the screen's own size first: a Retina Mac lists only its other modes (a MacBook: five, none of them
++	// the 1470x956 it runs at), so its own size wasn't there to pick (it is the sharpest one)
++	{
++		SDL_DisplayMode desk;
++		if( SDL_GetDesktopDisplayMode( display_index, &desk ) == 0 && desk.w >= VID_MIN_WIDTH && desk.h >= VID_MIN_HEIGHT )
++		{
++			vidmodes[0].width = desk.w;
++			vidmodes[0].height = desk.h;
++			Q_snprintf( buf, sizeof( buf ), "%ix%i", desk.w, desk.h );
++			vidmodes[0].desc = copystring( buf );
++			num_vidmodes = 1;
++		}
++	}
++#endif
++
+ 	for( int i = 0; i < modes; i++ )
+ 	{
+ 		SDL_DisplayMode mode;
+@@ -299,6 +327,22 @@ static void R_InitVideoModes( void )
+ 		num_vidmodes++;
+ 	}
+ 
++#if XASH_APPLE
++	for( size_t c = 0; c < sizeof( classic ) / sizeof( classic[0] ); c++ )
++	{
++		int j;
++		for( j = 0; j < num_vidmodes; j++ )
++			if( vidmodes[j].width == classic[c][0] && vidmodes[j].height == classic[c][1] )
++				break;
++		if( j != num_vidmodes )
++			continue;
++		vidmodes[num_vidmodes].width = classic[c][0];
++		vidmodes[num_vidmodes].height = classic[c][1];
++		Q_snprintf( buf, sizeof( buf ), "%ix%i", classic[c][0], classic[c][1] );
++		vidmodes[num_vidmodes].desc = copystring( buf );
++		num_vidmodes++;
++	}
++#endif
+ }
+ 
+ static void R_FreeVideoModes( void )
+@@ -333,6 +377,8 @@ static qboolean WIN_SetWindowIcon( HICON ico )
  #endif
  
  
@@ -3481,7 +4806,7 @@ index bae3b226..0de0370c 100644
  /*
  =================
  GL_GetProcAddress
-@@ -342,6 +347,18 @@ void *GL_GetProcAddress( const char *name )
+@@ -342,6 +388,18 @@ void *GL_GetProcAddress( const char *name )
  {
  	void *func = SDL_GL_GetProcAddress( name );
  
@@ -3500,7 +4825,132 @@ index bae3b226..0de0370c 100644
  #if XASH_PSVITA
  	// try to find in main module
  	if( !func )
-@@ -861,11 +878,18 @@ int GL_SetAttribute( int attr, int val )
+@@ -411,6 +469,21 @@ void VID_SaveWindowSize( int width, int height )
+ 	Sailfish_KeepWindowSize( &width, &height, &render_w, &render_h );
+ #endif
+ 	VID_SetDisplayTransform( &render_w, &render_h );
++#if XASH_APPLE
++	{
++		// black bars: drawn at the window's full sharpness, in the picked shape; the picked size stays the
++		// one saved (the window is bigger than it: the Mac scales the area to fit the screen)
++		int Mac_LetterboxSize( int *w, int *h );
++		int lw, lh;
++		if( Mac_LetterboxSize( &lw, &lh ))
++		{
++			R_SaveVideoMode( width, height, render_w, render_h, false );
++			Cvar_DirectSetValue( &window_width, lw );
++			Cvar_DirectSetValue( &window_height, lh );
++			return;
++		}
++	}
++#endif
+ 	R_SaveVideoMode( width, height, render_w, render_h, maximized );
+ }
+ 
+@@ -555,6 +628,14 @@ static rserr_t VID_SetScreenResolution( int width, int height, window_mode_t win
+ 	{
+ 	case WINDOW_MODE_BORDERLESS:
+ 	{
++#if XASH_APPLE
++		{
++			void Mac_RestoreDisplay( void );
++			void Mac_LetterboxOff( void );
++			Mac_RestoreDisplay(); // borderless covers the Mac's own screen mode
++			Mac_LetterboxOff();
++		}
++#endif
+ 		if( SDL_SetWindowFullscreen( host.hWnd, SDL_WINDOW_FULLSCREEN_DESKTOP ) < 0 )
+ 		{
+ 			Con_Printf( S_ERROR "%s: SDL_SetWindowFullscreen (borderless): %s\n", __func__, SDL_GetError( ));
+@@ -577,6 +658,49 @@ static rserr_t VID_SetScreenResolution( int width, int height, window_mode_t win
+ 		// or "invalid fullscreen" if we are switching from windowed to fullscreen
+ 		const rserr_t appropriate_err = prev_window_mode == WINDOW_MODE_WINDOWED ? rserr_invalid_fullscreen : rserr_invalid_mode;
+ 
++#if XASH_APPLE
++		// macOS: full screen never goes through SDL's mode change, which captures every display (nothing
++		// else could come to the front: Cmd+Tab and the other Mac commands were dead). At the screen's own
++		// size the window just covers the desktop; at another size the display is set to it for the game
++		// only (platform/apple/mac_display.m), then the window covers it the same way
++		// A size the screen has no mode for (1024x768 and the other classic ones on a MacBook) gets black
++		// bars around it, like the Windows game on a wide monitor
++		{
++			int Mac_SetDisplaySize( int w, int h );
++			int Mac_IsOwnSize( int w, int h );
++			void Mac_RestoreDisplay( void );
++			int Mac_Letterbox( void *nswindow, int w, int h );
++			void Mac_LetterboxOff( void );
++			const qboolean own = Mac_IsOwnSize( width, height );
++
++			if( own )
++				Mac_RestoreDisplay();
++			else if( !Mac_SetDisplaySize( width, height ))
++			{
++				SDL_SysWMinfo wm;
++				SDL_VERSION( &wm.version );
++				Mac_RestoreDisplay();
++				SDL_SetWindowFullscreen( host.hWnd, 0 );
++				SDL_SetWindowBordered( host.hWnd, SDL_FALSE );
++				if( SDL_GetWindowWMInfo( host.hWnd, &wm ) && Mac_Letterbox( (void *)wm.info.cocoa.window, width, height ))
++				{
++					VID_SetWindowAlwaysOnTop( host.hWnd, SDL_FALSE );
++					break;
++				}
++				Con_Printf( S_WARN "%s: no %dx%d on this screen, full screen at its own size\n", __func__, width, height );
++			}
++			Mac_LetterboxOff();
++
++			if( SDL_SetWindowFullscreen( host.hWnd, SDL_WINDOW_FULLSCREEN_DESKTOP ) < 0 )
++			{
++				Con_Printf( S_ERROR "%s: SDL_SetWindowFullscreen (fullscreen): %s\n", __func__, SDL_GetError( ));
++				return appropriate_err;
++			}
++			VID_SetWindowAlwaysOnTop( host.hWnd, SDL_FALSE );
++			break;
++		}
++#endif
++
+ 		if( !VID_GuessFullscreenMode( display_index, &want, &got ))
+ 			return appropriate_err;
+ 
+@@ -605,6 +729,14 @@ static rserr_t VID_SetScreenResolution( int width, int height, window_mode_t win
+ 		break;
+ 	}
+ 	case WINDOW_MODE_WINDOWED:
++#if XASH_APPLE
++		{
++			void Mac_RestoreDisplay( void );
++			void Mac_LetterboxOff( void );
++			Mac_RestoreDisplay(); // a window sits on the Mac's own screen mode
++			Mac_LetterboxOff();
++		}
++#endif
+ 		if( SDL_SetWindowFullscreen( host.hWnd, 0 ) < 0 )
+ 		{
+ 			Con_Printf( S_ERROR "%s: SDL_SetWindowFullscreen (windowed): %s\n", __func__, SDL_GetError( ));
+@@ -673,6 +805,22 @@ void VID_RestoreScreenResolution( window_mode_t window_mode )
+ 	switch( window_mode )
+ 	{
+ 	case WINDOW_MODE_FULLSCREEN:
++#if XASH_APPLE
++		// full screen covers the desktop (never SDL's mode change): at the screen's own size the game stays
++		// as it is and another app simply comes in front; at the game's own display mode the Mac's mode
++		// comes back first (put back when the game is in front again: host_sdl2.c)
++		{
++			int Mac_DisplaySwitched( void );
++			void Mac_RestoreDisplay( void );
++			void Mac_HideGame( void );
++			if( Mac_DisplaySwitched( ))
++			{
++				Mac_HideGame();
++				Mac_RestoreDisplay();
++			}
++			break;
++		}
++#endif
+ 		// TODO: we might want to not minimize window if current desktop mode
+ 		// and window mode are the same
+ 		SDL_MinimizeWindow( host.hWnd );
+@@ -861,11 +1009,18 @@ int GL_SetAttribute( int attr, int val )
  	case REF_GL_CONTEXT_PROFILE_MASK:
  #if !XASH_WIN32
  #ifdef SDL_HINT_OPENGL_ES_DRIVER
@@ -3519,7 +4969,7 @@ index bae3b226..0de0370c 100644
  #endif // SDL_HINT_OPENGL_ES_DRIVER
  #endif
  		return SDL_GL_SetAttribute( SDL_GL_CONTEXT_PROFILE_MASK, val );
-@@ -973,7 +997,12 @@ qboolean R_Init_Video( ref_graphic_apis_t type )
+@@ -973,7 +1128,12 @@ qboolean R_Init_Video( ref_graphic_apis_t type )
  	}
  
  	if( !VID_SetMode( ))
@@ -3532,7 +4982,7 @@ index bae3b226..0de0370c 100644
  
  	switch( type )
  	{
-@@ -1187,6 +1216,9 @@ void R_Free_Video( void )
+@@ -1187,6 +1347,9 @@ void R_Free_Video( void )
  
  	VID_DestroyWindow ();
  
@@ -3542,6 +4992,32 @@ index bae3b226..0de0370c 100644
  	R_FreeVideoModes();
  
  	ref.dllFuncs.GL_ClearExtensions();
+diff --git a/engine/ref_api.h b/engine/ref_api.h
+index e42f0d8e..da6e558b 100644
+--- a/engine/ref_api.h
++++ b/engine/ref_api.h
+@@ -441,7 +441,7 @@ typedef struct ref_api_s
+ 
+ 	// utils
+ 	void  (*CL_ExtraUpdate)( void );
+-	void  (*Host_Error)( const char *fmt, ... ) FORMAT_CHECK( 1 );
++	void  (*Host_Error)( const char *fmt, ... ) FORMAT_CHECK( 1 ) NORETURN;
+ 	void  (*COM_SetRandomSeed)( int lSeed );
+ 	float (*COM_RandomFloat)( float rmin, float rmax );
+ 	int   (*COM_RandomLong)( int rmin, int rmax );
+diff --git a/engine/server/sv_cmds.c b/engine/server/sv_cmds.c
+index 3ef023f9..5266a441 100644
+--- a/engine/server/sv_cmds.c
++++ b/engine/server/sv_cmds.c
+@@ -1313,7 +1313,7 @@ void SV_InitOperatorCommands( void )
+ 	Cmd_AddCommand( "stat", SV_StatusFormatted_f, "print server status information, tab-separated" );
+ 	Cmd_AddCommand( "stats", SV_Stats_f, "print server statistics" );
+ 	Cmd_AddCommand( "localinfo", SV_LocalInfo_f, "examine or change the localinfo string" );
+-	Cmd_AddCommand( "serverinfo", SV_ServerInfo_f, "examine or change the serverinfo string" );
++	Cmd_AddRestrictedCommand( "serverinfo", SV_ServerInfo_f, "examine or change the serverinfo string" );
+ 	Cmd_AddCommand( "clientinfo", SV_ClientInfo_f, "print user infostring (player num required)" );
+ 	Cmd_AddCommand( "clientuseragent", SV_ClientUserAgent_f, "print user agent (player num required)" );
+ 	Cmd_AddCommand( "playersonly", SV_PlayersOnly_f, "freezes time, except for players" );
 diff --git a/engine/wscript b/engine/wscript
 index dafbf490..6120891c 100644
 --- a/engine/wscript
@@ -3556,8 +5032,34 @@ index dafbf490..6120891c 100644
  	
  	# include sources for optional features
  	if bld.get_define('XASH_CUSTOM_SWAP'):
+diff --git a/filesystem/dll.c b/filesystem/dll.c
+index 3dd0244f..c4692bf0 100644
+--- a/filesystem/dll.c
++++ b/filesystem/dll.c
+@@ -62,7 +62,7 @@ static void Con_PrintfStub( const char *fmt, ... )
+ 	va_end( ap );
+ }
+ 
+-static void Sys_ErrorStub( const char *fmt, ... )
++NORETURN static void Sys_ErrorStub( const char *fmt, ... )
+ {
+ 	va_list ap;
+ 
+diff --git a/filesystem/filesystem.h b/filesystem/filesystem.h
+index 43307cd8..22be6c66 100644
+--- a/filesystem/filesystem.h
++++ b/filesystem/filesystem.h
+@@ -259,7 +259,7 @@ typedef struct fs_interface_t
+ 	void    (*_Con_DPrintf)( const char *fmt, ... ) FORMAT_CHECK( 1 ); // -dev 1
+ 	void    (*_Con_Reportf)( const char *fmt, ... ) FORMAT_CHECK( 1 ); // -dev 2
+ 
+-	void    (*_Sys_Error)( const char *fmt, ... ) FORMAT_CHECK( 1 );
++	void    (*_Sys_Error)( const char *fmt, ... ) FORMAT_CHECK( 1 ) NORETURN;
+ 
+ 	// memory
+ 	poolhandle_t (*_Mem_AllocPool)( const char *name, unsigned int flags, const char *filename, int fileline );
 diff --git a/ref/gl/gl2_shim/gl2_shim.c b/ref/gl/gl2_shim/gl2_shim.c
-index 91541c9b..2295c70f 100644
+index 91541c9b..8f1b7dca 100644
 --- a/ref/gl/gl2_shim/gl2_shim.c
 +++ b/ref/gl/gl2_shim/gl2_shim.c
 @@ -37,7 +37,7 @@ It just allows to draw similar way as in native legacy context, but in es/core c
@@ -3585,7 +5087,19 @@ index 91541c9b..2295c70f 100644
  	return true;
  }
  
-@@ -1050,8 +1059,30 @@ static void APIENTRY GL2_TexImage2D( GLenum target, GLint level, GLint internalf
+@@ -723,7 +732,10 @@ void GL2_ShimShutdown( void )
+ 	{
+ 		if( gl2wrap.progs[i].flags )
+ 		{
+-			pglDeleteProgram( gl2wrap.progs[i].glprog );
++			if( pglDeleteProgram )
++				pglDeleteProgram( gl2wrap.progs[i].glprog );
++			else
++				pglDeleteObjectARB( gl2wrap.progs[i].glprog );
+ 			if( gl2wrap.progs[i].vao_begin )
+ 			{
+ 				pglDeleteVertexArrays( gl2wrap_config.cycle_buffers, gl2wrap.progs[i].vao_begin );
+@@ -1050,8 +1062,30 @@ static void APIENTRY GL2_TexImage2D( GLenum target, GLint level, GLint internalf
  		}
  		internalformat = format;
  	}
@@ -3701,10 +5215,20 @@ index d89c0896..c4bfbb29 100644
  	if( !glw_state.initialized )
  		return true;
 diff --git a/ref/gl/gl_rmain.c b/ref/gl/gl_rmain.c
-index 93b2f55f..98722847 100644
+index 93b2f55f..1f403b3d 100644
 --- a/ref/gl/gl_rmain.c
 +++ b/ref/gl/gl_rmain.c
-@@ -1179,6 +1179,10 @@ void R_EndFrame( void )
+@@ -43,7 +43,8 @@ void R_AllowFog( qboolean allowed )
+ {
+ 	if( allowed )
+ 	{
+-		if( glState.isFogEnabled && gl_fog.value )
++		// 2D mode keeps fog away from HUD, console and menu
++		if( glState.isFogEnabled && gl_fog.value && !glState.in2DMode )
+ 			pglEnable( GL_FOG );
+ 	}
+ 	else
+@@ -1179,6 +1180,10 @@ void R_EndFrame( void )
  
  	// flush any remaining 2D bits
  	R_Set2DMode( false );
@@ -3715,3 +5239,289 @@ index 93b2f55f..98722847 100644
  #if XASH_PS4
  	GNM_ShimEndFrame();
  #endif
+diff --git a/engine/platform/apple/mac_display.m b/engine/platform/apple/mac_display.m
+new file mode 100644
+index 00000000..f3d0f697
+--- /dev/null
++++ b/engine/platform/apple/mac_display.m
+@@ -0,0 +1,280 @@
++/*
++mac_display.m - full screen at another resolution without taking the screen away from the Mac
++Copyright (C) 2026
++
++This program is free software: you can redistribute it and/or modify
++it under the terms of the GNU General Public License as published by
++the Free Software Foundation, either version 3 of the License, or
++(at your option) any later version.
++
++SDL changes the display mode for a full screen window by capturing every display
++(CGCaptureAllDisplays): nothing else can come to the front, Cmd+Tab and the other Mac commands
++showed nothing (the game at 2560x1600 on a MacBook). Here the mode is changed for this app only
++(kCGConfigureForAppOnly: the Mac puts its own mode back when the game quits or crashes), without a
++capture; the window then covers the screen like at the screen's own size. While another app is in
++front the Mac's own mode is back.
++*/
++#import <AppKit/AppKit.h>
++#import <ApplicationServices/ApplicationServices.h>
++
++void Con_Reportf( const char *szFmt, ... );
++
++static int s_switched; // the display runs at the game's mode now
++static int s_wantW, s_wantH;
++int Mac_IsOwnSize( int w, int h );
++
++static CGDisplayModeRef Mac_FindMode( CGDirectDisplayID d, int w, int h )
++{
++	// the Retina "looks like" sizes too (1710x1112, 1280x832...: SDL lists them)
++	const void *k[] = { kCGDisplayShowDuplicateLowResolutionModes };
++	const void *v[] = { kCFBooleanTrue };
++	CFDictionaryRef opts = CFDictionaryCreate( NULL, k, v, 1, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks );
++	CFArrayRef modes = CGDisplayCopyAllDisplayModes( d, opts );
++	CFRelease( opts );
++	CGDisplayModeRef best = NULL;
++	if( !modes ) return NULL;
++	for( CFIndex i = 0; i < CFArrayGetCount( modes ); i++ )
++	{
++		CGDisplayModeRef m = (CGDisplayModeRef)CFArrayGetValueAtIndex( modes, i );
++		if( (int)CGDisplayModeGetWidth( m ) != w || (int)CGDisplayModeGetHeight( m ) != h || !CGDisplayModeIsUsableForDesktopGUI( m ))
++			continue;
++		// sharp (Retina: more pixels than points) before blurry, then the fastest refresh of that size
++		if( !best )
++		{
++			best = m;
++			continue;
++		}
++		size_t pm = CGDisplayModeGetPixelWidth( m ), pb = CGDisplayModeGetPixelWidth( best );
++		if( pm > pb || ( pm == pb && CGDisplayModeGetRefreshRate( m ) > CGDisplayModeGetRefreshRate( best )))
++			best = m;
++	}
++	if( best ) CGDisplayModeRetain( best );
++	CFRelease( modes );
++	return best;
++}
++
++// 1: the main display is at w x h now (or already was), the window then covers it as a desktop full screen
++int Mac_SetDisplaySize( int w, int h );
++int Mac_SetDisplaySize( int w, int h )
++{
++	CGDirectDisplayID d = CGMainDisplayID();
++	CGDisplayModeRef cur = CGDisplayCopyDisplayMode( d );
++	if( cur )
++	{
++		int same = (int)CGDisplayModeGetWidth( cur ) == w && (int)CGDisplayModeGetHeight( cur ) == h;
++		CGDisplayModeRelease( cur );
++		if( same ) { s_wantW = w; s_wantH = h; return 1; }
++	}
++	CGDisplayModeRef m = Mac_FindMode( d, w, h );
++	if( !m ) return 0;
++	Mac_IsOwnSize( 0, 0 ); // the Mac's own size, read while it is still on
++
++	CGDisplayConfigRef cfg;
++	int ok = 0;
++	if( CGBeginDisplayConfiguration( &cfg ) == kCGErrorSuccess )
++	{
++		CGConfigureDisplayWithDisplayMode( cfg, d, m, NULL );
++		ok = CGCompleteDisplayConfiguration( cfg, kCGConfigureForAppOnly ) == kCGErrorSuccess;
++	}
++	CGDisplayModeRelease( m );
++	if( ok )
++	{
++		s_switched = 1;
++		s_wantW = w; s_wantH = h;
++	}
++	Con_Reportf( "Mac display: %dx%d %s\n", w, h, ok ? "set (for the game only)" : "failed" );
++	return ok;
++}
++
++// w x h is the Mac's own screen size (the mode the user set in System Settings, not the game's); the
++// height may be a bit less: under a MacBook's notch full screen is 1470x923, not 956
++static int s_ownW, s_ownH;
++int Mac_IsOwnSize( int w, int h )
++{
++	if( !s_switched || !s_ownW )
++	{
++		CGDisplayModeRef cur = CGDisplayCopyDisplayMode( CGMainDisplayID());
++		if( cur && !s_switched )
++		{
++			s_ownW = (int)CGDisplayModeGetWidth( cur );
++			s_ownH = (int)CGDisplayModeGetHeight( cur );
++		}
++		if( cur ) CGDisplayModeRelease( cur );
++	}
++	return w == s_ownW && h <= s_ownH && h >= s_ownH - 64;
++}
++
++// the game's own display mode is on (not the Mac's)
++int Mac_DisplaySwitched( void );
++int Mac_DisplaySwitched( void )
++{
++	return s_switched;
++}
++
++// another app in front of a game at its own display mode: the game hides (like Cmd+H) while the Mac's mode
++// is back. Not minimized: Cmd+Tab doesn't bring a minimized window back (only the Dock does), a hidden app
++// comes back with it
++void Mac_HideGame( void );
++void Mac_HideGame( void )
++{
++	[NSApp hide:nil];
++}
++
++// the Mac's own mode again: another app is in front, or the game goes to a window / the screen's size
++void Mac_RestoreDisplay( void );
++void Mac_RestoreDisplay( void )
++{
++	if( !s_switched )
++		return;
++	s_switched = 0;
++	CGRestorePermanentDisplayConfiguration();
++	Con_Reportf( "Mac display: back to the Mac's own mode\n" );
++}
++
++// the game was at its own display mode and the Mac's came back (another app was in front): set it again
++int Mac_NeedsDisplayAgain( void );
++int Mac_NeedsDisplayAgain( void )
++{
++	return !s_switched && s_wantW && !Mac_IsOwnSize( s_wantW, s_wantH );
++}
++
++/*
++Black bars (4:3 like 1024x768 on a wide Mac screen, which has no such display mode): the game's window
++covers the middle of the screen in the picked shape (under a MacBook's notch), a black window covers the
++rest, the menu bar and Dock are hidden while the game is in front, and the picture is drawn at the
++picked size (the OpenGL surface is that size, the Mac scales it to the window, kCGLCPSurfaceBackingSize).
++Another app simply comes in front of both windows.
++*/
++#import <OpenGL/OpenGL.h>
++#include <dlfcn.h>
++
++// OpenGL is loaded by SDL when the game starts drawing, not linked: its functions are looked up then
++static CGLContextObj (*pCGLGetCurrentContext)( void );
++static CGLError (*pCGLSetParameter)( CGLContextObj, CGLContextParameter, const GLint * );
++static CGLError (*pCGLEnable)( CGLContextObj, CGLContextEnable );
++static CGLError (*pCGLDisable)( CGLContextObj, CGLContextEnable );
++
++static int Mac_CGL( void )
++{
++	if( !pCGLGetCurrentContext )
++	{
++		pCGLGetCurrentContext = dlsym( RTLD_DEFAULT, "CGLGetCurrentContext" );
++		pCGLSetParameter = dlsym( RTLD_DEFAULT, "CGLSetParameter" );
++		pCGLEnable = dlsym( RTLD_DEFAULT, "CGLEnable" );
++		pCGLDisable = dlsym( RTLD_DEFAULT, "CGLDisable" );
++	}
++	return pCGLGetCurrentContext && pCGLSetParameter && pCGLEnable && pCGLDisable;
++}
++
++static NSWindow *s_backdrop;
++static NSWindow *s_lbWindow;
++static NSRect s_lbFrame;
++static int s_lbW, s_lbH; // 0: no black bars
++static int s_lbNeedSurface; // the OpenGL surface size waits for the context (at the start the window comes first)
++
++// the picture is drawn at the screen's full sharpness inside the 4:3 (or other) area: drawn at the
++// picked pixels (1024x768) and stretched 2.4 times by the Mac, text was blurry. The picked size gives the
++// shape; the drawing size follows the window once OpenGL is up
++static int Mac_LetterboxSurface( void )
++{
++	CGLContextObj ctx = Mac_CGL() ? pCGLGetCurrentContext() : NULL;
++	if( !ctx )
++		return 0;
++	pCGLDisable( ctx, kCGLCESurfaceBackingSize );
++	s_lbNeedSurface = 0;
++	return 1;
++}
++
++static NSRect Mac_LetterboxRect( NSWindow *win, int w, int h )
++{
++	NSScreen *scr = win.screen ? win.screen : [NSScreen mainScreen];
++	NSRect area = scr.frame;
++	if( @available( macOS 12.0, * ))
++		area.size.height -= scr.safeAreaInsets.top; // below the notch
++	CGFloat a = (CGFloat)w / h;
++	CGFloat cw = area.size.width, ch = cw / a;
++	if( ch > area.size.height )
++	{
++		ch = area.size.height;
++		cw = ch * a;
++	}
++	cw = floor( cw );
++	ch = floor( ch );
++	return NSMakeRect( area.origin.x + floor(( area.size.width - cw ) / 2 ), area.origin.y + floor(( area.size.height - ch ) / 2 ), cw, ch );
++}
++
++// 1: the game is drawn at w x h in the middle of the screen with black bars around it
++int Mac_Letterbox( void *nswindow, int w, int h );
++int Mac_Letterbox( void *nswindow, int w, int h )
++{
++	NSWindow *win = (NSWindow *)nswindow;
++	if( !win || w <= 0 || h <= 0 )
++		return 0;
++
++	NSScreen *scr = win.screen ? win.screen : [NSScreen mainScreen];
++	if( !s_backdrop )
++	{
++		s_backdrop = [[NSWindow alloc] initWithContentRect:scr.frame styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
++		s_backdrop.backgroundColor = [NSColor blackColor];
++		s_backdrop.releasedWhenClosed = NO;
++		s_backdrop.hasShadow = NO;
++		s_backdrop.opaque = YES;
++	}
++	[s_backdrop setFrame:scr.frame display:YES];
++
++	[NSApp setPresentationOptions:NSApplicationPresentationHideDock | NSApplicationPresentationHideMenuBar];
++	s_lbWindow = win;
++	s_lbFrame = Mac_LetterboxRect( win, w, h );
++	[win setFrame:s_lbFrame display:YES];
++	[s_backdrop orderWindow:NSWindowBelow relativeTo:win.windowNumber];
++	[win makeKeyAndOrderFront:nil];
++
++	s_lbW = w;
++	s_lbH = h;
++	s_lbNeedSurface = 1;
++	Mac_LetterboxSurface(); // now, or on a later frame once OpenGL is up
++	Con_Reportf( "Mac display: %dx%d with black bars (window %.0fx%.0f)\n", w, h, s_lbFrame.size.width, s_lbFrame.size.height );
++	return 1;
++}
++
++// the picked size while there are black bars (the picture is drawn at it)
++int Mac_LetterboxSize( int *w, int *h );
++int Mac_LetterboxSize( int *w, int *h )
++{
++	if( !s_lbW )
++		return 0;
++	*w = s_lbW;
++	*h = s_lbH;
++	return 1;
++}
++
++void Mac_LetterboxOff( void );
++void Mac_LetterboxOff( void )
++{
++	if( !s_lbW )
++		return;
++	s_lbW = s_lbH = 0;
++	s_lbWindow = nil;
++	CGLContextObj ctx = Mac_CGL() ? pCGLGetCurrentContext() : NULL;
++	if( ctx )
++		pCGLDisable( ctx, kCGLCESurfaceBackingSize );
++	[s_backdrop orderOut:nil];
++	[NSApp setPresentationOptions:NSApplicationPresentationDefault];
++	Con_Reportf( "Mac display: black bars off\n" );
++}
++
++// every frame: SDL may still move the window after leaving full screen (its animation ends later), so
++// it goes back to its place; the black window stays right under it
++// returns 1 when the drawing size has just been set (the engine then takes the new sizes)
++int Mac_LetterboxFrame( void );
++int Mac_LetterboxFrame( void )
++{
++	if( !s_lbW || !s_lbWindow )
++		return 0;
++	int changed = s_lbNeedSurface && Mac_LetterboxSurface();
++	if( !NSEqualRects( s_lbWindow.frame, s_lbFrame ))
++		[s_lbWindow setFrame:s_lbFrame display:YES];
++	if( [NSApp isActive] && s_backdrop.isVisible == NO )
++		[s_backdrop orderWindow:NSWindowBelow relativeTo:s_lbWindow.windowNumber];
++	return changed;
++}

@@ -17,6 +17,20 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 rsync -a --exclude '__pycache__' --exclude '*.pyc' --exclude '*.new' --exclude '.DS_Store' --exclude '/Contents/Resources/gamefiles' --exclude '/Contents/Resources/overlay' --exclude '/Contents/Resources/music' --exclude '/Contents/Resources/setup' --exclude '/Contents/_CodeSignature' \
 	"$SRC_APP/" "$OUT/Counter-Strike.app/"
 
+# --- refresh the built-in server list from the published (de-faked) list, so a fresh install
+# starts with a current list even before its first download. Keep the shipped one if the fetch
+# fails or looks wrong -- never ship an empty list.
+BUILTIN="$OUT/Counter-Strike.app/Contents/Resources/steam_servers_builtin.txt"
+LIST_URL="https://raw.githubusercontent.com/v4lstspolicija/cs16-server-list/main/steam_servers.txt"
+tmp="$OUT/.builtin.tmp"
+if curl -fsS --max-time 30 "$LIST_URL" 2>/dev/null | grep -E '^[0-9]{1,3}(\.[0-9]{1,3}){3}:[0-9]+$' > "$tmp" && [ "$(wc -l < "$tmp")" -ge 500 ]; then
+	mv -f "$tmp" "$BUILTIN"
+	echo "built-in server list refreshed: $(wc -l < "$BUILTIN" | tr -d ' ') servers"
+else
+	rm -f "$tmp"
+	echo "WARNING: could not refresh built-in list, keeping the shipped one ($(wc -l < "$BUILTIN" 2>/dev/null | tr -d ' ') servers)"
+fi
+
 # --- the game folder
 EX=(
 	# top level: screenshots, logs, old backups, server downloads, HD link into the own Steam folder,
