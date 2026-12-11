@@ -1,5 +1,5 @@
 diff --git a/CONTRIBUTING.md b/CONTRIBUTING.md
-index e53fc280..a5885514 100644
+index e53fc2800..a5885514a 100644
 --- a/CONTRIBUTING.md
 +++ b/CONTRIBUTING.md
 @@ -27,16 +27,35 @@
@@ -64,7 +64,7 @@ index e53fc280..a5885514 100644
  
  While we wouldn't recommend using any LLM-based (also misleadingly called AI) tools, we understand that they are here to stay.
 diff --git a/engine/client/cl_custom.c b/engine/client/cl_custom.c
-index cd66d44f..ed493091 100644
+index cd66d44f0..ed493091d 100644
 --- a/engine/client/cl_custom.c
 +++ b/engine/client/cl_custom.c
 @@ -116,11 +116,8 @@ qboolean CL_CheckFile( sizebuf_t *msg, resource_t *pResource )
@@ -82,7 +82,7 @@ index cd66d44f..ed493091 100644
  		MSG_BeginClientCmd( msg, clc_stringcmd );
  		MSG_WriteStringf( msg, "dlfile %s", filepath );
 diff --git a/engine/client/cl_font.c b/engine/client/cl_font.c
-index 35c2939c..3c5fdc7a 100644
+index 35c2939c3..3c5fdc7a1 100644
 --- a/engine/client/cl_font.c
 +++ b/engine/client/cl_font.c
 @@ -16,6 +16,7 @@ GNU General Public License for more details.
@@ -133,7 +133,7 @@ index 35c2939c..3c5fdc7a 100644
  
  	if( !font || !font->valid )
 diff --git a/engine/client/cl_main.c b/engine/client/cl_main.c
-index df197e63..dd714db0 100644
+index df197e638..dd714db0c 100644
 --- a/engine/client/cl_main.c
 +++ b/engine/client/cl_main.c
 @@ -16,6 +16,7 @@ GNU General Public License for more details.
@@ -895,7 +895,7 @@ index df197e63..dd714db0 100644
  	// play avi-files
  	SCR_RunCinematic ();
 diff --git a/engine/client/cl_netgraph.c b/engine/client/cl_netgraph.c
-index fa40bf1a..0e1dbd5a 100644
+index fa40bf1ab..0e1dbd5a9 100644
 --- a/engine/client/cl_netgraph.c
 +++ b/engine/client/cl_netgraph.c
 @@ -78,14 +78,20 @@ NetGraph_DrawRect
@@ -1032,7 +1032,7 @@ index fa40bf1a..0e1dbd5a 100644
  {
  	Cvar_RegisterVariable( &net_graph );
 diff --git a/engine/client/cl_scrn.c b/engine/client/cl_scrn.c
-index 74220429..68bda81e 100644
+index 742204298..68bda81e1 100644
 --- a/engine/client/cl_scrn.c
 +++ b/engine/client/cl_scrn.c
 @@ -15,6 +15,7 @@ GNU General Public License for more details.
@@ -1100,7 +1100,7 @@ index 74220429..68bda81e 100644
  	if( !UI_LoadProgs( ))
  	{
 diff --git a/engine/client/cl_spray.c b/engine/client/cl_spray.c
-index cb7fa4f6..0ca9b22e 100644
+index cb7fa4f6f..0ca9b22e0 100644
 --- a/engine/client/cl_spray.c
 +++ b/engine/client/cl_spray.c
 @@ -16,6 +16,7 @@ GNU General Public License for more details.
@@ -1135,7 +1135,7 @@ index cb7fa4f6..0ca9b22e 100644
  		if( image->type == PF_RGBA_32 )
  		{
 diff --git a/engine/client/cl_sprite.c b/engine/client/cl_sprite.c
-index 29185659..0cd29038 100644
+index 291856596..0cd29038d 100644
 --- a/engine/client/cl_sprite.c
 +++ b/engine/client/cl_sprite.c
 @@ -146,6 +146,134 @@ static qboolean Mod_SpriteSearchForTextureReplacement( char *out, size_t size, c
@@ -1283,7 +1283,7 @@ index 29185659..0cd29038 100644
  	else
  	{
 diff --git a/engine/client/cl_steam.c b/engine/client/cl_steam.c
-index 51b5def6..72cc8989 100644
+index 51b5def6a..72cc89890 100644
 --- a/engine/client/cl_steam.c
 +++ b/engine/client/cl_steam.c
 @@ -498,8 +498,7 @@ void SteamBroker_Frame( void )
@@ -1329,7 +1329,7 @@ index 51b5def6..72cc8989 100644
  	broker.socket = INVALID_SOCKET;
  	broker.rx_buffer_pos = 0;
 diff --git a/engine/client/cl_tent.c b/engine/client/cl_tent.c
-index 95c85f7c..95c7943c 100644
+index 95c85f7c1..95c7943ce 100644
 --- a/engine/client/cl_tent.c
 +++ b/engine/client/cl_tent.c
 @@ -1836,6 +1836,13 @@ CL_ParseTempEntity
@@ -1391,7 +1391,7 @@ index 95c85f7c..95c7943c 100644
  		int gl_texturenum = 0;
 diff --git a/engine/client/cl_ttf.c b/engine/client/cl_ttf.c
 new file mode 100644
-index 00000000..d9d59fdb
+index 000000000..d9d59fdb0
 --- /dev/null
 +++ b/engine/client/cl_ttf.c
 @@ -0,0 +1,674 @@
@@ -2071,7 +2071,7 @@ index 00000000..d9d59fdb
 +}
 diff --git a/engine/client/cl_ttf.h b/engine/client/cl_ttf.h
 new file mode 100644
-index 00000000..6cc44c4c
+index 000000000..6cc44c4c8
 --- /dev/null
 +++ b/engine/client/cl_ttf.h
 @@ -0,0 +1,16 @@
@@ -2092,7 +2092,7 @@ index 00000000..6cc44c4c
 +
 +#endif // CL_TTF_H
 diff --git a/engine/client/cl_view.c b/engine/client/cl_view.c
-index 38480e87..22133486 100644
+index 38480e87a..22133486e 100644
 --- a/engine/client/cl_view.c
 +++ b/engine/client/cl_view.c
 @@ -569,6 +569,26 @@ void V_PostRender( void )
@@ -2123,7 +2123,7 @@ index 38480e87..22133486 100644
  		Con_DrawConsole();
  		if( !CL_MenuShowsProgress( ) || !UI_IsVisible( ))
 diff --git a/engine/client/client.h b/engine/client/client.h
-index 0e3e6de0..d447d236 100644
+index 0e3e6de04..d447d2360 100644
 --- a/engine/client/client.h
 +++ b/engine/client/client.h
 @@ -546,6 +546,18 @@ typedef struct bandwidth_test_s
@@ -2184,7 +2184,7 @@ index 0e3e6de0..d447d236 100644
  //
  // cl_view.c
 diff --git a/engine/client/con_window_api.h b/engine/client/con_window_api.h
-index af712f61..9cf034d0 100644
+index af712f618..9cf034d06 100644
 --- a/engine/client/con_window_api.h
 +++ b/engine/client/con_window_api.h
 @@ -1,7 +1,7 @@
@@ -2205,7 +2205,7 @@ index af712f61..9cf034d0 100644
  } con_window_api_t;
  #endif
 diff --git a/engine/client/console.c b/engine/client/console.c
-index 1329a358..4736e1ed 100644
+index 1329a3589..4736e1ed5 100644
 --- a/engine/client/console.c
 +++ b/engine/client/console.c
 @@ -15,6 +15,7 @@ GNU General Public License for more details.
@@ -2399,7 +2399,7 @@ index 1329a358..4736e1ed 100644
  void *Con_GetWindowAPI( void )
  {
 diff --git a/engine/client/dll_int/cl_game.c b/engine/client/dll_int/cl_game.c
-index 782a6900..86a96ceb 100644
+index 782a69005..86a96ceb8 100644
 --- a/engine/client/dll_int/cl_game.c
 +++ b/engine/client/dll_int/cl_game.c
 @@ -21,6 +21,7 @@ GNU General Public License for more details.
@@ -2543,7 +2543,7 @@ index 782a6900..86a96ceb 100644
  
  /*
 diff --git a/engine/client/dll_int/cl_gameui.c b/engine/client/dll_int/cl_gameui.c
-index 8e4204d4..d6eb3133 100644
+index 8e4204d43..d6eb3133d 100644
 --- a/engine/client/dll_int/cl_gameui.c
 +++ b/engine/client/dll_int/cl_gameui.c
 @@ -706,7 +706,13 @@ static void GAME_EXPORT pfnPlaySound( const char *szSound )
@@ -2562,7 +2562,7 @@ index 8e4204d4..d6eb3133 100644
  
  /*
 diff --git a/engine/client/dll_int/ref_common.c b/engine/client/dll_int/ref_common.c
-index 8ea38dc5..5e6ebc7d 100644
+index 8ea38dc50..5e6ebc7d1 100644
 --- a/engine/client/dll_int/ref_common.c
 +++ b/engine/client/dll_int/ref_common.c
 @@ -14,6 +14,9 @@ GNU General Public License for more details.
@@ -2635,7 +2635,7 @@ index 8ea38dc5..5e6ebc7d 100644
  
  	// cvars that are expected to exist
 diff --git a/engine/client/input/in_keys.c b/engine/client/input/in_keys.c
-index 82f733b2..1c701b0a 100644
+index 82f733b2d..1c701b0aa 100644
 --- a/engine/client/input/in_keys.c
 +++ b/engine/client/input/in_keys.c
 @@ -153,6 +153,7 @@ static const keyname_t keynames[] =
@@ -2647,7 +2647,7 @@ index 82f733b2..1c701b0a 100644
  { "AUX32",          K_AUX32,               ""                },
  
 diff --git a/engine/client/input/input.c b/engine/client/input/input.c
-index 712a86e1..6758764e 100644
+index 712a86e1b..6758764e3 100644
 --- a/engine/client/input/input.c
 +++ b/engine/client/input/input.c
 @@ -445,6 +445,8 @@ direction is negative for wheel down, otherwise wheel up
@@ -2660,7 +2660,7 @@ index 712a86e1..6758764e 100644
  
  	VGui_MWheelEvent( y );
 diff --git a/engine/client/parse/cl_parse.c b/engine/client/parse/cl_parse.c
-index a6398f46..94131169 100644
+index a6398f46e..94131169b 100644
 --- a/engine/client/parse/cl_parse.c
 +++ b/engine/client/parse/cl_parse.c
 @@ -776,16 +776,19 @@ static void CL_ParseServerData( sizebuf_t *msg, connprotocol_t proto )
@@ -2835,7 +2835,7 @@ index a6398f46..94131169 100644
  }
  
 diff --git a/engine/client/parse/cl_parse_gs.c b/engine/client/parse/cl_parse_gs.c
-index 538023f9..7244bcb8 100644
+index 538023f9c..7244bcb8e 100644
 --- a/engine/client/parse/cl_parse_gs.c
 +++ b/engine/client/parse/cl_parse_gs.c
 @@ -588,6 +588,7 @@ void CL_ParseGoldSrcServerMessage( sizebuf_t *msg )
@@ -2847,7 +2847,7 @@ index 538023f9..7244bcb8 100644
  				CL_Drop ();
  				// kicked or banned: say why, like the Steam GameUI "Disconnected" dialog
 diff --git a/engine/client/sound/s_load.c b/engine/client/sound/s_load.c
-index 25e1e885..c84fecab 100644
+index 25e1e8853..c84fecabb 100644
 --- a/engine/client/sound/s_load.c
 +++ b/engine/client/sound/s_load.c
 @@ -99,7 +99,7 @@ static wavdata_t *S_CreateDefaultSound( void )
@@ -2871,8 +2871,24 @@ index 25e1e885..c84fecab 100644
 +	if( sfx ) Hitch_Note( "sound", sfx->name, Platform_DoubleTime() - t );
 +	return w;
 +}
+diff --git a/engine/client/sound/s_mix.c b/engine/client/sound/s_mix.c
+index fe5ece451..afaa925ed 100644
+--- a/engine/client/sound/s_mix.c
++++ b/engine/client/sound/s_mix.c
+@@ -561,6 +561,11 @@ void S_PaintChannels( int endtime )
+ 
+ 		room_channels += S_MixRawChannels( end );
+ 
++		// voice chat and the music track go straight into paintbuffer, past the master gain: with
++		// the game in the background (snd_mute_losefocus) they kept playing -- silence them too
++		if( host.status == HOST_NOFOCUS && snd_mute_losefocus.value != 0.0f )
++			memset( paintbuffer, 0, ( num_samples + 1 ) * sizeof( portable_samplepair_t ));
++
+ 		// now process DSP and mix result into paintbuffer
+ 		if( cls.key_dest != key_menu )
+ 			SX_RoomFX( roombuffer, num_samples );
 diff --git a/engine/client/sound/voice.c b/engine/client/sound/voice.c
-index c44345d0..c3584cdd 100644
+index c44345d05..c3584cdd1 100644
 --- a/engine/client/sound/voice.c
 +++ b/engine/client/sound/voice.c
 @@ -31,6 +31,23 @@ static CVAR_DEFINE_AUTO( voice_transmit_scale, "1.0", FCVAR_PRIVILEGED | FCVAR_A
@@ -3071,7 +3087,7 @@ index c44345d0..c3584cdd 100644
  	{
  		if( !Voice_InitGoldSrcMode( quality ))
 diff --git a/engine/client/vgui/vgui_draw.c b/engine/client/vgui/vgui_draw.c
-index e57f5612..f1879112 100644
+index e57f56120..f1879112b 100644
 --- a/engine/client/vgui/vgui_draw.c
 +++ b/engine/client/vgui/vgui_draw.c
 @@ -259,7 +259,8 @@ static void GAME_EXPORT *VGUI_EngineMalloc( size_t size )
@@ -3085,7 +3101,7 @@ index e57f5612..f1879112 100644
  
  static void GAME_EXPORT VGUI_GetMousePos( int *_x, int *_y )
 diff --git a/engine/common/cmd.c b/engine/common/cmd.c
-index 62b81df4..8d55a7c8 100644
+index 62b81df41..8d55a7c82 100644
 --- a/engine/common/cmd.c
 +++ b/engine/common/cmd.c
 @@ -941,6 +941,13 @@ static void Cmd_ExecuteStringWithPrivilegeCheck( const char *text, qboolean isPr
@@ -3117,7 +3133,7 @@ index 62b81df4..8d55a7c8 100644
  	}
  }
 diff --git a/engine/common/common.h b/engine/common/common.h
-index ab83ca54..fcc97820 100644
+index ab83ca543..fcc97820e 100644
 --- a/engine/common/common.h
 +++ b/engine/common/common.h
 @@ -155,6 +155,12 @@ extern convar_t	host_developer;
@@ -3151,7 +3167,7 @@ index ab83ca54..fcc97820 100644
  void Cmd_Null_f( void );
  void Rcon_Print( host_redirect_t *rd, const char *pMsg );
 diff --git a/engine/common/cvar.c b/engine/common/cvar.c
-index 0084a31f..cd5f9aa9 100644
+index 0084a31fc..cd5f9aa95 100644
 --- a/engine/common/cvar.c
 +++ b/engine/common/cvar.c
 @@ -391,6 +391,13 @@ convar_t *Cvar_Get( const char *name, const char *value, uint32_t flags, const c
@@ -3363,7 +3379,7 @@ index 0084a31f..cd5f9aa9 100644
  }
  #endif
 diff --git a/engine/common/cvar.h b/engine/common/cvar.h
-index 8d8f1a2d..233ba433 100644
+index 8d8f1a2db..233ba4333 100644
 --- a/engine/common/cvar.h
 +++ b/engine/common/cvar.h
 @@ -35,6 +35,7 @@ typedef void (*setpair_t)( const char *key, const void *value, const void *buffe
@@ -3375,7 +3391,7 @@ index 8d8f1a2d..233ba433 100644
  convar_t *Cvar_Getf( const char *var_name, uint32_t flags, const char *description, const char *format, ... ) FORMAT_CHECK( 4 );
  void Cvar_LookupVars( int checkbit, void *buffer, void *ptr, setpair_t callback );
 diff --git a/engine/common/dedicated.c b/engine/common/dedicated.c
-index 4be46bd4..1408d940 100644
+index 4be46bd4e..1408d9406 100644
 --- a/engine/common/dedicated.c
 +++ b/engine/common/dedicated.c
 @@ -175,4 +175,9 @@ byte LightToTexGamma( byte b )
@@ -3389,7 +3405,7 @@ index 4be46bd4..1408d940 100644
 +
  #endif // XASH_DEDICATED
 diff --git a/engine/common/host.c b/engine/common/host.c
-index 8b43cfc2..4155bf82 100644
+index 8b43cfc2e..4155bf82e 100644
 --- a/engine/common/host.c
 +++ b/engine/common/host.c
 @@ -74,7 +74,7 @@ static CVAR_DEFINE_AUTO( host_serverstate, "0", FCVAR_READ_ONLY, "displays curre
@@ -3621,7 +3637,7 @@ index 8b43cfc2..4155bf82 100644
  
  #ifndef XASH_DEDICATED
 diff --git a/engine/common/host_state.c b/engine/common/host_state.c
-index a10185a9..109c1bd0 100644
+index a10185a92..109c1bd07 100644
 --- a/engine/common/host_state.c
 +++ b/engine/common/host_state.c
 @@ -17,6 +17,7 @@ GNU General Public License for more details.
@@ -3665,7 +3681,7 @@ index a10185a9..109c1bd0 100644
 +	g_inframe = false;
  }
 diff --git a/engine/common/http/net_http_xash.c b/engine/common/http/net_http_xash.c
-index b6a4596f..99b18f25 100644
+index b6a4596fc..99b18f255 100644
 --- a/engine/common/http/net_http_xash.c
 +++ b/engine/common/http/net_http_xash.c
 @@ -120,8 +120,20 @@ typedef struct httpserver_s
@@ -3914,7 +3930,7 @@ index b6a4596f..99b18f25 100644
  	{
  		httpfile_t *file = http.first_file;
 diff --git a/engine/common/imagelib/img_main.c b/engine/common/imagelib/img_main.c
-index b99a44e4..5819fa46 100644
+index b99a44e48..5819fa46b 100644
 --- a/engine/common/imagelib/img_main.c
 +++ b/engine/common/imagelib/img_main.c
 @@ -413,7 +413,7 @@ FS_LoadImage
@@ -3939,7 +3955,7 @@ index b99a44e4..5819fa46 100644
 +	return r;
 +}
 diff --git a/engine/common/masterlist.c b/engine/common/masterlist.c
-index a95b5739..7333c29b 100644
+index a95b57399..7333c29bc 100644
 --- a/engine/common/masterlist.c
 +++ b/engine/common/masterlist.c
 @@ -220,7 +220,12 @@ NET_QueryServerByAddress
@@ -3974,7 +3990,7 @@ index a95b5739..7333c29b 100644
  			adr.port = MSG_BigShort( PORT_SERVER );
  
 diff --git a/engine/common/model.c b/engine/common/model.c
-index 0ea6c3c9..7b2f507b 100644
+index 0ea6c3c9a..7b2f507bf 100644
 --- a/engine/common/model.c
 +++ b/engine/common/model.c
 @@ -439,7 +439,7 @@ Mod_ForName
@@ -3999,7 +4015,7 @@ index 0ea6c3c9..7b2f507b 100644
 +	return m;
 +}
 diff --git a/engine/common/net_ws.h b/engine/common/net_ws.h
-index d7cbec47..434096f1 100644
+index d7cbec47d..434096f14 100644
 --- a/engine/common/net_ws.h
 +++ b/engine/common/net_ws.h
 @@ -92,8 +92,8 @@ qboolean CL_IsFromConnectingServer( netadr_t from );
@@ -4014,7 +4030,7 @@ index d7cbec47..434096f1 100644
  void HTTP_Shutdown( void );
  void HTTP_ResetProcessState( void );
 diff --git a/engine/common/system.c b/engine/common/system.c
-index 9dd2b41b..5671be62 100644
+index 9dd2b41b9..5671be623 100644
 --- a/engine/common/system.c
 +++ b/engine/common/system.c
 @@ -417,6 +417,7 @@ before call this
@@ -4100,7 +4116,7 @@ index 9dd2b41b..5671be62 100644
  ================
  Sys_Print
 diff --git a/engine/common/system.h b/engine/common/system.h
-index ef6270f0..7e0d01b4 100644
+index ef6270f09..7e0d01b4b 100644
 --- a/engine/common/system.h
 +++ b/engine/common/system.h
 @@ -58,7 +58,7 @@ char *Sys_GetClipboardData( void );
@@ -4121,7 +4137,7 @@ index ef6270f0..7e0d01b4 100644
  qboolean Sys_NewInstance( const char *gamedir, const char *finalmsg );
  void *Sys_GetNativeObject( const char *obj );
 diff --git a/engine/keydefs.h b/engine/keydefs.h
-index fbe8e00d..64fb6d7b 100644
+index fbe8e00dc..64fb6d7b4 100644
 --- a/engine/keydefs.h
 +++ b/engine/keydefs.h
 @@ -75,6 +75,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
@@ -4132,9 +4148,295 @@ index fbe8e00d..64fb6d7b 100644
  
  //
  // joystick buttons
+diff --git a/engine/platform/apple/mac_display.m b/engine/platform/apple/mac_display.m
+new file mode 100644
+index 000000000..f3d0f6973
+--- /dev/null
++++ b/engine/platform/apple/mac_display.m
+@@ -0,0 +1,280 @@
++/*
++mac_display.m - full screen at another resolution without taking the screen away from the Mac
++Copyright (C) 2026
++
++This program is free software: you can redistribute it and/or modify
++it under the terms of the GNU General Public License as published by
++the Free Software Foundation, either version 3 of the License, or
++(at your option) any later version.
++
++SDL changes the display mode for a full screen window by capturing every display
++(CGCaptureAllDisplays): nothing else can come to the front, Cmd+Tab and the other Mac commands
++showed nothing (the game at 2560x1600 on a MacBook). Here the mode is changed for this app only
++(kCGConfigureForAppOnly: the Mac puts its own mode back when the game quits or crashes), without a
++capture; the window then covers the screen like at the screen's own size. While another app is in
++front the Mac's own mode is back.
++*/
++#import <AppKit/AppKit.h>
++#import <ApplicationServices/ApplicationServices.h>
++
++void Con_Reportf( const char *szFmt, ... );
++
++static int s_switched; // the display runs at the game's mode now
++static int s_wantW, s_wantH;
++int Mac_IsOwnSize( int w, int h );
++
++static CGDisplayModeRef Mac_FindMode( CGDirectDisplayID d, int w, int h )
++{
++	// the Retina "looks like" sizes too (1710x1112, 1280x832...: SDL lists them)
++	const void *k[] = { kCGDisplayShowDuplicateLowResolutionModes };
++	const void *v[] = { kCFBooleanTrue };
++	CFDictionaryRef opts = CFDictionaryCreate( NULL, k, v, 1, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks );
++	CFArrayRef modes = CGDisplayCopyAllDisplayModes( d, opts );
++	CFRelease( opts );
++	CGDisplayModeRef best = NULL;
++	if( !modes ) return NULL;
++	for( CFIndex i = 0; i < CFArrayGetCount( modes ); i++ )
++	{
++		CGDisplayModeRef m = (CGDisplayModeRef)CFArrayGetValueAtIndex( modes, i );
++		if( (int)CGDisplayModeGetWidth( m ) != w || (int)CGDisplayModeGetHeight( m ) != h || !CGDisplayModeIsUsableForDesktopGUI( m ))
++			continue;
++		// sharp (Retina: more pixels than points) before blurry, then the fastest refresh of that size
++		if( !best )
++		{
++			best = m;
++			continue;
++		}
++		size_t pm = CGDisplayModeGetPixelWidth( m ), pb = CGDisplayModeGetPixelWidth( best );
++		if( pm > pb || ( pm == pb && CGDisplayModeGetRefreshRate( m ) > CGDisplayModeGetRefreshRate( best )))
++			best = m;
++	}
++	if( best ) CGDisplayModeRetain( best );
++	CFRelease( modes );
++	return best;
++}
++
++// 1: the main display is at w x h now (or already was), the window then covers it as a desktop full screen
++int Mac_SetDisplaySize( int w, int h );
++int Mac_SetDisplaySize( int w, int h )
++{
++	CGDirectDisplayID d = CGMainDisplayID();
++	CGDisplayModeRef cur = CGDisplayCopyDisplayMode( d );
++	if( cur )
++	{
++		int same = (int)CGDisplayModeGetWidth( cur ) == w && (int)CGDisplayModeGetHeight( cur ) == h;
++		CGDisplayModeRelease( cur );
++		if( same ) { s_wantW = w; s_wantH = h; return 1; }
++	}
++	CGDisplayModeRef m = Mac_FindMode( d, w, h );
++	if( !m ) return 0;
++	Mac_IsOwnSize( 0, 0 ); // the Mac's own size, read while it is still on
++
++	CGDisplayConfigRef cfg;
++	int ok = 0;
++	if( CGBeginDisplayConfiguration( &cfg ) == kCGErrorSuccess )
++	{
++		CGConfigureDisplayWithDisplayMode( cfg, d, m, NULL );
++		ok = CGCompleteDisplayConfiguration( cfg, kCGConfigureForAppOnly ) == kCGErrorSuccess;
++	}
++	CGDisplayModeRelease( m );
++	if( ok )
++	{
++		s_switched = 1;
++		s_wantW = w; s_wantH = h;
++	}
++	Con_Reportf( "Mac display: %dx%d %s\n", w, h, ok ? "set (for the game only)" : "failed" );
++	return ok;
++}
++
++// w x h is the Mac's own screen size (the mode the user set in System Settings, not the game's); the
++// height may be a bit less: under a MacBook's notch full screen is 1470x923, not 956
++static int s_ownW, s_ownH;
++int Mac_IsOwnSize( int w, int h )
++{
++	if( !s_switched || !s_ownW )
++	{
++		CGDisplayModeRef cur = CGDisplayCopyDisplayMode( CGMainDisplayID());
++		if( cur && !s_switched )
++		{
++			s_ownW = (int)CGDisplayModeGetWidth( cur );
++			s_ownH = (int)CGDisplayModeGetHeight( cur );
++		}
++		if( cur ) CGDisplayModeRelease( cur );
++	}
++	return w == s_ownW && h <= s_ownH && h >= s_ownH - 64;
++}
++
++// the game's own display mode is on (not the Mac's)
++int Mac_DisplaySwitched( void );
++int Mac_DisplaySwitched( void )
++{
++	return s_switched;
++}
++
++// another app in front of a game at its own display mode: the game hides (like Cmd+H) while the Mac's mode
++// is back. Not minimized: Cmd+Tab doesn't bring a minimized window back (only the Dock does), a hidden app
++// comes back with it
++void Mac_HideGame( void );
++void Mac_HideGame( void )
++{
++	[NSApp hide:nil];
++}
++
++// the Mac's own mode again: another app is in front, or the game goes to a window / the screen's size
++void Mac_RestoreDisplay( void );
++void Mac_RestoreDisplay( void )
++{
++	if( !s_switched )
++		return;
++	s_switched = 0;
++	CGRestorePermanentDisplayConfiguration();
++	Con_Reportf( "Mac display: back to the Mac's own mode\n" );
++}
++
++// the game was at its own display mode and the Mac's came back (another app was in front): set it again
++int Mac_NeedsDisplayAgain( void );
++int Mac_NeedsDisplayAgain( void )
++{
++	return !s_switched && s_wantW && !Mac_IsOwnSize( s_wantW, s_wantH );
++}
++
++/*
++Black bars (4:3 like 1024x768 on a wide Mac screen, which has no such display mode): the game's window
++covers the middle of the screen in the picked shape (under a MacBook's notch), a black window covers the
++rest, the menu bar and Dock are hidden while the game is in front, and the picture is drawn at the
++picked size (the OpenGL surface is that size, the Mac scales it to the window, kCGLCPSurfaceBackingSize).
++Another app simply comes in front of both windows.
++*/
++#import <OpenGL/OpenGL.h>
++#include <dlfcn.h>
++
++// OpenGL is loaded by SDL when the game starts drawing, not linked: its functions are looked up then
++static CGLContextObj (*pCGLGetCurrentContext)( void );
++static CGLError (*pCGLSetParameter)( CGLContextObj, CGLContextParameter, const GLint * );
++static CGLError (*pCGLEnable)( CGLContextObj, CGLContextEnable );
++static CGLError (*pCGLDisable)( CGLContextObj, CGLContextEnable );
++
++static int Mac_CGL( void )
++{
++	if( !pCGLGetCurrentContext )
++	{
++		pCGLGetCurrentContext = dlsym( RTLD_DEFAULT, "CGLGetCurrentContext" );
++		pCGLSetParameter = dlsym( RTLD_DEFAULT, "CGLSetParameter" );
++		pCGLEnable = dlsym( RTLD_DEFAULT, "CGLEnable" );
++		pCGLDisable = dlsym( RTLD_DEFAULT, "CGLDisable" );
++	}
++	return pCGLGetCurrentContext && pCGLSetParameter && pCGLEnable && pCGLDisable;
++}
++
++static NSWindow *s_backdrop;
++static NSWindow *s_lbWindow;
++static NSRect s_lbFrame;
++static int s_lbW, s_lbH; // 0: no black bars
++static int s_lbNeedSurface; // the OpenGL surface size waits for the context (at the start the window comes first)
++
++// the picture is drawn at the screen's full sharpness inside the 4:3 (or other) area: drawn at the
++// picked pixels (1024x768) and stretched 2.4 times by the Mac, text was blurry. The picked size gives the
++// shape; the drawing size follows the window once OpenGL is up
++static int Mac_LetterboxSurface( void )
++{
++	CGLContextObj ctx = Mac_CGL() ? pCGLGetCurrentContext() : NULL;
++	if( !ctx )
++		return 0;
++	pCGLDisable( ctx, kCGLCESurfaceBackingSize );
++	s_lbNeedSurface = 0;
++	return 1;
++}
++
++static NSRect Mac_LetterboxRect( NSWindow *win, int w, int h )
++{
++	NSScreen *scr = win.screen ? win.screen : [NSScreen mainScreen];
++	NSRect area = scr.frame;
++	if( @available( macOS 12.0, * ))
++		area.size.height -= scr.safeAreaInsets.top; // below the notch
++	CGFloat a = (CGFloat)w / h;
++	CGFloat cw = area.size.width, ch = cw / a;
++	if( ch > area.size.height )
++	{
++		ch = area.size.height;
++		cw = ch * a;
++	}
++	cw = floor( cw );
++	ch = floor( ch );
++	return NSMakeRect( area.origin.x + floor(( area.size.width - cw ) / 2 ), area.origin.y + floor(( area.size.height - ch ) / 2 ), cw, ch );
++}
++
++// 1: the game is drawn at w x h in the middle of the screen with black bars around it
++int Mac_Letterbox( void *nswindow, int w, int h );
++int Mac_Letterbox( void *nswindow, int w, int h )
++{
++	NSWindow *win = (NSWindow *)nswindow;
++	if( !win || w <= 0 || h <= 0 )
++		return 0;
++
++	NSScreen *scr = win.screen ? win.screen : [NSScreen mainScreen];
++	if( !s_backdrop )
++	{
++		s_backdrop = [[NSWindow alloc] initWithContentRect:scr.frame styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
++		s_backdrop.backgroundColor = [NSColor blackColor];
++		s_backdrop.releasedWhenClosed = NO;
++		s_backdrop.hasShadow = NO;
++		s_backdrop.opaque = YES;
++	}
++	[s_backdrop setFrame:scr.frame display:YES];
++
++	[NSApp setPresentationOptions:NSApplicationPresentationHideDock | NSApplicationPresentationHideMenuBar];
++	s_lbWindow = win;
++	s_lbFrame = Mac_LetterboxRect( win, w, h );
++	[win setFrame:s_lbFrame display:YES];
++	[s_backdrop orderWindow:NSWindowBelow relativeTo:win.windowNumber];
++	[win makeKeyAndOrderFront:nil];
++
++	s_lbW = w;
++	s_lbH = h;
++	s_lbNeedSurface = 1;
++	Mac_LetterboxSurface(); // now, or on a later frame once OpenGL is up
++	Con_Reportf( "Mac display: %dx%d with black bars (window %.0fx%.0f)\n", w, h, s_lbFrame.size.width, s_lbFrame.size.height );
++	return 1;
++}
++
++// the picked size while there are black bars (the picture is drawn at it)
++int Mac_LetterboxSize( int *w, int *h );
++int Mac_LetterboxSize( int *w, int *h )
++{
++	if( !s_lbW )
++		return 0;
++	*w = s_lbW;
++	*h = s_lbH;
++	return 1;
++}
++
++void Mac_LetterboxOff( void );
++void Mac_LetterboxOff( void )
++{
++	if( !s_lbW )
++		return;
++	s_lbW = s_lbH = 0;
++	s_lbWindow = nil;
++	CGLContextObj ctx = Mac_CGL() ? pCGLGetCurrentContext() : NULL;
++	if( ctx )
++		pCGLDisable( ctx, kCGLCESurfaceBackingSize );
++	[s_backdrop orderOut:nil];
++	[NSApp setPresentationOptions:NSApplicationPresentationDefault];
++	Con_Reportf( "Mac display: black bars off\n" );
++}
++
++// every frame: SDL may still move the window after leaving full screen (its animation ends later), so
++// it goes back to its place; the black window stays right under it
++// returns 1 when the drawing size has just been set (the engine then takes the new sizes)
++int Mac_LetterboxFrame( void );
++int Mac_LetterboxFrame( void )
++{
++	if( !s_lbW || !s_lbWindow )
++		return 0;
++	int changed = s_lbNeedSurface && Mac_LetterboxSurface();
++	if( !NSEqualRects( s_lbWindow.frame, s_lbFrame ))
++		[s_lbWindow setFrame:s_lbFrame display:YES];
++	if( [NSApp isActive] && s_backdrop.isVisible == NO )
++		[s_backdrop orderWindow:NSWindowBelow relativeTo:s_lbWindow.windowNumber];
++	return changed;
++}
 diff --git a/engine/platform/apple/mac_keys.m b/engine/platform/apple/mac_keys.m
 new file mode 100644
-index 00000000..e6e54240
+index 000000000..e6e54240c
 --- /dev/null
 +++ b/engine/platform/apple/mac_keys.m
 @@ -0,0 +1,451 @@
@@ -4590,7 +4892,7 @@ index 00000000..e6e54240
 +	return ( [NSEvent modifierFlags] & NSEventModifierFlagCommand ) != 0;
 +}
 diff --git a/engine/platform/sdl2/host_sdl2.c b/engine/platform/sdl2/host_sdl2.c
-index 8cd37394..777fa625 100644
+index 8cd373949..777fa6257 100644
 --- a/engine/platform/sdl2/host_sdl2.c
 +++ b/engine/platform/sdl2/host_sdl2.c
 @@ -30,6 +30,10 @@ SDLash_KeyEvent
@@ -4724,7 +5026,7 @@ index 8cd37394..777fa625 100644
  	PSVita_InputUpdate();
  #endif
 diff --git a/engine/platform/sdl2/vid_sdl2.c b/engine/platform/sdl2/vid_sdl2.c
-index bae3b226..4c1d104d 100644
+index bae3b226f..4c1d104d6 100644
 --- a/engine/platform/sdl2/vid_sdl2.c
 +++ b/engine/platform/sdl2/vid_sdl2.c
 @@ -13,6 +13,9 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
@@ -4993,7 +5295,7 @@ index bae3b226..4c1d104d 100644
  
  	ref.dllFuncs.GL_ClearExtensions();
 diff --git a/engine/ref_api.h b/engine/ref_api.h
-index e42f0d8e..da6e558b 100644
+index e42f0d8e4..da6e558bd 100644
 --- a/engine/ref_api.h
 +++ b/engine/ref_api.h
 @@ -441,7 +441,7 @@ typedef struct ref_api_s
@@ -5006,7 +5308,7 @@ index e42f0d8e..da6e558b 100644
  	float (*COM_RandomFloat)( float rmin, float rmax );
  	int   (*COM_RandomLong)( int rmin, int rmax );
 diff --git a/engine/server/sv_cmds.c b/engine/server/sv_cmds.c
-index 3ef023f9..5266a441 100644
+index 3ef023f92..5266a4419 100644
 --- a/engine/server/sv_cmds.c
 +++ b/engine/server/sv_cmds.c
 @@ -1313,7 +1313,7 @@ void SV_InitOperatorCommands( void )
@@ -5019,7 +5321,7 @@ index 3ef023f9..5266a441 100644
  	Cmd_AddCommand( "clientuseragent", SV_ClientUserAgent_f, "print user agent (player num required)" );
  	Cmd_AddCommand( "playersonly", SV_PlayersOnly_f, "freezes time, except for players" );
 diff --git a/engine/wscript b/engine/wscript
-index dafbf490..6120891c 100644
+index dafbf490b..6120891c3 100644
 --- a/engine/wscript
 +++ b/engine/wscript
 @@ -213,6 +213,9 @@ def build(bld):
@@ -5033,7 +5335,7 @@ index dafbf490..6120891c 100644
  	# include sources for optional features
  	if bld.get_define('XASH_CUSTOM_SWAP'):
 diff --git a/filesystem/dll.c b/filesystem/dll.c
-index 3dd0244f..c4692bf0 100644
+index 3dd0244f0..c4692bf0c 100644
 --- a/filesystem/dll.c
 +++ b/filesystem/dll.c
 @@ -62,7 +62,7 @@ static void Con_PrintfStub( const char *fmt, ... )
@@ -5046,7 +5348,7 @@ index 3dd0244f..c4692bf0 100644
  	va_list ap;
  
 diff --git a/filesystem/filesystem.h b/filesystem/filesystem.h
-index 43307cd8..22be6c66 100644
+index 43307cd87..22be6c663 100644
 --- a/filesystem/filesystem.h
 +++ b/filesystem/filesystem.h
 @@ -259,7 +259,7 @@ typedef struct fs_interface_t
@@ -5059,7 +5361,7 @@ index 43307cd8..22be6c66 100644
  	// memory
  	poolhandle_t (*_Mem_AllocPool)( const char *name, unsigned int flags, const char *filename, int fileline );
 diff --git a/ref/gl/gl2_shim/gl2_shim.c b/ref/gl/gl2_shim/gl2_shim.c
-index 91541c9b..8f1b7dca 100644
+index 91541c9bc..8f1b7dca3 100644
 --- a/ref/gl/gl2_shim/gl2_shim.c
 +++ b/ref/gl/gl2_shim/gl2_shim.c
 @@ -37,7 +37,7 @@ It just allows to draw similar way as in native legacy context, but in es/core c
@@ -5132,7 +5434,7 @@ index 91541c9b..8f1b7dca 100644
  	if( data != pixels )
  		free( data );
 diff --git a/ref/gl/gl_fbo.c b/ref/gl/gl_fbo.c
-index 79a39d8d..2e5b2b89 100644
+index 79a39d8dd..2e5b2b899 100644
 --- a/ref/gl/gl_fbo.c
 +++ b/ref/gl/gl_fbo.c
 @@ -15,6 +15,8 @@ GNU General Public License for more details.
@@ -5201,7 +5503,7 @@ index 79a39d8d..2e5b2b89 100644
  
  	pglBindFramebuffer( GL_FRAMEBUFFER, screen->fbo );
 diff --git a/ref/gl/gl_image.c b/ref/gl/gl_image.c
-index d89c0896..c4bfbb29 100644
+index d89c08967..c4bfbb290 100644
 --- a/ref/gl/gl_image.c
 +++ b/ref/gl/gl_image.c
 @@ -966,6 +966,9 @@ upload texture into video memory
@@ -5215,7 +5517,7 @@ index d89c0896..c4bfbb29 100644
  	if( !glw_state.initialized )
  		return true;
 diff --git a/ref/gl/gl_rmain.c b/ref/gl/gl_rmain.c
-index 93b2f55f..1f403b3d 100644
+index 93b2f55f4..1f403b3d5 100644
 --- a/ref/gl/gl_rmain.c
 +++ b/ref/gl/gl_rmain.c
 @@ -43,7 +43,8 @@ void R_AllowFog( qboolean allowed )
@@ -5239,289 +5541,3 @@ index 93b2f55f..1f403b3d 100644
  #if XASH_PS4
  	GNM_ShimEndFrame();
  #endif
-diff --git a/engine/platform/apple/mac_display.m b/engine/platform/apple/mac_display.m
-new file mode 100644
-index 00000000..f3d0f697
---- /dev/null
-+++ b/engine/platform/apple/mac_display.m
-@@ -0,0 +1,280 @@
-+/*
-+mac_display.m - full screen at another resolution without taking the screen away from the Mac
-+Copyright (C) 2026
-+
-+This program is free software: you can redistribute it and/or modify
-+it under the terms of the GNU General Public License as published by
-+the Free Software Foundation, either version 3 of the License, or
-+(at your option) any later version.
-+
-+SDL changes the display mode for a full screen window by capturing every display
-+(CGCaptureAllDisplays): nothing else can come to the front, Cmd+Tab and the other Mac commands
-+showed nothing (the game at 2560x1600 on a MacBook). Here the mode is changed for this app only
-+(kCGConfigureForAppOnly: the Mac puts its own mode back when the game quits or crashes), without a
-+capture; the window then covers the screen like at the screen's own size. While another app is in
-+front the Mac's own mode is back.
-+*/
-+#import <AppKit/AppKit.h>
-+#import <ApplicationServices/ApplicationServices.h>
-+
-+void Con_Reportf( const char *szFmt, ... );
-+
-+static int s_switched; // the display runs at the game's mode now
-+static int s_wantW, s_wantH;
-+int Mac_IsOwnSize( int w, int h );
-+
-+static CGDisplayModeRef Mac_FindMode( CGDirectDisplayID d, int w, int h )
-+{
-+	// the Retina "looks like" sizes too (1710x1112, 1280x832...: SDL lists them)
-+	const void *k[] = { kCGDisplayShowDuplicateLowResolutionModes };
-+	const void *v[] = { kCFBooleanTrue };
-+	CFDictionaryRef opts = CFDictionaryCreate( NULL, k, v, 1, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks );
-+	CFArrayRef modes = CGDisplayCopyAllDisplayModes( d, opts );
-+	CFRelease( opts );
-+	CGDisplayModeRef best = NULL;
-+	if( !modes ) return NULL;
-+	for( CFIndex i = 0; i < CFArrayGetCount( modes ); i++ )
-+	{
-+		CGDisplayModeRef m = (CGDisplayModeRef)CFArrayGetValueAtIndex( modes, i );
-+		if( (int)CGDisplayModeGetWidth( m ) != w || (int)CGDisplayModeGetHeight( m ) != h || !CGDisplayModeIsUsableForDesktopGUI( m ))
-+			continue;
-+		// sharp (Retina: more pixels than points) before blurry, then the fastest refresh of that size
-+		if( !best )
-+		{
-+			best = m;
-+			continue;
-+		}
-+		size_t pm = CGDisplayModeGetPixelWidth( m ), pb = CGDisplayModeGetPixelWidth( best );
-+		if( pm > pb || ( pm == pb && CGDisplayModeGetRefreshRate( m ) > CGDisplayModeGetRefreshRate( best )))
-+			best = m;
-+	}
-+	if( best ) CGDisplayModeRetain( best );
-+	CFRelease( modes );
-+	return best;
-+}
-+
-+// 1: the main display is at w x h now (or already was), the window then covers it as a desktop full screen
-+int Mac_SetDisplaySize( int w, int h );
-+int Mac_SetDisplaySize( int w, int h )
-+{
-+	CGDirectDisplayID d = CGMainDisplayID();
-+	CGDisplayModeRef cur = CGDisplayCopyDisplayMode( d );
-+	if( cur )
-+	{
-+		int same = (int)CGDisplayModeGetWidth( cur ) == w && (int)CGDisplayModeGetHeight( cur ) == h;
-+		CGDisplayModeRelease( cur );
-+		if( same ) { s_wantW = w; s_wantH = h; return 1; }
-+	}
-+	CGDisplayModeRef m = Mac_FindMode( d, w, h );
-+	if( !m ) return 0;
-+	Mac_IsOwnSize( 0, 0 ); // the Mac's own size, read while it is still on
-+
-+	CGDisplayConfigRef cfg;
-+	int ok = 0;
-+	if( CGBeginDisplayConfiguration( &cfg ) == kCGErrorSuccess )
-+	{
-+		CGConfigureDisplayWithDisplayMode( cfg, d, m, NULL );
-+		ok = CGCompleteDisplayConfiguration( cfg, kCGConfigureForAppOnly ) == kCGErrorSuccess;
-+	}
-+	CGDisplayModeRelease( m );
-+	if( ok )
-+	{
-+		s_switched = 1;
-+		s_wantW = w; s_wantH = h;
-+	}
-+	Con_Reportf( "Mac display: %dx%d %s\n", w, h, ok ? "set (for the game only)" : "failed" );
-+	return ok;
-+}
-+
-+// w x h is the Mac's own screen size (the mode the user set in System Settings, not the game's); the
-+// height may be a bit less: under a MacBook's notch full screen is 1470x923, not 956
-+static int s_ownW, s_ownH;
-+int Mac_IsOwnSize( int w, int h )
-+{
-+	if( !s_switched || !s_ownW )
-+	{
-+		CGDisplayModeRef cur = CGDisplayCopyDisplayMode( CGMainDisplayID());
-+		if( cur && !s_switched )
-+		{
-+			s_ownW = (int)CGDisplayModeGetWidth( cur );
-+			s_ownH = (int)CGDisplayModeGetHeight( cur );
-+		}
-+		if( cur ) CGDisplayModeRelease( cur );
-+	}
-+	return w == s_ownW && h <= s_ownH && h >= s_ownH - 64;
-+}
-+
-+// the game's own display mode is on (not the Mac's)
-+int Mac_DisplaySwitched( void );
-+int Mac_DisplaySwitched( void )
-+{
-+	return s_switched;
-+}
-+
-+// another app in front of a game at its own display mode: the game hides (like Cmd+H) while the Mac's mode
-+// is back. Not minimized: Cmd+Tab doesn't bring a minimized window back (only the Dock does), a hidden app
-+// comes back with it
-+void Mac_HideGame( void );
-+void Mac_HideGame( void )
-+{
-+	[NSApp hide:nil];
-+}
-+
-+// the Mac's own mode again: another app is in front, or the game goes to a window / the screen's size
-+void Mac_RestoreDisplay( void );
-+void Mac_RestoreDisplay( void )
-+{
-+	if( !s_switched )
-+		return;
-+	s_switched = 0;
-+	CGRestorePermanentDisplayConfiguration();
-+	Con_Reportf( "Mac display: back to the Mac's own mode\n" );
-+}
-+
-+// the game was at its own display mode and the Mac's came back (another app was in front): set it again
-+int Mac_NeedsDisplayAgain( void );
-+int Mac_NeedsDisplayAgain( void )
-+{
-+	return !s_switched && s_wantW && !Mac_IsOwnSize( s_wantW, s_wantH );
-+}
-+
-+/*
-+Black bars (4:3 like 1024x768 on a wide Mac screen, which has no such display mode): the game's window
-+covers the middle of the screen in the picked shape (under a MacBook's notch), a black window covers the
-+rest, the menu bar and Dock are hidden while the game is in front, and the picture is drawn at the
-+picked size (the OpenGL surface is that size, the Mac scales it to the window, kCGLCPSurfaceBackingSize).
-+Another app simply comes in front of both windows.
-+*/
-+#import <OpenGL/OpenGL.h>
-+#include <dlfcn.h>
-+
-+// OpenGL is loaded by SDL when the game starts drawing, not linked: its functions are looked up then
-+static CGLContextObj (*pCGLGetCurrentContext)( void );
-+static CGLError (*pCGLSetParameter)( CGLContextObj, CGLContextParameter, const GLint * );
-+static CGLError (*pCGLEnable)( CGLContextObj, CGLContextEnable );
-+static CGLError (*pCGLDisable)( CGLContextObj, CGLContextEnable );
-+
-+static int Mac_CGL( void )
-+{
-+	if( !pCGLGetCurrentContext )
-+	{
-+		pCGLGetCurrentContext = dlsym( RTLD_DEFAULT, "CGLGetCurrentContext" );
-+		pCGLSetParameter = dlsym( RTLD_DEFAULT, "CGLSetParameter" );
-+		pCGLEnable = dlsym( RTLD_DEFAULT, "CGLEnable" );
-+		pCGLDisable = dlsym( RTLD_DEFAULT, "CGLDisable" );
-+	}
-+	return pCGLGetCurrentContext && pCGLSetParameter && pCGLEnable && pCGLDisable;
-+}
-+
-+static NSWindow *s_backdrop;
-+static NSWindow *s_lbWindow;
-+static NSRect s_lbFrame;
-+static int s_lbW, s_lbH; // 0: no black bars
-+static int s_lbNeedSurface; // the OpenGL surface size waits for the context (at the start the window comes first)
-+
-+// the picture is drawn at the screen's full sharpness inside the 4:3 (or other) area: drawn at the
-+// picked pixels (1024x768) and stretched 2.4 times by the Mac, text was blurry. The picked size gives the
-+// shape; the drawing size follows the window once OpenGL is up
-+static int Mac_LetterboxSurface( void )
-+{
-+	CGLContextObj ctx = Mac_CGL() ? pCGLGetCurrentContext() : NULL;
-+	if( !ctx )
-+		return 0;
-+	pCGLDisable( ctx, kCGLCESurfaceBackingSize );
-+	s_lbNeedSurface = 0;
-+	return 1;
-+}
-+
-+static NSRect Mac_LetterboxRect( NSWindow *win, int w, int h )
-+{
-+	NSScreen *scr = win.screen ? win.screen : [NSScreen mainScreen];
-+	NSRect area = scr.frame;
-+	if( @available( macOS 12.0, * ))
-+		area.size.height -= scr.safeAreaInsets.top; // below the notch
-+	CGFloat a = (CGFloat)w / h;
-+	CGFloat cw = area.size.width, ch = cw / a;
-+	if( ch > area.size.height )
-+	{
-+		ch = area.size.height;
-+		cw = ch * a;
-+	}
-+	cw = floor( cw );
-+	ch = floor( ch );
-+	return NSMakeRect( area.origin.x + floor(( area.size.width - cw ) / 2 ), area.origin.y + floor(( area.size.height - ch ) / 2 ), cw, ch );
-+}
-+
-+// 1: the game is drawn at w x h in the middle of the screen with black bars around it
-+int Mac_Letterbox( void *nswindow, int w, int h );
-+int Mac_Letterbox( void *nswindow, int w, int h )
-+{
-+	NSWindow *win = (NSWindow *)nswindow;
-+	if( !win || w <= 0 || h <= 0 )
-+		return 0;
-+
-+	NSScreen *scr = win.screen ? win.screen : [NSScreen mainScreen];
-+	if( !s_backdrop )
-+	{
-+		s_backdrop = [[NSWindow alloc] initWithContentRect:scr.frame styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
-+		s_backdrop.backgroundColor = [NSColor blackColor];
-+		s_backdrop.releasedWhenClosed = NO;
-+		s_backdrop.hasShadow = NO;
-+		s_backdrop.opaque = YES;
-+	}
-+	[s_backdrop setFrame:scr.frame display:YES];
-+
-+	[NSApp setPresentationOptions:NSApplicationPresentationHideDock | NSApplicationPresentationHideMenuBar];
-+	s_lbWindow = win;
-+	s_lbFrame = Mac_LetterboxRect( win, w, h );
-+	[win setFrame:s_lbFrame display:YES];
-+	[s_backdrop orderWindow:NSWindowBelow relativeTo:win.windowNumber];
-+	[win makeKeyAndOrderFront:nil];
-+
-+	s_lbW = w;
-+	s_lbH = h;
-+	s_lbNeedSurface = 1;
-+	Mac_LetterboxSurface(); // now, or on a later frame once OpenGL is up
-+	Con_Reportf( "Mac display: %dx%d with black bars (window %.0fx%.0f)\n", w, h, s_lbFrame.size.width, s_lbFrame.size.height );
-+	return 1;
-+}
-+
-+// the picked size while there are black bars (the picture is drawn at it)
-+int Mac_LetterboxSize( int *w, int *h );
-+int Mac_LetterboxSize( int *w, int *h )
-+{
-+	if( !s_lbW )
-+		return 0;
-+	*w = s_lbW;
-+	*h = s_lbH;
-+	return 1;
-+}
-+
-+void Mac_LetterboxOff( void );
-+void Mac_LetterboxOff( void )
-+{
-+	if( !s_lbW )
-+		return;
-+	s_lbW = s_lbH = 0;
-+	s_lbWindow = nil;
-+	CGLContextObj ctx = Mac_CGL() ? pCGLGetCurrentContext() : NULL;
-+	if( ctx )
-+		pCGLDisable( ctx, kCGLCESurfaceBackingSize );
-+	[s_backdrop orderOut:nil];
-+	[NSApp setPresentationOptions:NSApplicationPresentationDefault];
-+	Con_Reportf( "Mac display: black bars off\n" );
-+}
-+
-+// every frame: SDL may still move the window after leaving full screen (its animation ends later), so
-+// it goes back to its place; the black window stays right under it
-+// returns 1 when the drawing size has just been set (the engine then takes the new sizes)
-+int Mac_LetterboxFrame( void );
-+int Mac_LetterboxFrame( void )
-+{
-+	if( !s_lbW || !s_lbWindow )
-+		return 0;
-+	int changed = s_lbNeedSurface && Mac_LetterboxSurface();
-+	if( !NSEqualRects( s_lbWindow.frame, s_lbFrame ))
-+		[s_lbWindow setFrame:s_lbFrame display:YES];
-+	if( [NSApp isActive] && s_backdrop.isVisible == NO )
-+		[s_backdrop orderWindow:NSWindowBelow relativeTo:s_lbWindow.windowNumber];
-+	return changed;
-+}

@@ -239,6 +239,7 @@ def probe(addrs, cc=None):
     probe.names = {"%s:%d" % a: v["name"] for a, v in info1.items()}
 
     bad = {}
+    probe.suspicious = {}
     # how many answering servers each country has: lots of players on a server that hides its
     # player list in a country with almost no servers (Austria, Korea...) is a fake
     country = {a: (cc(a[0]) if cc else "") for a in info1}
@@ -260,11 +261,12 @@ def probe(addrs, cc=None):
         same = max([sum(1 for y in long_times if abs(x - y) < 0.05) for x in long_times] or [0])
         timed = [d for _, d in pl if 60 < d < 100000]
         whole = sum(1 for d in timed if abs(d - round(d)) < 0.001)
-        # paid "online boost" services put their own fake clients on a server to make it look busy:
-        # "Cs16-MS | Player" (Dec 2026, a farm-promoted Russian CSDM on a Bosnian IP)
-        if any(BOOST_PLAYER.search(n or "") for n, _ in pl):
-            bad[key] = "paid fake players (boost service)"
-            continue
+        # a boost service's client name ("Cs16-MS | Player"): only a sign, not proof -- those are often
+        # real people using that service's game client, and anyone can take the name. Flagged as
+        # suspicious (steam_servers_suspicious.txt), never hidden for it
+        boosted = [n for n, _ in pl if BOOST_PLAYER.search(n or "")]
+        if boosted:
+            probe.suspicious[key] = "boost service player name: " + boosted[0]
         if same - v["bots"] >= 3:
             bad[key] = "fake players (same connection time)"
         elif whole - v["bots"] >= 4 and whole * 10 >= len(timed) * 9:
@@ -499,6 +501,13 @@ def main():
         print("%d servers without Russian/Romanian ones written to %s (%d rules answers)" % (len(noruro), out3, len(probe.lang)))
     else:
         print("no country database: the list without Russian/Romanian servers was not updated")
+    # suspicious but kept: address + reason, for a later look (and for the game to mark one day)
+    sus = [(a, probe.suspicious[a]) for a in keep if a in getattr(probe, "suspicious", {})]
+    out4 = out[:-4] + "_suspicious.txt" if out.endswith(".txt") else out + "_suspicious"
+    with open(out4 + ".tmp", "w") as f:
+        f.write("".join("%s  # %s\n" % (a, r) for a, r in sorted(sus)))
+    os.replace(out4 + ".tmp", out4)
+    print("%d kept servers flagged suspicious in %s" % (len(sus), out4))
     nobots = [a for a in keep if a in probe.no_bots]
     out2 = out[:-4] + "_nobots.txt" if out.endswith(".txt") else out + "_nobots"
     with open(out2 + ".tmp", "w") as f:
