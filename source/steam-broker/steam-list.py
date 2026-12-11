@@ -387,10 +387,15 @@ def main():
     # the cross-network span is the tell. Gated on a specific (>=10-letter) key so generic names
     # ("dust", "public") never trip it; dropped whatever the reported player count.
     net16 = lambda a: ".".join(a.split(".")[:2])
+    import unicodedata
     def clusterkey(name):
-        n = re.sub(r"\^\d", "", name or "").lower()            # ^1 colour codes
+        n = re.sub(r"\^\d", "", name or "")                    # ^1 colour codes
+        n = unicodedata.normalize("NFKD", n)                     # decorations (combining marks) off
+        n = "".join(c for c in n if not unicodedata.combining(c)).lower()
         n = re.sub(r"[\[\(\{<][^\]\)\}>]*[\]\)\}>]", " ", n)   # [tags] (clan / country)
-        return re.sub(r"[^a-z]", "", n)                         # letters only (drop digits/punct)
+        # letters of any alphabet: with a-z only, Cyrillic names shrank to "csdm" and their
+        # clone farms (Пушки+Лазеры, 1400+ listings) were never checked
+        return "".join(c for c in n if c.isalpha())
     cl_members = collections.defaultdict(list)
     for s in servers:
         k = clusterkey(s.get("name"))
