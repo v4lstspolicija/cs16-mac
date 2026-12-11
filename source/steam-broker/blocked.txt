@@ -1,0 +1,2 @@
+# servers found fake by hand: IP (all ports) or ip:port; a note after #
+45.15.184.230  # 11.12.2026 Russian CSDM on a Bosnian IP, paid fake player Cs16-MS, YaPB bots reported as 0, name copied by a 14-listing farm

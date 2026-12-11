@@ -32,7 +32,7 @@ ua/uk, are kept (a .ru/.ro address in the name still drops them).
 usage: steam-list.py KEYFILE OUTFILE
 Writes "ip:port" lines. Python 3 standard library only.
 """
-import collections, json, re, select, socket, struct, sys, time, urllib.parse, urllib.request
+import collections, json, os, re, select, socket, struct, sys, time, urllib.parse, urllib.request
 
 ENDPOINT = "https://api.steampowered.com/IGameServersService/GetServerList/v1/"
 CAP = 10000 - 20
@@ -207,6 +207,14 @@ def _letters(n):
 # 18-30 players claimed and the player list refused, placed in countries that have few real servers
 FARM_SLOGANS = (r"anti-?cheat|low ping|since 20\d\d|no lag|128 tick|top \d+|new players|fast dl|rank|stats|"
                 r"24/7|1000 fps|steam & non-?steam|skins|free vip")
+# servers checked by hand and found fake (an IP = all its ports, or ip:port), one per line, # notes
+def _blocked():
+    try:
+        return {l.split("#")[0].strip() for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "blocked.txt"))} - {""}
+    except OSError:
+        return set()
+BLOCKED = _blocked()
+BOOST_PLAYER = re.compile(r"cs16-?ms\b|cs-?boost|boost-?cs|\bonline ?boost", re.I)
 FARM_TEMPLATE = re.compile(r"^\[[A-Z]{2}\] [A-Za-z0-9_ ]{3,40}?( \| (?:%s))+( #\d{1,2})?$" % FARM_SLOGANS, re.I)
 
 
@@ -252,6 +260,11 @@ def probe(addrs, cc=None):
         same = max([sum(1 for y in long_times if abs(x - y) < 0.05) for x in long_times] or [0])
         timed = [d for _, d in pl if 60 < d < 100000]
         whole = sum(1 for d in timed if abs(d - round(d)) < 0.001)
+        # paid "online boost" services put their own fake clients on a server to make it look busy:
+        # "Cs16-MS | Player" (Dec 2026, a farm-promoted Russian CSDM on a Bosnian IP)
+        if any(BOOST_PLAYER.search(n or "") for n, _ in pl):
+            bad[key] = "paid fake players (boost service)"
+            continue
         if same - v["bots"] >= 3:
             bad[key] = "fake players (same connection time)"
         elif whole - v["bots"] >= 4 and whole * 10 >= len(timed) * 9:
@@ -411,6 +424,7 @@ def main():
     for s in servers:
         i, mx, pl = ip(s), s.get("max_players", 0), s.get("players", 0)
         if unroutable(i): why["private/reserved address"] += 1
+        elif i in BLOCKED or s["addr"] in BLOCKED: why["blocked by hand (blocked.txt)"] += 1
         elif per_sig[sig(s)] >= 3 and not original(s): why["farm (same name+map+slots on 3+)"] += 1
         elif wide_cluster(s): why["name clones across 6+ networks"] += 1
         elif per_ip[i] >= 40: why["40+ on one IP"] += 1
@@ -433,7 +447,7 @@ def main():
         previous = set(re.findall(r"^\d+\.\d+\.\d+\.\d+:\d+$", open(out).read(), re.M))
     except OSError:
         previous = set()
-    carried = sorted(a for a in previous if a not in listed)
+    carried = sorted(a for a in previous if a not in listed and a not in BLOCKED and a.split(":")[0] not in BLOCKED)
     keep += carried
     crowded.update(carried)
     print("%d servers from the previous list were not in Steam's answer: checking them again" % len(carried))
