@@ -952,7 +952,7 @@ index b3676d9..3a0953c 100644
  	g_flOldTime = time;
  }
 diff --git a/cl_dll/saytext.cpp b/cl_dll/saytext.cpp
-index f903c70..1c75bdf 100644
+index f903c70..28a698a 100644
 --- a/cl_dll/saytext.cpp
 +++ b/cl_dll/saytext.cpp
 @@ -66,6 +66,49 @@ static float flScrollTime = 0;  // the time at which the lines next scroll up
@@ -1069,10 +1069,34 @@ index f903c70..1c75bdf 100644
  			{
  				fmt_tran = (char*)sayTextFmt[i].value;
  				allowDead = sayTextFmt[i].allowDead;
-@@ -321,6 +397,21 @@ int CHudSayText :: MsgFunc_SayText( const char *pszName, int iSize, void *pbuf )
+@@ -321,6 +397,45 @@ int CHudSayText :: MsgFunc_SayText( const char *pszName, int iSize, void *pbuf )
  		}
  	}
  
++	// chat processors put their own tags or a colour code in front of the token:
++	// "[STEAM VIP] [H-] [Unranked] #Cstrike_Chat_AllDead", "\x01#Spec_PlayerItem". The Steam game
++	// translates the token where it stands; keep the text around it (raw "#Cstrike_..." was shown)
++	static char wrapBuf[1024];
++	if( !fmt_tran )
++	{
++		const char *f = fmt.Get();
++		for( const char *h = strchr( f, '#' ); h && !fmt_tran; h = strchr( h + 1, '#' ))
++		{
++			for( int i = 0; i < sizeof( sayTextFmt ) / sizeof( sayTextFmt[0] ); i++ )
++			{
++				size_t kl = strlen( sayTextFmt[i].key );
++				if( strncasecmp( h, sayTextFmt[i].key, kl ) || isalnum( (unsigned char)h[kl] ) || h[kl] == '_' )
++					continue;
++				const char *val = sayTextFmt[i].value;
++				snprintf( wrapBuf, sizeof( wrapBuf ), "%.*s%s%s", (int)( h - f ), f, val, h + kl );
++				fmt_tran = wrapBuf;
++				allowDead = sayTextFmt[i].allowDead;
++				numArgs = sayTextFmt[i].numArgs;
++				break;
++			}
++		}
++	}
++
 +	// an unknown "#Token": the game's own strings (titles / resource), never the raw token
 +	static char locBuf[1024];
 +	if( !fmt_tran && fmt[0] == '#' )
@@ -1091,7 +1115,7 @@ index f903c70..1c75bdf 100644
  	// no translations
  	if( !fmt_tran )
  	{
-@@ -443,6 +534,7 @@ void CHudSayText :: SayTextPrint( const char *pszBuf, int iBufSize, int clientIn
+@@ -443,6 +558,7 @@ void CHudSayText :: SayTextPrint( const char *pszBuf, int iBufSize, int clientIn
  
  void CHudSayText :: EnsureTextFitsInOneLineAndWrapIfHaveTo( int line )
  {
@@ -1099,7 +1123,7 @@ index f903c70..1c75bdf 100644
  	int line_width = 0;
  	DrawUtils::ConsoleStringSize(g_szLineBuffer[line], &line_width, &line_height );
  
-@@ -524,3 +616,12 @@ void CHudSayText :: EnsureTextFitsInOneLineAndWrapIfHaveTo( int line )
+@@ -524,3 +640,12 @@ void CHudSayText :: EnsureTextFitsInOneLineAndWrapIfHaveTo( int line )
  		}
  	}
  }
@@ -1113,10 +1137,27 @@ index f903c70..1c75bdf 100644
 +	*y = ( g_iUser1 ? ScreenHeight * 4 / 5 : ScreenHeight - 60 ) - lh;
 +}
 diff --git a/cl_dll/text_message.cpp b/cl_dll/text_message.cpp
-index c298877..cd987ee 100644
+index c298877..c5013ea 100644
 --- a/cl_dll/text_message.cpp
 +++ b/cl_dll/text_message.cpp
-@@ -239,9 +239,19 @@ int CHudTextMessage::MsgFunc_TextMsg( const char *pszName, int iSize, void *pbuf
+@@ -128,8 +128,14 @@ char *CHudTextMessage::LookupString( char *msg, int *msg_dest )
+ 		client_textmessage_t *clmsg = TextMessageGet( msg+1 );
+ 
+ 		if ( !clmsg || !(clmsg->pMessage) )
+-			return (char*)msg; // lookup failed, so return the original string
+-				
++		{
++			// not in titles.txt: the game's resource strings (cstrike_english.txt), like the Steam
++			// game; "#Spec_PlayerItem" (chat plugins' plain line) isn't in either: it is just %s1
++			if( !strcasecmp( msg, "#Spec_PlayerItem" ))
++				return (char*)"%s1";
++			return (char*)Localize( msg ); // the original string when it isn't there either
++		}
++
+ 		if ( msg_dest )
+ 		{
+ 			// check to see if titles.txt info overrides msg destination
+@@ -239,9 +245,19 @@ int CHudTextMessage::MsgFunc_TextMsg( const char *pszName, int iSize, void *pbuf
  		break;
  
  	case HUD_PRINTCONSOLE:

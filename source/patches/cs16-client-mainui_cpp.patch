@@ -15248,10 +15248,10 @@ index c413e90..860e888 100644
  	text.SetCharSize( QM_SMALLERFONT );
 diff --git a/menus/client/MOTD.cpp b/menus/client/MOTD.cpp
 new file mode 100644
-index 0000000..71c2613
+index 0000000..82ef2b3
 --- /dev/null
 +++ b/menus/client/MOTD.cpp
-@@ -0,0 +1,443 @@
+@@ -0,0 +1,452 @@
 +/*
 +MOTD.cpp - server Message of the Day window (CS 1.6 Steam: title = server name, OK button)
 +The client used to drop every MOTD that contains HTML, which is nearly all of them.
@@ -15268,6 +15268,7 @@ index 0000000..71c2613
 +#include "ClientWindow.h"
 +#include "ScrollView.h"
 +#include "utlstring.h"
++#include <ctype.h>
 +
 +// ---------------------------------------------------------------------
 +// HTML -> text
@@ -15526,9 +15527,17 @@ index 0000000..71c2613
 +{
 +	if( url && *url ) return true;
 +	if( !raw || !strchr( raw, '<' )) return false;
-+	static const char *tags[] = { "<html", "<body", "<br", "<img", "<table", "<div", "<font", "<center", "<p>", "<p ", "<style", "<a " };
-+	for( const char *t : tags )
-+		if( strcasestr( raw, t )) return true;
++	// any HTML tag: /top15 pages are often just a redirect (<meta http-equiv="refresh" ...>), an
++	// <iframe> or a <script> to the server's stats site -- as text they showed an empty window
++	for( const char *p = strchr( raw, '<' ); p; p = strchr( p + 1, '<' ))
++	{
++		const char *q = p + 1;
++		if( *q == '/' || *q == '!' ) q++; // </b>, <!DOCTYPE
++		if( !isalpha( (unsigned char)*q )) continue; // "<3", "a < b"
++		while( isalnum( (unsigned char)*q )) q++;
++		if( *q == '>' || *q == ' ' || *q == '/' || *q == '\t' || *q == '\n' || *q == '\r' )
++			return true;
++	}
 +	return false;
 +}
 +
