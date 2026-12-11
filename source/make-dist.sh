@@ -45,8 +45,10 @@ EX=(
 	# the player's own settings (the game makes them on first start from default.cfg)
 	--exclude 'config.cfg' --exclude 'video.cfg' --exclude 'opengl.cfg' --exclude 'vfs.cfg'
 	--exclude 'GameServerConfig.vdf' --exclude 'voice_ban.dt' --exclude 'custom.hpk'
-	# spray and player colour (own picture)
-	--exclude '/cstrike/logos/charlie.png' --exclude 'remapped.*' --exclude '/cstrike/tempdecal.wad'
+	# spray and player colour (own picture: any png/jpg in logos; the stock lambda.bmp stays, the spray
+	# fallback needs it), the Steam login status (holds the account name), Create Server choices
+	--exclude '/cstrike/logos/*.png' --exclude '/cstrike/logos/*.jpg' --exclude 'remapped.*' --exclude '/cstrike/tempdecal.wad'
+	--exclude 'steam_status.txt' --exclude 'user.scr' --exclude 'settings.scr'
 	# server browser history and caches (the app's built-in list starts the list)
 	--exclude 'avatars' --exclude 'buffer.dat' --exclude 'downloadurls.lst' --exclude 'motd_last.html'
 	--exclude 'fake_servers_found.txt' --exclude 'friends_servers.txt' --exclude 'history_servers.lst'
@@ -62,6 +64,13 @@ EX=(
 	--exclude '*.res'
 )
 rsync -a "${EX[@]}" "$SRC_DATA/" "$OUT/Xash3D/"
+
+# Create Server choices: the game's own untouched copies (the player's are rewritten by the menu)
+for f in settings.scr user.scr; do
+	for s in "$HOME/Library/Application Support/Steam/steamapps/common/Half-Life/cstrike/$f" "$R/installer/stock/$f"; do
+		[ -f "$s" ] && { cp "$s" "$OUT/Xash3D/cstrike/$f"; break; }
+	done
+done
 
 # blocked_servers.txt: the shipped one without the "reported by you" notes
 if [ -f "$OUT/Xash3D/cstrike/blocked_servers.txt" ]; then
