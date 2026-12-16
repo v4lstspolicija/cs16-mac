@@ -4,6 +4,15 @@ Counter-Strike 1.6 running natively on today's Macs, on both Apple Silicon (M1 a
 Intel. You get the classic game with old Steam style menus, Steam login for Steam-only servers and
 a server browser without fake servers.
 
+## Screenshots
+
+| | |
+|---|---|
+| ![Main menu](screenshots/1-main-menu.jpg)<br>Main menu with the old Steam look | ![Server browser](screenshots/2-server-browser.jpg)<br>Server browser without fake servers |
+| ![Options: Multiplayer](screenshots/3-options-multiplayer.jpg)<br>Options: name, spray, crosshair, weapon position | ![Options: Video](screenshots/4-options-video.jpg)<br>Options: video |
+| ![Options: Extras](screenshots/5-options-extras.jpg)<br>Options: language, HUD, radar, server list | ![About](screenshots/6-about.jpg)<br>About |
+| ![How to spot a fake server](screenshots/7-fake-server-tips.jpg)<br>How to spot a fake server | |
+
 ## Before you start: you need Counter-Strike 1.6
 
 This download is only the program that runs the game. **It does not include the game itself.**
