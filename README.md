@@ -8,7 +8,7 @@ a server browser without fake servers.
 
 | | |
 |---|---|
-| ![Playing offline with bots](screenshots/game-dust2.jpg) | ![A bot on de_dust2](screenshots/game-bots.jpg) |
+| ![Choosing a team](screenshots/team-select.jpg) | ![A bot on de_dust2](screenshots/game-bots.jpg) |
 | ![Server browser](screenshots/server-browser.jpg) | ![Options](screenshots/options.jpg) |
 
 ## Before you start: you need Counter-Strike 1.6
