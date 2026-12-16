@@ -35,7 +35,7 @@ index 9b28a0e..52640d4 100644
  
  	oldtime = curtime;
 diff --git a/cl_dll/StudioModelRenderer.cpp b/cl_dll/StudioModelRenderer.cpp
-index 69fdf44..6c3a5dd 100644
+index 69fdf44..c1222cd 100644
 --- a/cl_dll/StudioModelRenderer.cpp
 +++ b/cl_dll/StudioModelRenderer.cpp
 @@ -1190,11 +1190,9 @@ int CStudioModelRenderer::StudioDrawPlayer(int flags, entity_state_t *pplayer)
@@ -53,6 +53,57 @@ index 69fdf44..6c3a5dd 100644
  
  		alight_t lighting;
  		vec3_t dir;
+@@ -1262,6 +1260,27 @@ void CStudioModelRenderer::StudioCalcAttachments(void)
+ 
+ 	for (i = 0; i < m_pStudioHeader->numattachments; i++)
+ 		VectorTransform(pattachment[i].org, (*m_plighttransform)[pattachment[i].bone], m_pCurrentEntity->attachment[i]);
++
++	// viewmodel_fov (renderer) draws the weapon in your hands wider or narrower than the world; the
++	// muzzle flash belongs to the world, so its point moves to where the barrel is seen
++	if (m_pCurrentEntity == gEngfuncs.GetViewModel())
++	{
++		static cvar_t *fov;
++		if (!fov) fov = gEngfuncs.pfnGetCvarPointer("viewmodel_fov");
++		float f = fov ? max(54.0f, min(fov->value, 120.0f)) : 90.0f;
++		if (f != 90.0f)
++		{
++			float k = 1.0f / tan(f * M_PI / 360.0f);
++			for (i = 0; i < m_pStudioHeader->numattachments && i < 4; i++)
++			{
++				Vector at = m_pCurrentEntity->attachment[i], org = m_vRenderOrigin;
++				Vector d = at - org;
++				Vector n = m_vNormal, fwd = n * DotProduct(d, n);
++				at = org + fwd + (d - fwd) * k;
++				VectorCopy(at, m_pCurrentEntity->attachment[i]);
++			}
++		}
++	}
+ }
+ 
+ void CStudioModelRenderer::StudioRenderModel(float *lightdir)
+diff --git a/cl_dll/ammo.cpp b/cl_dll/ammo.cpp
+index 0dd4503..af4c9f3 100644
+--- a/cl_dll/ammo.cpp
++++ b/cl_dll/ammo.cpp
+@@ -1673,8 +1673,16 @@ void CHudAmmo::DrawCrosshair()
+ 
+ 	if ( m_iAmmoLastCheck >= g_iShotsFired )
+ 	{
+-		m_flCrosshairDistance -= ( m_flCrosshairDistance * 0.013 + 0.1 );
+-		m_iAlpha += 2;
++		// closes as fast as the original does at 100 FPS, whatever the frame rate: it took a fixed
++		// step a frame (d -= d * 0.013 + 0.1), so at 200 FPS it closed twice as fast. n frames of
++		// that step at once: d = (d - f) * 0.987^n + f, f = -0.1 / 0.013
++		float frames = bound( 0.0, gHUD.m_flTimeDelta * 100.0, 10.0 );
++		const float f = -0.1f / 0.013f;
++		m_flCrosshairDistance = ( m_flCrosshairDistance - f ) * powf( 0.987f, frames ) + f;
++		static float alphaSteps;
++		alphaSteps += 2.0f * frames;
++		m_iAlpha += (int)alphaSteps;
++		alphaSteps -= (int)alphaSteps;
+ 	}
+ 	else
+ 	{
 diff --git a/cl_dll/ammohistory.cpp b/cl_dll/ammohistory.cpp
 index a92fd1c..071a7c2 100644
 --- a/cl_dll/ammohistory.cpp
@@ -130,10 +181,51 @@ index 4f5a9e8..fcf3c12 100644
 +		GetClientVoice()->SetPlayerBlockedState( index, muted != 0 );
 +}
 diff --git a/cl_dll/death.cpp b/cl_dll/death.cpp
-index 4a47e75..1886cea 100644
+index 4a47e75..5ee7f73 100644
 --- a/cl_dll/death.cpp
 +++ b/cl_dll/death.cpp
-@@ -101,14 +101,18 @@ int CHudDeathNotice :: Draw( float flTime )
+@@ -37,10 +37,21 @@ struct DeathNoticeItem {
+ 	float *KillerColor;
+ 	float *VictimColor;
+ 	int iHeadShotId;
++	char szAssist[MAX_PLAYER_NAME_LENGTH*2]; // the teammate who helped ("" none)
++	float *AssistColor;
++	char szHow[64]; // "(wall, no scope)"
++	bool bOwn;      // the local player killed or died
+ };
+ 
+-#define MAX_DEATHNOTICES	4
+-static int DEATHNOTICE_DISPLAY_TIME = 6;
++#define MAX_DEATHNOTICES	10 // room; hud_deathnotice_max lines are shown
++
++// what ReGameDLL servers add to DeathMsg (mp_deathmsg_flags; gamerules.h there)
++enum { DEATH_POSITION = 1, DEATH_ASSIST = 2, DEATH_RARITY = 4 };
++static const struct { int bit; const char *text; } s_DeathHow[] =
++{
++	{ 0x008, "wall" }, { 0x004, "no scope" }, { 0x010, "smoke" }, { 0x002, "blind" },
++	{ 0x200, "in the air" }, { 0x020, "flash help" }, { 0x100, "revenge" },
++};
+ 
+ #define DEATHNOTICE_TOP		32
+ 
+@@ -56,6 +67,9 @@ int CHudDeathNotice :: Init( void )
+ 	HOOK_MESSAGE( gHUD.m_DeathNotice, DeathMsg );
+ 
+ 	hud_deathnotice_time = CVAR_CREATE( "hud_deathnotice_time", "6", FCVAR_ARCHIVE );
++	hud_deathnotice_max = CVAR_CREATE( "hud_deathnotice_max", "4", FCVAR_ARCHIVE );
++	hud_deathnotice_info = CVAR_CREATE( "hud_deathnotice_info", "0", FCVAR_ARCHIVE );
++	hud_deathnotice_own = CVAR_CREATE( "hud_deathnotice_own", "0", FCVAR_ARCHIVE );
+ 	cl_killsound = CVAR_CREATE( "cl_killsound", "0", FCVAR_ARCHIVE );
+ 	cl_killsound_path = CVAR_CREATE( "cl_killsound_path", "buttons/bell1.wav", FCVAR_ARCHIVE );
+ 	m_iFlags = 0;
+@@ -95,20 +109,24 @@ int CHudDeathNotice :: Draw( float flTime )
+ 			continue;
+ 		}
+ 
+-		rgDeathNoticeList[i].flDisplayTime = min( rgDeathNoticeList[i].flDisplayTime, flTime + DEATHNOTICE_DISPLAY_TIME );
++		rgDeathNoticeList[i].flDisplayTime = min( rgDeathNoticeList[i].flDisplayTime, flTime + hud_deathnotice_time->value ); // (the clock went back: a new map)
+ 
+ 		// Hide when scoreboard drawing. It will break triapi
  		//if ( gViewPort && gViewPort->AllowedToPrintText() )
  		//if ( !gHUD.m_iNoConsolePrint )
  		{
@@ -154,11 +246,356 @@ index 4a47e75..1886cea 100644
  			}
  
  			int id = (rgDeathNoticeList[i].iId == -1) ? m_HUD_d_skull : rgDeathNoticeList[i].iId;
+@@ -116,6 +134,22 @@ int CHudDeathNotice :: Draw( float flTime )
+ 			if( rgDeathNoticeList[i].iHeadShotId )
+ 				x -= gHUD.GetSpriteRect(m_HUD_d_headshot).Width();
+ 
++			bool info = hud_deathnotice_info->value != 0.0f;
++			const char *assist = info ? rgDeathNoticeList[i].szAssist : "";
++			const char *how = info ? rgDeathNoticeList[i].szHow : "";
++			if( *assist )
++				x -= DrawUtils::ConsoleStringLen( " + " ) + DrawUtils::ConsoleStringLen( assist );
++			if( *how )
++				x -= 10 + DrawUtils::ConsoleStringLen( how );
++
++			if( hud_deathnotice_own->value && rgDeathNoticeList[i].bOwn )
++			{
++				int left = x - 6;
++				if( !rgDeathNoticeList[i].bSuicide )
++					left -= 5 + DrawUtils::ConsoleStringLen( rgDeathNoticeList[i].szKiller );
++				FillRGBABlend( left, y - 2, ScreenWidth - left, gap - 1, 0, 0, 0, 130 );
++			}
++
+ 			if ( !rgDeathNoticeList[i].bSuicide )
+ 			{
+ 				x -= (5 + DrawUtils::ConsoleStringLen( rgDeathNoticeList[i].szKiller ) );
+@@ -123,7 +157,16 @@ int CHudDeathNotice :: Draw( float flTime )
+ 				// Draw killers name
+ 				if ( rgDeathNoticeList[i].KillerColor )
+ 					DrawUtils::SetConsoleTextColor( rgDeathNoticeList[i].KillerColor[0], rgDeathNoticeList[i].KillerColor[1], rgDeathNoticeList[i].KillerColor[2] );
+-				x = 5 + DrawUtils::DrawConsoleString( x, y, rgDeathNoticeList[i].szKiller );
++				x = DrawUtils::DrawConsoleString( x, y, rgDeathNoticeList[i].szKiller );
++				if( !*assist ) x += 5;
++			}
++			if( *assist )
++			{
++				DrawUtils::SetConsoleTextColor( 0.8f, 0.8f, 0.8f );
++				x = DrawUtils::DrawConsoleString( x, y, " + " );
++				if( rgDeathNoticeList[i].AssistColor )
++					DrawUtils::SetConsoleTextColor( rgDeathNoticeList[i].AssistColor[0], rgDeathNoticeList[i].AssistColor[1], rgDeathNoticeList[i].AssistColor[2] );
++				x = 5 + DrawUtils::DrawConsoleString( x, y, assist );
+ 			}
+ 
+ 			r = 255;  g = 80;	b = 0;
+@@ -145,6 +188,12 @@ int CHudDeathNotice :: Draw( float flTime )
+ 				x += (gHUD.GetSpriteRect(m_HUD_d_headshot).Width());
+ 			}
+ 
++			if( *how )
++			{
++				DrawUtils::SetConsoleTextColor( 0.8f, 0.8f, 0.8f );
++				x = 5 + DrawUtils::DrawConsoleString( x + 5, y, how );
++			}
++
+ 			// Draw victims name (if it was a player that was killed)
+ 			if (!rgDeathNoticeList[i].bNonPlayerKill)
+ 			{
+@@ -176,21 +225,34 @@ int CHudDeathNotice :: MsgFunc_DeathMsg( const char *pszName, int iSize, void *p
+ 	strlcpy( killedwith, "d_", sizeof( killedwith ) );
+ 	strlcat( killedwith, reader.ReadString(), sizeof( killedwith ) );
+ 
++	// ReGameDLL servers: where the victim fell, who helped, how rare the kill was
++	int assister = 0, rarity = 0;
++	int flags = reader.Eof() ? 0 : reader.ReadLong();
++	if( reader.Bad() ) flags = 0;
++	if( flags & DEATH_POSITION )
++	{
++		Vector pos = reader.ReadCoordVector();
++		if( !reader.Bad() ) gHUD.m_Radar.AddDeath( victim, pos );
++	}
++	if( flags & DEATH_ASSIST ) assister = reader.ReadByte();
++	if( flags & DEATH_RARITY ) rarity = reader.ReadLong();
++	if( reader.Bad() ) assister = rarity = 0;
++
+ 	//if (gViewPort)
+ 	//	gViewPort->DeathMsg( killer, victim );
+ 	gHUD.m_Scoreboard.DeathMsg( killer, victim );
+ 
+ 	gHUD.m_Spectator.DeathMessage(victim);
+-	int i;
++	int i, lines = max( 1, min( (int)hud_deathnotice_max->value, MAX_DEATHNOTICES ));
+ 	for ( i = 0; i < MAX_DEATHNOTICES; i++ )
+ 	{
+ 		if ( rgDeathNoticeList[i].iId == 0 )
+ 			break;
+ 	}
+-	if ( i == MAX_DEATHNOTICES )
++	while ( i >= lines )
+ 	{ // move the rest of the list forward to make room for this item
+ 		memmove( rgDeathNoticeList, rgDeathNoticeList+1, sizeof(DeathNoticeItem) * MAX_DEATHNOTICES );
+-		i = MAX_DEATHNOTICES - 1;
++		i--;
+ 	}
+ 
+ 	//if (gViewPort)
+@@ -234,6 +296,24 @@ int CHudDeathNotice :: MsgFunc_DeathMsg( const char *pszName, int iSize, void *p
+ 		strlcpy( rgDeathNoticeList[i].szVictim, victim_name, sizeof( rgDeathNoticeList[i].szVictim ) );
+ 	}
+ 
++	int me = gHUD.m_Scoreboard.m_iPlayerNum;
++	rgDeathNoticeList[i].bOwn = me > 0 && ( killer == me || victim == me );
++
++	rgDeathNoticeList[i].szAssist[0] = rgDeathNoticeList[i].szHow[0] = 0;
++	if( assister >= 1 && assister <= MAX_PLAYERS && assister != killer && g_PlayerInfoList[assister].name )
++	{
++		rgDeathNoticeList[i].AssistColor = GetClientColor( assister );
++		strlcpy( rgDeathNoticeList[i].szAssist, g_PlayerInfoList[assister].name, sizeof( rgDeathNoticeList[i].szAssist ));
++	}
++	for( size_t k = 0; k < sizeof( s_DeathHow ) / sizeof( s_DeathHow[0] ); k++ )
++	{
++		if( !( rarity & s_DeathHow[k].bit )) continue;
++		strlcat( rgDeathNoticeList[i].szHow, rgDeathNoticeList[i].szHow[0] ? ", " : "(", sizeof( rgDeathNoticeList[i].szHow ));
++		strlcat( rgDeathNoticeList[i].szHow, s_DeathHow[k].text, sizeof( rgDeathNoticeList[i].szHow ));
++	}
++	if( rgDeathNoticeList[i].szHow[0] )
++		strlcat( rgDeathNoticeList[i].szHow, ")", sizeof( rgDeathNoticeList[i].szHow ));
++
+ 	// Is it a non-player object kill?
+ 	// If victim is 255, the killer killed a specific, non-player object (like a sentrygun)
+ 	if( victim == 255 )
+diff --git a/cl_dll/draw_util.cpp b/cl_dll/draw_util.cpp
+index 03628c5..bd932f9 100644
+--- a/cl_dll/draw_util.cpp
++++ b/cl_dll/draw_util.cpp
+@@ -57,6 +57,33 @@ byte g_color_table[][4] =
+ int g_codepage = 0;
+ qboolean g_accept_utf8;
+ 
++short CHud::GetCharWidth( int ch )
++{
++	if( ch < 128 || ( !g_accept_utf8 && ch < 256 ))
++		return m_scrinfo.charWidths[ch & 255];
++	if( ch > 0xFFFF )
++		ch = '?';
++
++	// cache by letter; emptied when the screen size (and so the HUD font) changes
++	static short cache[0x10000];
++	static int cacheH = -1, cacheW = -1;
++	if( cacheH != m_scrinfo.iCharHeight || cacheW != ScreenWidth )
++	{
++		memset( cache, 0xff, sizeof( cache ));
++		cacheH = m_scrinfo.iCharHeight;
++		cacheW = ScreenWidth;
++	}
++	if( cache[ch] >= 0 )
++		return cache[ch];
++
++	char buf[4];
++	if( ch < 0x800 ) { buf[0] = 0xC0 | ( ch >> 6 ); buf[1] = 0x80 | ( ch & 0x3F ); buf[2] = 0; }
++	else { buf[0] = 0xE0 | ( ch >> 12 ); buf[1] = 0x80 | (( ch >> 6 ) & 0x3F ); buf[2] = 0x80 | ( ch & 0x3F ); buf[3] = 0; }
++	int w = 0, h = 0;
++	gEngfuncs.pfnDrawConsoleStringLen( buf, &w, &h );
++	return cache[ch] = (short)( w > 0 ? w : 0 );
++}
++
+ cvar_t *con_charset;
+ cvar_t *cl_charset;
+ 
+@@ -72,14 +99,10 @@ int Con_UtfProcessCharForce( int in )
+ 	// TODO: get rid of global state where possible
+ 	static utfstate_t state = { 0 };
+ 
+-	uint32_t ch = Q_DecodeUTF8( &state, in );
+-
+-	if( g_codepage == 1251 )
+-		return Q_UnicodeToCP1251( ch );
+-	if( g_codepage == 1252 )
+-		return Q_UnicodeToCP1252( ch );
+-
+-	return '?'; // not implemented yet
++	// the Unicode letter (0 while a sequence is incomplete): callers only measure it, and
++	// GetCharWidth asks the engine for letters past ASCII. Turning it into a 1251 / 1252 byte
++	// measured "Ö" in "Ölüm" and every Chinese letter as "?", so translated HUD text overlapped
++	return (int)Q_DecodeUTF8( &state, in );
+ }
+ 
+ int Con_UtfProcessChar( int in )
+diff --git a/cl_dll/entity.cpp b/cl_dll/entity.cpp
+index 582ef53..abb808c 100644
+--- a/cl_dll/entity.cpp
++++ b/cl_dll/entity.cpp
+@@ -95,6 +95,10 @@ void DLLEXPORT HUD_TxferLocalOverrides( struct entity_state_s *state, const stru
+ 
+ 	// Fire prevention
+ 	state->iuser4 = client->iuser4;
++
++	// the real health (signed 10 bits in delta.lst: up to 511); the Health message stops at 255
++	extern int g_iClientDataHealth;
++	g_iClientDataHealth = (int)client->health;
+ }
+ 
+ /*
+diff --git a/cl_dll/ev_common.cpp b/cl_dll/ev_common.cpp
+index d04a538..d63d07c 100644
+--- a/cl_dll/ev_common.cpp
++++ b/cl_dll/ev_common.cpp
+@@ -69,6 +69,7 @@ void Game_HookEvents( void )
+ 	HOOK_EVENT( sg550, FireSG550 );
+ 	HOOK_EVENT( sg552, FireSG552 );
+ 	HOOK_EVENT( tmp, FireTMP );
++	HOOK_EVENT( train, TrainPitchAdjust );
+ 	HOOK_EVENT( ump45, FireUMP45 );
+ 	HOOK_EVENT( usp, FireUSP );
+ 	HOOK_EVENT( vehicle, Vehicle );
+diff --git a/cl_dll/events/event_vehicle.cpp b/cl_dll/events/event_vehicle.cpp
+index 65b07f8..ab2e6dc 100644
+--- a/cl_dll/events/event_vehicle.cpp
++++ b/cl_dll/events/event_vehicle.cpp
+@@ -29,6 +29,8 @@
+ 
+ #include <string.h>
+ 
++#define SND_CHANGE_PITCH	(1<<7)	// duplicated in protocol.h
++
+ static const char *SOUNDS_NAME[] =
+ {
+ 	"plats/vehicle1.wav",
+@@ -61,16 +63,16 @@ void EV_Vehicle(event_args_s *args)
+ 	int pitch		= (int)( 10.0 * (float)( ( us_params >> 6 ) & 0x003f ) );
+ 
+ 
+-	if( noise < 0 || noise > 5 )
++	if( noise < 1 || noise > 6 )
+ 		return;
+ 
+ 	if ( stop )
+ 	{
+-		gEngfuncs.pEventAPI->EV_StopSound( idx, CHAN_STATIC, SOUNDS_NAME[noise] );
++		gEngfuncs.pEventAPI->EV_StopSound( idx, CHAN_STATIC, SOUNDS_NAME[noise - 1] );
+ 	}
+ 	else
+ 	{
+-		gEngfuncs.pEventAPI->EV_PlaySound( idx, origin, CHAN_STATIC, SOUNDS_NAME[noise], m_flVolume, ATTN_NORM, 0, pitch );
++		gEngfuncs.pEventAPI->EV_PlaySound( idx, origin, CHAN_STATIC, SOUNDS_NAME[noise - 1], m_flVolume, ATTN_NORM, SND_CHANGE_PITCH, pitch );
+ 	}
+ }
+ 
+@@ -85,15 +87,15 @@ void EV_TrainPitchAdjust( event_args_t *args )
+ 	int noise		= (int)(((us_params) >> 12 ) & 0x0007);
+ 	int pitch		= (int)( 10.0 * (float)( ( us_params >> 6 ) & 0x003f ) );
+ 
+-	if( noise < 0 || noise > 5 )
++	if( noise < 1 || noise > 6 )
+ 		return;
+ 
+ 	if ( stop )
+ 	{
+-		gEngfuncs.pEventAPI->EV_StopSound( idx, CHAN_STATIC, SOUNDS_NAME_TRAIN[noise] );
++		gEngfuncs.pEventAPI->EV_StopSound( idx, CHAN_STATIC, SOUNDS_NAME_TRAIN[noise - 1] );
+ 	}
+ 	else
+ 	{
+-		gEngfuncs.pEventAPI->EV_PlaySound( idx, origin, CHAN_STATIC, SOUNDS_NAME_TRAIN[noise], m_flVolume, ATTN_NORM, 0, pitch );
++		gEngfuncs.pEventAPI->EV_PlaySound( idx, origin, CHAN_STATIC, SOUNDS_NAME_TRAIN[noise - 1], m_flVolume, ATTN_NORM, SND_CHANGE_PITCH, pitch );
+ 	}
+ }
+diff --git a/cl_dll/health.cpp b/cl_dll/health.cpp
+index 117e099..fa75ab5 100644
+--- a/cl_dll/health.cpp
++++ b/cl_dll/health.cpp
+@@ -56,6 +56,8 @@ int giDmgFlags[NUM_DMG_TYPES] =
+ 	DMG_HALLUC
+ };
+ 
++static int MsgFunc_HealthNEx( const char *pszName, int iSize, void *pbuf );
++
+ int CHudHealth::Init(void)
+ {
+ 	HOOK_MESSAGE(gHUD.m_Health, Health);
+@@ -63,6 +65,7 @@ int CHudHealth::Init(void)
+ 	HOOK_MESSAGE(gHUD.m_Health, ScoreAttrib);
+ 	HOOK_MESSAGE(gHUD.m_Health, ClCorpse);
+ 	HOOK_MESSAGE( gHUD.m_Health, HealthInfo );
++	gEngfuncs.pfnHookUserMsg( "HealthNEx", MsgFunc_HealthNEx );
+ 	HOOK_MESSAGE( gHUD.m_Health, Account );
+ 
+ 	m_iHealth = 100;
+@@ -123,11 +126,28 @@ int CHudHealth::VidInit(void)
+ 	return 1;
+ }
+ 
++int g_iClientDataHealth; // entity.cpp, every frame
++
++// servers made for NextClient send the health above 255 with a message of their own (a long)
++static int MsgFunc_HealthNEx( const char *pszName, int iSize, void *pbuf )
++{
++	BufferReader reader( pszName, pbuf, iSize );
++	int x = reader.ReadLong();
++	gHUD.m_Health.m_iFlags |= HUD_DRAW;
++	if( x != gHUD.m_Health.m_iHealth )
++	{
++		gHUD.m_Health.m_fFade = FADE_TIME;
++		gHUD.m_Health.m_iHealth = x;
++	}
++	return 1;
++}
++
+ int CHudHealth:: MsgFunc_Health(const char *pszName,  int iSize, void *pbuf )
+ {
+ 	// TODO: update local health data
+ 	BufferReader reader( pszName, pbuf, iSize );
+-	int x = reader.ReadByte();
++	// one byte (0..255) as Valve sends it; a server that sends more gets read whole
++	int x = iSize >= 4 ? reader.ReadLong() : iSize >= 2 ? reader.ReadShort() : reader.ReadByte();
+ 
+ 	m_iFlags |= HUD_DRAW;
+ 
+@@ -283,8 +303,16 @@ void CHudHealth::DrawHealthBar( float flTime )
+ 
+ 		int idx = gEngfuncs.GetLocalPlayer()->index;
+ 
+-		if( idx >= 1 && idx <= MAX_PLAYERS && g_PlayerExtraInfo[idx].sb_health > 255 )
+-			x = DrawUtils::DrawHudNumber2( x, y, g_PlayerExtraInfo[idx].sb_health, r, g, b );
++		// health above 255: the message says 255, the player's own data (or the scoreboard's) the real number
++		int real = m_iHealth;
++		if( m_iHealth >= 255 && g_iClientDataHealth > real && !g_iUser1 )
++			real = g_iClientDataHealth;
++		if( m_iHealth >= 255 && idx >= 1 && idx <= MAX_PLAYERS && g_PlayerExtraInfo[idx].sb_health > real )
++			real = g_PlayerExtraInfo[idx].sb_health;
++		if( real > 999 )
++			x = DrawUtils::DrawHudNumber2( x, y, real, r, g, b );
++		else if( real > 255 )
++			x = DrawUtils::DrawHudNumber( x, y, DHN_3DIGITS | DHN_DRAWZERO, real, r, g, b );
+ 		else
+ 			x = DrawUtils::DrawHudNumber( x, y, DHN_3DIGITS | DHN_DRAWZERO, m_iHealth, r, g, b );
+ 	}
+diff --git a/cl_dll/hud.cpp b/cl_dll/hud.cpp
+index 9ae956c..52a6822 100644
+--- a/cl_dll/hud.cpp
++++ b/cl_dll/hud.cpp
+@@ -332,6 +332,7 @@ void CHud :: Init( void )
+ 	hud_textmode = CVAR_CREATE( "hud_textmode", "0", FCVAR_ARCHIVE );
+ 	hud_colored  = CVAR_CREATE( "hud_colored", "0", FCVAR_ARCHIVE );
+ 	cl_righthand = CVAR_CREATE( "cl_righthand", "1", FCVAR_ARCHIVE );
++	{ void Perf_Init( void ); Perf_Init(); }
+ 	cl_weather   = CVAR_CREATE( "cl_weather", "1", FCVAR_ARCHIVE );
+ 	cl_minmodels = CVAR_CREATE( "cl_minmodels", "0", FCVAR_ARCHIVE );
+ 	cl_min_t     = CVAR_CREATE( "cl_min_t", "1", FCVAR_ARCHIVE );
 diff --git a/cl_dll/hud.h b/cl_dll/hud.h
-index 0047462..13060ff 100644
+index 0047462..658a531 100644
 --- a/cl_dll/hud.h
 +++ b/cl_dll/hud.h
-@@ -538,6 +538,13 @@ public:
+@@ -515,6 +515,9 @@ private:
+ 	int m_HUD_d_skull;  // sprite index of skull icon
+ 	int m_HUD_d_headshot;
+ 	cvar_t *hud_deathnotice_time;
++	cvar_t *hud_deathnotice_max;  // lines at most (4 like the original)
++	cvar_t *hud_deathnotice_info; // who helped and how (wall, no scope...), when the server tells
++	cvar_t *hud_deathnotice_own;  // your own kills and deaths on a dark bar
+ };
+ 
+ //
+@@ -538,6 +541,13 @@ public:
  	CHudUserCmd(OldStyleMenuClose);
  	CHudUserCmd(OldStyleMenuOpen);
  	CHudUserCmd(ShowVGUIMenu);
@@ -172,7 +609,7 @@ index 0047462..13060ff 100644
  
  	void ShowVGUIMenu( int menuType ); // cs16client extension
  
-@@ -574,6 +581,8 @@ private:
+@@ -574,6 +584,8 @@ private:
  	struct cvar_s *	m_HUD_saytext_time;
  	struct cvar_s *	m_HUD_saytext_console;
  	struct cvar_s * m_HUD_saytext_sound;
@@ -181,8 +618,22 @@ index 0047462..13060ff 100644
  };
  
  //
+@@ -1008,10 +1020,9 @@ public:
+ 		return -1; // invalid sprite
+ 	}
+ 
+-	inline short GetCharWidth ( unsigned char ch )
+-	{
+-		return m_scrinfo.charWidths[ ch ];
+-	}
++	// ch: an ASCII / charset byte, or a Unicode letter when UTF-8 is on. The engine's table
++	// is by Windows-1251 byte, so letters past ASCII are measured by the engine itself
++	short GetCharWidth ( int ch );
+ 
+ 	inline int GetCharHeight( )
+ 	{
 diff --git a/cl_dll/hud/MOTD.cpp b/cl_dll/hud/MOTD.cpp
-index 83208f5..f1d1cf5 100644
+index 83208f5..19eea07 100644
 --- a/cl_dll/hud/MOTD.cpp
 +++ b/cl_dll/hud/MOTD.cpp
 @@ -28,6 +28,9 @@
@@ -195,6 +646,15 @@ index 83208f5..f1d1cf5 100644
  #if XASH_WIN32 == 1 || XASH_PSVITA == 1
  #define strcasestr strstr
  #endif
+@@ -101,7 +104,7 @@ int CHudMOTD :: Draw( float fTime )
+ 	{
+ 		int line_length = 0;  // count the length of the current line
+ 		for ( next_line = ch; *next_line != '\n' && *next_line != 0; next_line++ )
+-			line_length += gHUD.GetCharWidth( (unsigned char)*next_line );
++			line_length += gHUD.m_scrinfo.charWidths[(unsigned char)*next_line]; // raw bytes: the byte table
+ 		char *top = next_line;
+ 		if ( *top == '\n' )
+ 			*top = 0;
 @@ -145,7 +148,18 @@ int CHudMOTD :: MsgFunc_MOTD( const char *pszName, int iSize, void *pbuf )
  	int is_finished = reader.ReadByte();
  	m_szMOTD.Append( reader.ReadString() );
@@ -215,6 +675,763 @@ index 83208f5..f1d1cf5 100644
  	if( strcasestr( m_szMOTD.String(), "<!DOCTYPE HTML>" ) )
  	{
  		Reset();
+diff --git a/cl_dll/hud/money.cpp b/cl_dll/hud/money.cpp
+index c4acdf3..7d0ec80 100644
+--- a/cl_dll/hud/money.cpp
++++ b/cl_dll/hud/money.cpp
+@@ -38,7 +38,6 @@ version.
+ #include <string.h>
+ #include "vgui_parser.h"
+ #include "draw_util.h"
+-#include "pm_shared.h"
+ 
+ // Taken from MAX_MONEY_THRESHOLD in ReGameDLL's regamedll/dlls/gamerules.h
+ constexpr int MAX_HUD_MONEY = 999999;
+@@ -70,7 +69,7 @@ int CHudMoney::Draw(float flTime)
+ 	if (!(gHUD.m_iWeaponBits & (1<<(WEAPON_SUIT))))
+ 		return 1;
+ 
+-	if( g_iUser1 == OBS_IN_EYE )
++	if( g_iUser1 )
+ 		return 1;
+ 
+ 	int r, g, b, alphaBalance;
+diff --git a/cl_dll/hud/perf.cpp b/cl_dll/hud/perf.cpp
+new file mode 100644
+index 0000000..4419bc9
+--- /dev/null
++++ b/cl_dll/hud/perf.cpp
+@@ -0,0 +1,96 @@
++/*
++perf.cpp - cl_perf: a small see-through performance panel under the radar (top left)
++Copyright (C) 2026
++
++This program is free software: you can redistribute it and/or modify
++it under the terms of the GNU General Public License as published by
++the Free Software Foundation, either version 3 of the License, or
++(at your option) any later version.
++
++The frames per second (and the slowest frame of the last seconds), the time of each frame as a
++graph, and on a server the ping and lost packets. cl_perf 0 (default) off, 1 on.
++*/
++
++#include "hud.h"
++#include "cl_util.h"
++#include "draw_util.h"
++#include "net_api.h"
++
++#define PERF_SAMPLES 200
++#define PERF_GRAPH 120 // frames shown (and counted for the numbers)
++
++static float s_frame[PERF_SAMPLES]; // seconds, newest at s_head - 1
++static int s_head, s_count;
++static double s_last;
++static cvar_t *cl_perf;
++
++void Perf_Init( void )
++{
++	cl_perf = CVAR_CREATE( "cl_perf", "0", FCVAR_ARCHIVE );
++}
++
++void Perf_Draw( void )
++{
++	double now = gEngfuncs.GetAbsoluteTime();
++	float dt = s_last > 0.0 ? (float)( now - s_last ) : 0.0f;
++	s_last = now;
++	if( dt > 0.0f && dt < 1.0f )
++	{
++		s_frame[s_head] = dt;
++		s_head = ( s_head + 1 ) % PERF_SAMPLES;
++		if( s_count < PERF_SAMPLES ) s_count++;
++	}
++	if( !cl_perf || cl_perf->value <= 0.0f || s_count < 2 )
++		return;
++
++	// the last 2 seconds or so for the numbers and the graph (the newest PERF_GRAPH frames)
++	const int n = min( s_count, PERF_GRAPH );
++	float sum = 0.0f, worst = 0.0f;
++	for( int i = 0; i < n; i++ )
++	{
++		float f = s_frame[( s_head - n + i + PERF_SAMPLES ) % PERF_SAMPLES];
++		sum += f;
++		worst = max( worst, f );
++	}
++	float avg = sum / n;
++
++	char line1[64], line2[64] = "";
++	snprintf( line1, sizeof( line1 ), "%d fps  low %d", (int)( 1.0f / avg + 0.5f ), (int)( 1.0f / worst + 0.5f ));
++
++	net_status_t ns;
++	memset( &ns, 0, sizeof( ns ));
++	if( gEngfuncs.pNetAPI && gEngfuncs.pNetAPI->Status )
++		gEngfuncs.pNetAPI->Status( &ns );
++	if( ns.connected )
++		snprintf( line2, sizeof( line2 ), "ping %d  loss %d%%", (int)( ns.latency * 1000.0 + 0.5 ), ns.packet_loss );
++
++	// top left, under the radar and its place name: the corner nothing else uses (top right has the
++	// kill messages, bottom right the weapon pickups, bottom left the chat); small and see-through
++	int lh = gHUD.m_scrinfo.iCharHeight ? gHUD.m_scrinfo.iCharHeight : 14;
++	const int gh = 24, pad = 5;
++	int tw = max( DrawUtils::ConsoleStringLen( line1 ), line2[0] ? DrawUtils::ConsoleStringLen( line2 ) : 0 );
++	int w = max( PERF_GRAPH, tw ) + pad * 2;
++	int h = pad + lh + ( line2[0] ? lh : 0 ) + 3 + gh + pad;
++	int x = 6;
++	int y = gHUD.m_Radar.m_hRadar.rect.Height() + 10 + lh + 8;
++
++	FillRGBABlend( x, y, w, h, 0, 0, 0, 70 );
++	DrawUtils::SetConsoleTextColor( (unsigned char)200, (unsigned char)200, (unsigned char)200 );
++	DrawUtils::DrawConsoleString( x + pad, y + pad, line1 );
++	if( line2[0] )
++	{
++		DrawUtils::SetConsoleTextColor( (unsigned char)200, (unsigned char)200, (unsigned char)200 );
++		DrawUtils::DrawConsoleString( x + pad, y + pad + lh, line2 );
++	}
++
++	// one bar per frame, oldest on the left, 0 - 33 ms high: green up to 60 fps, yellow to 30, red
++	int gx = x + w - pad - PERF_GRAPH, gy = y + h - pad - gh;
++	FillRGBABlend( gx, gy + gh - (int)( gh * 16.7f / 33.3f ), PERF_GRAPH, 1, 255, 255, 255, 40 ); // 60 fps line
++	for( int i = 0; i < n; i++ )
++	{
++		float f = s_frame[( s_head - n + i + PERF_SAMPLES ) % PERF_SAMPLES];
++		int bh = max( 1, min( gh, (int)( gh * f / 0.0333f )));
++		int r = f > 0.0167f ? 255 : 60, g = f > 0.0333f ? 60 : 220;
++		FillRGBABlend( gx + PERF_GRAPH - n + i, gy + gh - bh, 1, bh, r, g, 60, 130 );
++	}
++}
+diff --git a/cl_dll/hud/radar.cpp b/cl_dll/hud/radar.cpp
+index cb15a19..fc6b2e4 100644
+--- a/cl_dll/hud/radar.cpp
++++ b/cl_dll/hud/radar.cpp
+@@ -91,6 +91,13 @@ int CHudRadar::Init()
+ 	m_iFlags = HUD_DRAW;
+ 
+ 	cl_radartype = CVAR_CREATE( "cl_radartype", "0", FCVAR_ARCHIVE );
++	cl_radar_zoom = CVAR_CREATE( "cl_radar_zoom", "1", FCVAR_ARCHIVE );
++	cl_radar_names = CVAR_CREATE( "cl_radar_names", "0", FCVAR_ARCHIVE );
++	cl_radar_deaths = CVAR_CREATE( "cl_radar_deaths", "0", FCVAR_ARCHIVE );
++	cl_radar_map = CVAR_CREATE( "cl_radar_map", "0", FCVAR_ARCHIVE );
++	cl_radar_health = CVAR_CREATE( "cl_radar_health", "0", FCVAR_ARCHIVE );
++	cl_radar_map_alpha = CVAR_CREATE( "cl_radar_map_alpha", "0.8", FCVAR_ARCHIVE );
++	for( int i = 0; i < 33; i++ ) m_Deaths[i].until = 0.0f;
+ 
+ 	bTexturesInitialized = bUseRenderAPI = false;
+ 
+@@ -98,8 +105,19 @@ int CHudRadar::Init()
+ 	return 1;
+ }
+ 
++void CHudRadar::AddDeath( int victim, const Vector &pos )
++{
++	if( victim < 1 || victim > MAX_PLAYERS ||
++		g_PlayerExtraInfo[victim].teamnumber != g_PlayerExtraInfo[gHUD.m_Scoreboard.m_iPlayerNum].teamnumber )
++		return;
++	m_Deaths[victim].pos = pos;
++	m_Deaths[victim].until = gHUD.m_flTime + 8.0f;
++}
++
+ void CHudRadar::Reset()
+ {
++	for( int i = 0; i < 33; i++ ) m_Deaths[i].until = 0.0f;
++
+ 	// make radar don't draw old players after new map
+ 	for( int i = 0; i < 34; i++ )
+ 	{
+@@ -300,6 +318,8 @@ int CHudRadar::Draw(float flTime)
+ 		SPR_DrawAdditive( 0, 0, 0, &m_hRadarOpaque.rect );
+ 	}
+ 
++	DrawMap( flTime );
++
+ 	if( bUseRenderAPI )
+ 	{
+ 		gEngfuncs.pTriAPI->RenderMode( kRenderTransAdd );
+@@ -307,6 +327,20 @@ int CHudRadar::Draw(float flTime)
+ 		gEngfuncs.pTriAPI->Brightness( 1 );
+ 	}
+ 
++	if( cl_radar_deaths->value )
++	{
++		for( int i = 1; i < 33; i++ )
++		{
++			// (until too far ahead: the clock went back, a new map)
++			if( m_Deaths[i].until <= flTime || m_Deaths[i].until > flTime + 9.0f )
++				continue;
++			Vector pos = WorldToRadar( gHUD.m_vecOrigin, m_Deaths[i].pos, gHUD.m_vecAngles );
++			DrawCross( pos.x, pos.y, 255, 160, 40, 255 );
++		}
++	}
++
++	struct { int player, x, y; } names[33];
++	int numNames = 0;
+ 	for(int i = 0; i < 33; i++)
+ 	{
+ 		// skip local player and dead players
+@@ -337,6 +371,23 @@ int CHudRadar::Draw(float flTime)
+ 		Vector pos = WorldToRadar(gHUD.m_vecOrigin, g_PlayerExtraInfo[i].origin, gHUD.m_vecAngles);
+ 
+ 		DrawZAxis( pos, r, g, b, 255 );
++		// health under the dot, when the server sends it (ReGameDLL scoreboard_showhealth: HealthInfo)
++		if( cl_radar_health->value && g_PlayerExtraInfo[i].sb_health > 0 )
++		{
++			float hp = min( g_PlayerExtraInfo[i].sb_health, 100 ) / 100.0f;
++			int hr = hp > 0.5f ? (int)( 255 * ( 1.0f - hp ) * 2 ) : 255, hg = hp > 0.5f ? 255 : (int)( 255 * hp * 2 );
++			int bx = iMaxRadius + (int)pos.x - 4, by = iMaxRadius + (int)pos.y + 3;
++			FillRGBABlend( bx - 1, by - 1, 10, 3, 0, 0, 0, 200 );
++			FillRGBABlend( bx, by, max( 1, (int)( 8 * hp + 0.5f )), 1, hr, hg, 0, 255 );
++			if( bUseRenderAPI )
++			{
++				gEngfuncs.pTriAPI->RenderMode( kRenderTransAdd );
++				gEngfuncs.pTriAPI->CullFace( TRI_NONE );
++			}
++		}
++		names[numNames].player = i;
++		names[numNames].x = pos.x;
++		names[numNames++].y = pos.y;
+ 	}
+ 
+ 	// Terrorist specific code( C4 Bomb )
+@@ -380,6 +431,40 @@ int CHudRadar::Draw(float flTime)
+ 		}
+ 	}
+ 
++	// the names after all the dots (drawing text changes the render mode)
++	if( cl_radar_names->value )
++	{
++		struct { int x0, y0, x1, y1; } used[33];
++		int numUsed = 0;
++		for( int i = 0; i < numNames; i++ )
++		{
++			const char *full = g_PlayerInfoList[names[i].player].name;
++			if( !full || !*full ) continue;
++			char name[12]; // enough to know who; never half a UTF-8 letter
++			strlcpy( name, full, sizeof( name ));
++			int n = strlen( name );
++			if( full[n] && ( full[n] & 0xC0 ) == 0x80 )
++			{
++				while( n > 0 && ( name[n - 1] & 0xC0 ) == 0x80 ) n--;
++				if( n > 0 ) n--;
++				name[n] = 0;
++			}
++			int w = 0, h = 0;
++			DrawUtils::ConsoleStringSize( name, &w, &h );
++			int x = max( 0, iMaxRadius + names[i].x - w / 2 );
++			int y = iMaxRadius + names[i].y + ( cl_radar_health->value ? 6 : 3 );
++			// teammates close together: one name over another can't be read, the first one stays
++			bool free = true;
++			for( int j = 0; j < numUsed && free; j++ )
++				free = x >= used[j].x1 || x + w <= used[j].x0 || y >= used[j].y1 || y + h <= used[j].y0;
++			if( !free ) continue;
++			used[numUsed].x0 = x; used[numUsed].x1 = x + w;
++			used[numUsed].y0 = y; used[numUsed++].y1 = y + h;
++			DrawUtils::SetConsoleTextColor( 0.85f, 0.85f, 0.85f );
++			DrawUtils::DrawConsoleString( x, y, name );
++		}
++	}
++
+ 	DrawPlayerLocation( ( m_hRadarOpaque.rect.Height() ) + 10 );
+ 
+ 	return 0;
+@@ -488,7 +573,7 @@ void CHudRadar::DrawFlippedT( int x, int y, int r, int g, int b, int a )
+ Vector CHudRadar::WorldToRadar(const Vector vPlayerOrigin, const Vector vObjectOrigin, const Vector vAngles  )
+ {
+ 	Vector2D diff = vObjectOrigin.Make2D() - vPlayerOrigin.Make2D();
+-	const float RADAR_SCALE = 32.0f;
++	const float RADAR_SCALE = 32.0f / max( 0.5f, min( cl_radar_zoom->value, 4.0f ));
+ 
+ 	// Supply epsilon values to avoid divide-by-zero
+ 	if( diff.x == 0 )
+diff --git a/cl_dll/hud/radar_map.cpp b/cl_dll/hud/radar_map.cpp
+new file mode 100644
+index 0000000..05a6aeb
+--- /dev/null
++++ b/cl_dll/hud/radar_map.cpp
+@@ -0,0 +1,486 @@
++/*
++radar_map.cpp - the map under the radar's dots (cl_radar_map, off by default)
++Copyright (C) 2026
++
++This program is free software; you can redistribute it and/or modify it
++under the terms of the GNU General Public License as published by the
++Free Software Foundation; either version 2 of the License, or (at
++your option) any later version.
++
++The map turns with you like the dots do and is cut to the round radar.
++  cl_radar_map 0  off (the original radar)
++  cl_radar_map 1  the map's overview picture (overviews/<map>.txt, the spectator map); maps that
++                  have none: the places you can walk, found while you play (below)
++  cl_radar_map 2  always the places you can walk
++"Places you can walk" (no picture needed, any custom map): from where you and your teammates
++stand, the client walks the map's solid world in 32 unit steps with the crouched player's box
++(steps and jumps up to 56 units, any drop) and paints every spot it reaches. Only the world
++itself: no doors, no players, nothing the server doesn't already send. The floor at your own
++height is bright, other floors dim.
++*/
++
++#include "hud.h"
++#include "cl_util.h"
++#include "draw_util.h"
++#include "triangleapi.h"
++#include "event_api.h"
++#include "pm_defs.h"
++#include "com_model.h"
++#include <math.h>
++#include <string.h>
++#include <vector>
++#include <stdio.h>
++#include <chrono>
++#ifdef _WIN32
++#include <direct.h>
++#define MKDIR( d ) _mkdir( d )
++#else
++#include <sys/stat.h>
++#define MKDIR( d ) mkdir( d, 0755 )
++#endif
++
++#define GRID		256		// cells on a side
++#define CELL		32.0f	// world units per cell
++#define HALF_WORLD	( GRID * CELL / 2.0f )
++#define LAYERS		4		// floors above each other in one cell
++#define NO_FLOOR	-32768
++#define WALK_MS_PER_FRAME	3.0	// time to map the level each frame (it used to be 240 traces: seconds for a map)
++#define CLIP_SIDES	36
++
++static short s_floor[GRID][GRID][LAYERS];	// origin z of the crouched player standing there
++struct walk_node_t { unsigned char x, y, layer; };
++static std::vector<walk_node_t> s_queue;
++static size_t s_queueHead;
++static char s_walkMap[64];
++static int s_savedCells;
++static const std::chrono::steady_clock::time_point *s_deadline; // Walk_Frame's time limit // cells in the saved file (or 0): saved again only when it grew
++static int s_cells;
++static int s_texture;
++static int s_texCells = -1;
++static float s_texZ = 99999.0f, s_texTime;
++static byte s_pixels[GRID * GRID * 4];
++
++// the finished map is kept in <game>/radar/<map>.walk: the next time on that map the radar is whole at
++// once. The level's plane / leaf / vertex counts say whether it is still the same version of the map
++static bool Walk_FileName( char *out, size_t size )
++{
++	const char *game = gEngfuncs.pfnGetGameDirectory();
++	char base[64];
++	const char *slash = strrchr( s_walkMap, '/' );
++	strlcpy( base, slash ? slash + 1 : s_walkMap, sizeof( base ));
++	char *dot = strrchr( base, '.' );
++	if( dot ) *dot = 0;
++	if( !game || !game[0] || !base[0] || strpbrk( base, "\\:" ))
++		return false;
++	snprintf( out, size, "%s/radar/%s.walk", game, base );
++	return true;
++}
++
++static void Walk_Key( int key[5] )
++{
++	cl_entity_t *world = gEngfuncs.GetEntityByIndex( 0 );
++	model_t *m = world ? world->model : NULL;
++	key[0] = 0x31574d52; // "RMW1"
++	key[1] = GRID * 100 + LAYERS;
++	key[2] = m ? m->numplanes : 0;
++	key[3] = m ? m->numleafs : 0;
++	key[4] = m ? m->numvertexes : 0;
++}
++
++static void Walk_Load( void )
++{
++	char path[256];
++	int key[5], fileKey[5];
++	if( !Walk_FileName( path, sizeof( path )))
++		return;
++	Walk_Key( key );
++	if( !key[2] )
++		return;
++	FILE *f = fopen( path, "rb" );
++	if( !f )
++		return;
++	if( fread( fileKey, sizeof( fileKey ), 1, f ) == 1 && !memcmp( key, fileKey, sizeof( key ))
++		&& fread( s_floor, sizeof( s_floor ), 1, f ) == 1 )
++	{
++		s_cells = 0;
++		for( int x = 0; x < GRID; x++ )
++			for( int y = 0; y < GRID; y++ )
++				for( int l = 0; l < LAYERS && s_floor[x][y][l] != NO_FLOOR; l++ )
++					s_cells++;
++		s_savedCells = s_cells;
++	}
++	else
++	{
++		// another version of the map (or a broken file): mapped again
++		for( int x = 0; x < GRID; x++ )
++			for( int y = 0; y < GRID; y++ )
++				for( int l = 0; l < LAYERS; l++ )
++					s_floor[x][y][l] = NO_FLOOR;
++		s_cells = 0;
++	}
++	fclose( f );
++}
++
++static void Walk_Save( void )
++{
++	char path[256], dir[256];
++	int key[5];
++	if( !Walk_FileName( path, sizeof( path )))
++		return;
++	Walk_Key( key );
++	if( !key[2] )
++		return;
++	snprintf( dir, sizeof( dir ), "%s/radar", gEngfuncs.pfnGetGameDirectory( ));
++	MKDIR( dir );
++	FILE *f = fopen( path, "wb" );
++	if( !f )
++		return;
++	bool ok = fwrite( key, sizeof( key ), 1, f ) == 1 && fwrite( s_floor, sizeof( s_floor ), 1, f ) == 1;
++	fclose( f );
++	if( ok )
++	{
++		gEngfuncs.Con_DPrintf( "radar map: %s mapped (%d places), kept in %s\n", s_walkMap, s_cells, path );
++		s_savedCells = s_cells;
++	}
++	else remove( path );
++}
++
++static void Walk_Reset( const char *map )
++{
++	for( int x = 0; x < GRID; x++ )
++		for( int y = 0; y < GRID; y++ )
++			for( int l = 0; l < LAYERS; l++ )
++				s_floor[x][y][l] = NO_FLOOR;
++	s_queue.clear();
++	s_queueHead = 0;
++	s_cells = 0;
++	s_texCells = -1;
++	s_texZ = 99999.0f;
++	strlcpy( s_walkMap, map, sizeof( s_walkMap ));
++	s_savedCells = 0;
++	Walk_Load();
++}
++
++static inline float CellCenter( int c ) { return c * CELL - HALF_WORLD + CELL / 2; }
++static inline int CellOf( float v ) { return (int)floorf(( v + HALF_WORLD ) / CELL ); }
++
++// the floor of this cell near z: its layer, a new one, or -1 (known already / no room)
++static int Walk_Add( int cx, int cy, float z )
++{
++	if( cx < 0 || cy < 0 || cx >= GRID || cy >= GRID || z < -32000 || z > 32000 )
++		return -1;
++	for( int l = 0; l < LAYERS; l++ )
++	{
++		if( s_floor[cx][cy][l] == NO_FLOOR )
++		{
++			s_floor[cx][cy][l] = (short)z;
++			s_cells++;
++			walk_node_t n = { (unsigned char)cx, (unsigned char)cy, (unsigned char)l };
++			s_queue.push_back( n );
++			return l;
++		}
++		if( fabsf( s_floor[cx][cy][l] - z ) < 48.0f )
++			return -1;
++	}
++	return -1;
++}
++
++static void Walk_Trace( const Vector &a, const Vector &b, pmtrace_t &tr )
++{
++	gEngfuncs.pEventAPI->EV_PlayerTrace( (float *)&a, (float *)&b, PM_WORLD_ONLY | PM_STUDIO_IGNORE, -1, &tr );
++}
++
++// someone stands at pos (origin of a standing player): the floor under them starts a walk
++static void Walk_Seed( const Vector &pos, int &budget )
++{
++	int cx = CellOf( pos.x ), cy = CellOf( pos.y );
++	if( cx < 0 || cy < 0 || cx >= GRID || cy >= GRID )
++		return;
++	for( int l = 0; l < LAYERS; l++ )
++		if( s_floor[cx][cy][l] != NO_FLOOR && fabsf( s_floor[cx][cy][l] - pos.z ) < 80.0f )
++			return; // known
++	pmtrace_t tr;
++	Vector start = pos, center( CellCenter( cx ), CellCenter( cy ), pos.z );
++	Walk_Trace( start, center, tr ); budget--;
++	if( tr.startsolid || tr.allsolid || tr.fraction < 1.0f )
++		return; // try again from somewhere else
++	Walk_Trace( center, center - Vector( 0, 0, 256 ), tr ); budget--;
++	if( tr.startsolid || tr.fraction >= 1.0f )
++		return;
++	Walk_Add( cx, cy, tr.endpos[2] );
++}
++
++static void Walk_Step( int &budget )
++{
++	static const int dirs[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
++	int checked = 0;
++	while( budget > 0 && s_queueHead < s_queue.size( ))
++	{
++		if( s_deadline && ( ++checked & 7 ) == 0 && std::chrono::steady_clock::now() >= *s_deadline )
++			break;
++		walk_node_t n = s_queue[s_queueHead++];
++		Vector p( CellCenter( n.x ), CellCenter( n.y ), (float)s_floor[n.x][n.y][n.layer] );
++		pmtrace_t tr;
++		Walk_Trace( p, p + Vector( 0, 0, 56 ), tr ); budget--;
++		if( tr.startsolid )
++			continue;
++		Vector top( tr.endpos[0], tr.endpos[1], tr.endpos[2] );
++		for( int d = 0; d < 4; d++ )
++		{
++			int nx = n.x + dirs[d][0], ny = n.y + dirs[d][1];
++			if( nx < 0 || ny < 0 || nx >= GRID || ny >= GRID )
++				continue;
++			Walk_Trace( top, top + Vector( dirs[d][0] * CELL, dirs[d][1] * CELL, 0.0f ), tr ); budget--;
++			if( tr.fraction < 1.0f || tr.startsolid )
++				continue;
++			Vector over( tr.endpos[0], tr.endpos[1], tr.endpos[2] );
++			Walk_Trace( over, over - Vector( 0, 0, 2048 ), tr ); budget--;
++			if( tr.startsolid || tr.fraction >= 1.0f || tr.plane.normal[2] < 0.7f )
++				continue; // the void, or a slope nobody stands on
++			Walk_Add( nx, ny, tr.endpos[2] );
++		}
++	}
++}
++
++static void Walk_Frame( float flTime )
++{
++	const char *map = gEngfuncs.pfnGetLevelName();
++	if( !map || !map[0] )
++		return;
++	if( strcmp( map, s_walkMap ))
++		Walk_Reset( map );
++
++	// work until the time is up (checked every few traces): a fast Mac maps a level in about a second
++	int budget = 1 << 30;
++	auto deadline = std::chrono::steady_clock::now() + std::chrono::microseconds( (long)( WALK_MS_PER_FRAME * 1000 ));
++	s_deadline = &deadline;
++	gEngfuncs.pEventAPI->EV_SetUpPlayerPrediction( false, true );
++	gEngfuncs.pEventAPI->EV_PushPMStates();
++	gEngfuncs.pEventAPI->EV_SetSolidPlayers( -1 );
++	gEngfuncs.pEventAPI->EV_SetTraceHull( 1 ); // crouched: gets into vents too
++
++	cl_entity_t *me = gEngfuncs.GetLocalPlayer();
++	if( me )
++		Walk_Seed( me->origin, budget );
++	int team = g_PlayerExtraInfo[gHUD.m_Scoreboard.m_iPlayerNum].teamnumber;
++	for( int i = 1; i <= MAX_PLAYERS && budget > 0; i++ )
++	{
++		if( i == gHUD.m_Scoreboard.m_iPlayerNum || g_PlayerExtraInfo[i].dead || g_PlayerExtraInfo[i].teamnumber != team )
++			continue;
++		if( g_PlayerExtraInfo[i].origin.x == 0 && g_PlayerExtraInfo[i].origin.y == 0 )
++			continue;
++		Walk_Seed( g_PlayerExtraInfo[i].origin, budget );
++	}
++	Walk_Step( budget );
++	gEngfuncs.pEventAPI->EV_PopPMStates();
++	s_deadline = NULL;
++
++	// all done (nothing left to try) and more than in the file: kept for the next time
++	if( s_queueHead >= s_queue.size() && s_cells > s_savedCells + 16 )
++		Walk_Save();
++}
++
++// the picture: your floor (near your height) bright, other floors dim, outlines where it ends
++static void Walk_Paint( float myZ )
++{
++	for( int y = 0; y < GRID; y++ )
++	{
++		for( int x = 0; x < GRID; x++ )
++		{
++			// texture rows run with world y downwards (north up when the radar doesn't turn)
++			byte *px = &s_pixels[(( GRID - 1 - y ) * GRID + x ) * 4];
++			int best = -1;
++			float bestDist = 1e9f;
++			for( int l = 0; l < LAYERS && s_floor[x][y][l] != NO_FLOOR; l++ )
++			{
++				float d = fabsf( s_floor[x][y][l] - myZ );
++				if( d < bestDist ) { bestDist = d; best = l; }
++			}
++			if( best < 0 )
++			{
++				px[0] = px[1] = px[2] = px[3] = 0;
++				continue;
++			}
++			bool edge = false;
++			static const int dirs[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
++			for( int d = 0; d < 4 && !edge; d++ )
++			{
++				int nx = x + dirs[d][0], ny = y + dirs[d][1];
++				edge = nx < 0 || ny < 0 || nx >= GRID || ny >= GRID || s_floor[nx][ny][0] == NO_FLOOR;
++			}
++			bool mine = bestDist < 100.0f;
++			// dark floor with light walls (like the overview pictures): stands out on the green radar
++			byte v = edge ? ( mine ? 235 : 150 ) : ( mine ? 45 : 30 );
++			px[0] = v; px[1] = v; px[2] = (byte)( v * 0.9f );
++			px[3] = mine ? ( edge ? 255 : 215 ) : ( edge ? 160 : 110 );
++		}
++	}
++}
++
++static bool Walk_Texture( float flTime, float myZ )
++{
++	if( s_cells < 8 )
++		return false;
++	bool grown = s_cells != s_texCells && ( flTime - s_texTime > 0.5f || flTime < s_texTime );
++	bool moved = fabsf( myZ - s_texZ ) > 40.0f && ( flTime - s_texTime > 0.15f || flTime < s_texTime );
++	if( !s_texture || grown || moved )
++	{
++		Walk_Paint( myZ );
++		texFlags_t flags = (texFlags_t)( TF_NOMIPMAP | TF_CLAMP | TF_HAS_ALPHA | ( s_texture ? TF_UPDATE : 0 ));
++		int tex = gRenderAPI.GL_CreateTexture( "*radar_walkmap", GRID, GRID, s_pixels, flags );
++		if( tex ) s_texture = tex;
++		s_texCells = s_cells;
++		s_texZ = myZ;
++		s_texTime = flTime;
++	}
++	return s_texture != 0;
++}
++
++struct clip_vert_t { float x, y, u, v; };
++
++// a piece of the map (radar coordinates, centre 0,0) cut to the round radar and drawn
++static void DrawClipped( const clip_vert_t *in, int count, float radius, float cx, float cy, float scale )
++{
++	clip_vert_t a[CLIP_SIDES + 8], b[CLIP_SIDES + 8];
++	int n = count;
++	memcpy( a, in, sizeof( clip_vert_t ) * count );
++	const float d = radius * cosf( M_PI / CLIP_SIDES );
++	for( int s = 0; s < CLIP_SIDES && n >= 3; s++ )
++	{
++		float ang = s * 2.0f * M_PI / CLIP_SIDES;
++		float nx = cosf( ang ), ny = sinf( ang );
++		int m = 0;
++		for( int i = 0; i < n; i++ )
++		{
++			const clip_vert_t &p = a[i], &q = a[( i + 1 ) % n];
++			float dp = p.x * nx + p.y * ny - d, dq = q.x * nx + q.y * ny - d;
++			if( dp <= 0 ) b[m++] = p;
++			if(( dp < 0 && dq > 0 ) || ( dp > 0 && dq < 0 ))
++			{
++				float t = dp / ( dp - dq );
++				clip_vert_t r = { p.x + ( q.x - p.x ) * t, p.y + ( q.y - p.y ) * t, p.u + ( q.u - p.u ) * t, p.v + ( q.v - p.v ) * t };
++				b[m++] = r;
++			}
++			if( m >= CLIP_SIDES + 6 ) break;
++		}
++		n = m;
++		memcpy( a, b, sizeof( clip_vert_t ) * n );
++	}
++	if( n < 3 )
++		return;
++	gEngfuncs.pTriAPI->Begin( TRI_TRIANGLE_FAN );
++	for( int i = 0; i < n; i++ )
++	{
++		gEngfuncs.pTriAPI->TexCoord2f( a[i].u, a[i].v );
++		gEngfuncs.pTriAPI->Vertex3f(( cx + a[i].x ) * scale, ( cy + a[i].y ) * scale, 0 );
++	}
++	gEngfuncs.pTriAPI->End();
++}
++
++// world rectangle corners (with their picture coordinates) to radar coordinates, then drawn
++struct radar_view_t { Vector2D me; float sy, cy, units, radius, center, scale; };
++
++static void DrawWorldQuad( const radar_view_t &v, const float world[4][2], const float uv[4][2] )
++{
++	clip_vert_t q[4];
++	float minx = 1e9f, maxx = -1e9f, miny = 1e9f, maxy = -1e9f;
++	for( int i = 0; i < 4; i++ )
++	{
++		float dx = world[i][0] - v.me.x, dy = world[i][1] - v.me.y;
++		q[i].x = ( v.sy * dx - v.cy * dy ) / v.units;
++		q[i].y = -( v.cy * dx + v.sy * dy ) / v.units;
++		q[i].u = uv[i][0];
++		q[i].v = uv[i][1];
++		minx = min( minx, q[i].x ); maxx = max( maxx, q[i].x );
++		miny = min( miny, q[i].y ); maxy = max( maxy, q[i].y );
++	}
++	if( maxx < -v.radius || minx > v.radius || maxy < -v.radius || miny > v.radius )
++		return;
++	DrawClipped( q, 4, v.radius, v.center, v.center, v.scale );
++}
++
++void CHudRadar::DrawMap( float flTime )
++{
++	int mode = (int)cl_radar_map->value;
++	if( mode <= 0 || !bUseRenderAPI )
++		return;
++
++	radar_view_t v;
++	v.me = gHUD.m_vecOrigin.Make2D();
++	float yaw = DEG2RAD( gHUD.m_vecAngles.y );
++	v.sy = sinf( yaw );
++	v.cy = cosf( yaw );
++	v.units = 32.0f / max( 0.5f, min( cl_radar_zoom->value, 4.0f ));
++	v.radius = iMaxRadius - 3;
++	v.center = iMaxRadius;
++	v.scale = gHUD.m_flScale;
++	float alpha = max( 0.1f, min( cl_radar_map_alpha->value, 1.0f ));
++
++	gEngfuncs.pTriAPI->CullFace( TRI_NONE );
++
++	// the picture made for the spectators' map, when the map has one
++	CHudSpectator &spec = gHUD.m_Spectator;
++	const char *level = gEngfuncs.pfnGetLevelName();
++	if( mode == 1 && level && strlen( level ) > 9 && strcmp( spec.m_OverviewData.map, level ))
++	{
++		spec.ParseOverviewFile();
++		spec.LoadMapSprites();
++	}
++	model_t *sprite = spec.m_MapSprite;
++	if( mode == 1 && sprite && spec.m_OverviewData.layers > 0 && spec.m_OverviewData.zoom > 0.0f )
++	{
++		int i = (int)sqrtf( sprite->numframes / 12 );
++		int xTiles = i * 4, yTiles = i * 3;
++		if( xTiles * yTiles > sprite->numframes || xTiles <= 0 )
++			return;
++		const overviewInfo_t &ov = spec.m_OverviewData;
++		float hx = 4096.0f / ov.zoom, hy = 4096.0f / ( ov.zoom * 4.0f / 3.0f );
++		gEngfuncs.pTriAPI->RenderMode( kRenderTransTexture );
++		gEngfuncs.pTriAPI->Color4f( 1.0f, 1.0f, 1.0f, alpha );
++		int frame = 0;
++		if( ov.rotated )
++		{
++			float xStep = 2 * hx / xTiles, yStep = -2 * hy / yTiles;
++			float y = ov.origin[1] + hy;
++			for( int iy = 0; iy < yTiles; iy++, y += yStep )
++			{
++				float x = ov.origin[0] - hx;
++				for( int ix = 0; ix < xTiles; ix++, x += xStep, frame++ )
++				{
++					const float w[4][2] = { { x, y }, { x + xStep, y }, { x + xStep, y + yStep }, { x, y + yStep } };
++					const float uv[4][2] = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } };
++					gEngfuncs.pTriAPI->SpriteTexture( sprite, frame );
++					DrawWorldQuad( v, w, uv );
++				}
++			}
++		}
++		else
++		{
++			float xStep = -2 * hx / xTiles, yStep = -2 * hy / yTiles;
++			float x = ov.origin[0] + hy;
++			for( int row = 0; row < yTiles; row++, x += xStep )
++			{
++				float y = ov.origin[1] + hx;
++				for( int col = 0; col < xTiles; col++, y += yStep, frame++ )
++				{
++					const float w[4][2] = { { x, y }, { x + xStep, y }, { x + xStep, y + yStep }, { x, y + yStep } };
++					const float uv[4][2] = { { 0, 0 }, { 0, 1 }, { 1, 1 }, { 1, 0 } };
++					gEngfuncs.pTriAPI->SpriteTexture( sprite, frame );
++					DrawWorldQuad( v, w, uv );
++				}
++			}
++		}
++		return;
++	}
++
++	// no picture: the places you can walk
++	Walk_Frame( flTime );
++	if( !Walk_Texture( flTime, gHUD.m_vecOrigin.z ))
++		return;
++	gEngfuncs.pTriAPI->RenderMode( kRenderTransTexture );
++	gEngfuncs.pTriAPI->Color4f( 1.0f, 1.0f, 1.0f, alpha );
++	gRenderAPI.GL_Bind( 0, s_texture );
++	const float w[4][2] = { { -HALF_WORLD, HALF_WORLD }, { HALF_WORLD, HALF_WORLD }, { HALF_WORLD, -HALF_WORLD }, { -HALF_WORLD, -HALF_WORLD } };
++	const float uv[4][2] = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } };
++	DrawWorldQuad( v, w, uv );
++}
 diff --git a/cl_dll/hud/radio.cpp b/cl_dll/hud/radio.cpp
 index 3b7b646..7ad2237 100644
 --- a/cl_dll/hud/radio.cpp
@@ -239,7 +1456,7 @@ index 3b7b646..7ad2237 100644
  	if( SenderID >= 1 && SenderID <= MAX_PLAYERS )
  	{
 diff --git a/cl_dll/hud/scoreboard.cpp b/cl_dll/hud/scoreboard.cpp
-index 598f8ea..27e89a0 100644
+index 598f8ea..98928a3 100644
 --- a/cl_dll/hud/scoreboard.cpp
 +++ b/cl_dll/hud/scoreboard.cpp
 @@ -207,7 +207,32 @@ bool CHudScoreboard :: ShouldDrawScoreboard() const
@@ -296,7 +1513,28 @@ index 598f8ea..27e89a0 100644
  	return DrawScoreboard(flTime);
  }
  
-@@ -485,6 +523,60 @@ int CHudScoreboard :: DrawTeams( float list_slot )
+@@ -294,9 +332,18 @@ int CHudScoreboard :: DrawScoreboard( float fTime )
+ 		// snprintf( ServerName, 80, "%s", (char*)(gHUD.m_Teamplay ? "TEAMS" : "PLAYERS"), gHUD.m_szServerName );
+ 		strncpy( ServerName, gHUD.m_szServerName, 80 );
+ 	else
+-		strncpy( ServerName, gHUD.m_Teamplay ? "TEAMS" : "PLAYERS", 80 );
++	{
++		// translated when a language file has it; English keeps the original upper case
++		const char *t = Localize( gHUD.m_Teamplay ? "#Cstrike_TitlesTXT_TEAMS" : "#Cstrike_TitlesTXT_PLAYERS" );
++		if( !t || t[0] == '#' || !strcasecmp( t, gHUD.m_Teamplay ? "Teams" : "Players" ))
++			t = gHUD.m_Teamplay ? "TEAMS" : "PLAYERS";
++		strncpy( ServerName, t, 80 );
++	}
+ 
+-	DrawUtils::DrawHudString( g_Columns[COL_NAME].start, ypos, g_Columns[COL_NAME].end, ServerName, 255, 140, 0 );
++	// the header row has no attribute title: it may run up to the health title (longer
++	// translated titles push the columns left, which cut "Joueurs" to "Joueu")
++	DrawUtils::DrawHudString( g_Columns[COL_NAME].start, ypos,
++		g_Columns[COL_HP].end - 10, ServerName, 255, 140, 0 );
+ 	DrawUtils::DrawHudStringReverse( g_Columns[COL_HP].start, ypos, g_Columns[COL_HP].end, g_Columns[COL_HP].name, 255, 140, 0 );
+ 	DrawUtils::DrawHudStringReverse( g_Columns[COL_MONEY].start, ypos, g_Columns[COL_MONEY].end, g_Columns[COL_MONEY].name, 255, 140, 0 );
+ 	DrawUtils::DrawHudStringReverse( g_Columns[COL_KILLS].start, ypos, g_Columns[COL_KILLS].end, g_Columns[COL_KILLS].name, 255, 140, 0 );
+@@ -485,6 +532,67 @@ int CHudScoreboard :: DrawTeams( float list_slot )
  	return 1;
  }
  
@@ -319,6 +1557,13 @@ index 598f8ea..27e89a0 100644
 +	float now = gEngfuncs.GetClientTime();
 +	if( now < s_av[slot].next && s_av[slot].next - now < 5.0f )
 +		return 0;
++	// looked for every second while the helper fetches it (a few seconds), then given up on for
++	// this player (no disk reads every second all game for players without one)
++	if( ++s_av[slot].asked > 30 )
++	{
++		s_av[slot].tex = -1;
++		return 0;
++	}
 +	s_av[slot].next = now + 1.0f;
 +	char path[64];
 +	snprintf( path, sizeof( path ), "avatars/%s.none", sid );
@@ -357,7 +1602,7 @@ index 598f8ea..27e89a0 100644
  // returns the ypos where it finishes drawing
  int CHudScoreboard :: DrawPlayers( float list_slot, int nameoffset, const char *team )
  {
-@@ -535,7 +627,19 @@ int CHudScoreboard :: DrawPlayers( float list_slot, int nameoffset, const char *
+@@ -535,7 +643,19 @@ int CHudScoreboard :: DrawPlayers( float list_slot, int nameoffset, const char *
  			FillRGBABlend( xstart, ypos, xend - xstart, ROW_GAP, 255, 255, 255, 15 );
  		}
  
@@ -398,10 +1643,25 @@ index 3d46067..e24b617 100644
  	if( !m_iScopeArc[0] || !m_iScopeArc[1] || !m_iScopeArc[2] || !m_iScopeArc[3] )
  	{
 diff --git a/cl_dll/hud/spectator_gui.cpp b/cl_dll/hud/spectator_gui.cpp
-index 991ebdd..12f326e 100644
+index 991ebdd..19b2503 100644
 --- a/cl_dll/hud/spectator_gui.cpp
 +++ b/cl_dll/hud/spectator_gui.cpp
-@@ -98,12 +98,12 @@ int CHudSpectatorGui::VidInit()
+@@ -37,6 +37,14 @@ version.
+ #include "triangleapi.h"
+ #include "draw_util.h"
+ 
++// the spectator panel's texts in the game's language (resource/valve_<language>.txt, cstrike_...): the
++// English one when the key isn't there
++static const char *SPEC_L( const char *key, const char *english )
++{
++	const char *t = Localize( key );
++	return ( t && t != key && *t != '#' ) ? t : english;
++}
++
+ /*
+  * We will draw all elements inside a box. It's size 16x10.
+  */
+@@ -98,12 +106,12 @@ int CHudSpectatorGui::VidInit()
  		return 0;
  	}
  
@@ -420,6 +1680,215 @@ index 991ebdd..12f326e 100644
  	return 1;
  }
  
+@@ -241,10 +249,10 @@ int CHudSpectatorGui::Draw( float flTime )
+ 
+ 
+ 		{ // draw team here
+-			int iLen = DrawUtils::HudStringLen("Counter-Terrorists:" );
++			int iLen = DrawUtils::HudStringLen(SPEC_L( "#Cstrike_Spec_CT_Score", "Counter-Terrorists:" ) );
+ 
+-			DrawUtils::DrawHudString( INT_XPOS(12.5) - iLen - 50 , INT_YPOS(2) * 0.25, INT_XPOS(12.5) - 50, "Counter-Terrorists:", r, g, b );
+-			DrawUtils::DrawHudString( INT_XPOS(12.5) - iLen - 50, INT_YPOS(2) * 0.5, INT_XPOS(12.5) - 50, "Terrorists:", r, g, b );
++			DrawUtils::DrawHudString( INT_XPOS(12.5) - iLen - 50 , INT_YPOS(2) * 0.25, INT_XPOS(12.5) - 50, SPEC_L( "#Cstrike_Spec_CT_Score", "Counter-Terrorists:" ), r, g, b );
++			DrawUtils::DrawHudString( INT_XPOS(12.5) - iLen - 50, INT_YPOS(2) * 0.5, INT_XPOS(12.5) - 50, SPEC_L( "#Cstrike_Spec_Ter_Score", "Terrorists:" ), r, g, b );
+ 			// count
+ 			DrawUtils::DrawHudNumberString( INT_XPOS(12.5) - 10, INT_YPOS(2) * 0.25, INT_XPOS(12.5) - 50, label.m_iCounterTerrorists, r, g, b );
+ 			DrawUtils::DrawHudNumberString( INT_XPOS(12.5) - 10, INT_YPOS(2) * 0.5,  INT_XPOS(12.5) - 50, label.m_iTerrorists,        r, g, b );
+@@ -282,9 +290,9 @@ int CHudSpectatorGui::Draw( float flTime )
+ 		{
+ 			// highlight when opened
+ 			if( m_menuFlags & MENU_SPEC_OPTIONS )
+-				DrawButtonWithText(INT_XPOS(11.5), INT_YPOS(8.5), INT_XPOS(4), INT_YPOS(1), "Spectate Options", r, g, b, true);
++				DrawButtonWithText(INT_XPOS(11.5), INT_YPOS(8.5), INT_XPOS(4), INT_YPOS(1), SPEC_L( "#SPECT_OPTIONS", "Spectate Options" ), r, g, b, true);
+ 			else
+-				DrawButtonWithText(INT_XPOS(11.5), INT_YPOS(8.5), INT_XPOS(4), INT_YPOS(1), "Spectate Options", r, g, b );
++				DrawButtonWithText(INT_XPOS(11.5), INT_YPOS(8.5), INT_XPOS(4), INT_YPOS(1), SPEC_L( "#SPECT_OPTIONS", "Spectate Options" ), r, g, b );
+ 			// arrow on right part of button: down when closed, up when open
+ 			if( m_menuFlags & MENU_SPEC_OPTIONS )
+ 				DrawIconOnButton( INT_XPOS(11.5), INT_YPOS(8.5), INT_XPOS(4), INT_YPOS(1), m_hArrowUp, 1, r, g, b );
+@@ -316,25 +324,25 @@ int CHudSpectatorGui::Draw( float flTime )
+ 			if( gHUD.m_Spectator.m_autoDirector && gHUD.m_Spectator.m_autoDirector->value )
+ 				DrawIconOnButton( INT_XPOS(0.5), INT_YPOS(6.5), INT_XPOS(4), INT_YPOS(1), m_hChecked, -1, r, g, b );
+ 
+-			DrawButtonWithText(INT_XPOS(0.5), INT_YPOS(7.5), INT_XPOS(4), INT_YPOS(1), "Show scores", r, g, b );
++			DrawButtonWithText(INT_XPOS(0.5), INT_YPOS(7.5), INT_XPOS(4), INT_YPOS(1), SPEC_L( "#Valve_Show_Scores", "Show scores" ), r, g, b );
+ 			if( gHUD.m_Scoreboard.m_bForceDraw || gHUD.m_Scoreboard.m_bShowscoresHeld )
+ 				DrawIconOnButton( INT_XPOS(0.5), INT_YPOS(7.5), INT_XPOS(4), INT_YPOS(1), m_hChecked, -1, r, g, b );
+ 
+ 			if( m_menuFlags & MENU_OPTIONS_SETTINGS )
+ 			{
+-				DrawButtonWithText(INT_XPOS(4.5), INT_YPOS(4.5), INT_XPOS(4), INT_YPOS(1), "Chat messages", r, g, b );
++				DrawButtonWithText(INT_XPOS(4.5), INT_YPOS(4.5), INT_XPOS(4), INT_YPOS(1), SPEC_L( "#Valve_Chat_Messages", "Chat messages" ), r, g, b );
+ 				if( gHUD.m_Spectator.m_HUD_saytext && gHUD.m_Spectator.m_HUD_saytext->value )
+ 					DrawIconOnButton( INT_XPOS(4.5), INT_YPOS(4.5), INT_XPOS(4), INT_YPOS(1), m_hChecked, -1, r, g, b );
+ 
+-				DrawButtonWithText(INT_XPOS(4.5), INT_YPOS(5.5), INT_XPOS(4), INT_YPOS(1), "Show status", r, g, b );
++				DrawButtonWithText(INT_XPOS(4.5), INT_YPOS(5.5), INT_XPOS(4), INT_YPOS(1), SPEC_L( "#Valve_Show_Status", "Show status" ), r, g, b );
+ 				if( gHUD.m_Spectator.m_drawstatus && gHUD.m_Spectator.m_drawstatus->value )
+ 					DrawIconOnButton( INT_XPOS(4.5), INT_YPOS(5.5), INT_XPOS(4), INT_YPOS(1), m_hChecked, -1, r, g, b );
+ 
+-				DrawButtonWithText(INT_XPOS(4.5), INT_YPOS(6.5), INT_XPOS(4), INT_YPOS(1), "View cone", r, g, b );
++				DrawButtonWithText(INT_XPOS(4.5), INT_YPOS(6.5), INT_XPOS(4), INT_YPOS(1), SPEC_L( "#Valve_View_Cone", "View cone" ), r, g, b );
+ 				if( gHUD.m_Spectator.m_drawcone && gHUD.m_Spectator.m_drawcone->value )
+ 					DrawIconOnButton( INT_XPOS(4.5), INT_YPOS(6.5), INT_XPOS(4), INT_YPOS(1), m_hChecked, -1, r, g, b );
+ 
+-				DrawButtonWithText(INT_XPOS(4.5), INT_YPOS(7.5), INT_XPOS(4), INT_YPOS(1), "Player names", r, g, b );
++				DrawButtonWithText(INT_XPOS(4.5), INT_YPOS(7.5), INT_XPOS(4), INT_YPOS(1), SPEC_L( "#Valve_Player_Names", "Player names" ), r, g, b );
+ 				if( gHUD.m_Spectator.m_drawnames && gHUD.m_Spectator.m_drawnames->value )
+ 					DrawIconOnButton( INT_XPOS(4.5), INT_YPOS(7.5), INT_XPOS(4), INT_YPOS(1), m_hChecked, -1, r, g, b );
+ 			}
+@@ -342,12 +350,12 @@ int CHudSpectatorGui::Draw( float flTime )
+ 
+ 		if( m_menuFlags & MENU_SPEC_OPTIONS )
+ 		{
+-			DrawButtonWithText(INT_XPOS(11.5), INT_YPOS(2.5), INT_XPOS(4), INT_YPOS(1), "Chase Map Overview", r, g, b );
+-			DrawButtonWithText(INT_XPOS(11.5), INT_YPOS(3.5), INT_XPOS(4), INT_YPOS(1), "Free Map Overview", r, g, b );
+-			DrawButtonWithText(INT_XPOS(11.5), INT_YPOS(4.5), INT_XPOS(4), INT_YPOS(1), "First Person", r, g, b );
+-			DrawButtonWithText(INT_XPOS(11.5), INT_YPOS(5.5), INT_XPOS(4), INT_YPOS(1), "Free look", r, g, b );
+-			DrawButtonWithText(INT_XPOS(11.5), INT_YPOS(6.5), INT_XPOS(4), INT_YPOS(1), "Free Chase Camera", r, g, b );
+-			DrawButtonWithText(INT_XPOS(11.5), INT_YPOS(7.5), INT_XPOS(4), INT_YPOS(1), "Locked Chase Camera", r, g, b );
++			DrawButtonWithText(INT_XPOS(11.5), INT_YPOS(2.5), INT_XPOS(4), INT_YPOS(1), SPEC_L( "#OBS_MAP_CHASE", "Chase Map Overview" ), r, g, b );
++			DrawButtonWithText(INT_XPOS(11.5), INT_YPOS(3.5), INT_XPOS(4), INT_YPOS(1), SPEC_L( "#OBS_MAP_FREE", "Free Map Overview" ), r, g, b );
++			DrawButtonWithText(INT_XPOS(11.5), INT_YPOS(4.5), INT_XPOS(4), INT_YPOS(1), SPEC_L( "#OBS_IN_EYE", "First Person" ), r, g, b );
++			DrawButtonWithText(INT_XPOS(11.5), INT_YPOS(5.5), INT_XPOS(4), INT_YPOS(1), SPEC_L( "#OBS_ROAMING", "Free look" ), r, g, b );
++			DrawButtonWithText(INT_XPOS(11.5), INT_YPOS(6.5), INT_XPOS(4), INT_YPOS(1), SPEC_L( "#OBS_CHASE_FREE", "Free Chase Camera" ), r, g, b );
++			DrawButtonWithText(INT_XPOS(11.5), INT_YPOS(7.5), INT_XPOS(4), INT_YPOS(1), SPEC_L( "#OBS_CHASE_LOCKED", "Locked Chase Camera" ), r, g, b );
+ 		}
+ 	}
+ 
+@@ -371,7 +379,15 @@ void CHudSpectatorGui::CalcAllNeededData( )
+ 		const char *szMapName = gEngfuncs.pfnGetLevelName(); //  "maps/%s.bsp"
+ 		strncpy( szMapNameStripped, szMapName + 5, sizeof( szMapNameStripped ) );
+ 		szMapNameStripped[strlen(szMapNameStripped) - 4] = '\0';
+-		snprintf( label.m_szMap, sizeof( label.m_szMap ), "Map: %s", szMapNameStripped );
++		{
++			// "Map: %s1" in the game's language
++			const char *fmt = SPEC_L( "#Spec_Map", "Map: %s1" );
++			const char *at = strstr( fmt, "%s1" );
++			if( at )
++				snprintf( label.m_szMap, sizeof( label.m_szMap ), "%.*s%s%s", (int)( at - fmt ), fmt, szMapNameStripped, at + 3 );
++			else
++				snprintf( label.m_szMap, sizeof( label.m_szMap ), "%s %s", fmt, szMapNameStripped );
++		}
+ 	}
+ 
+ 	// team
+diff --git a/cl_dll/hud/timer.cpp b/cl_dll/hud/timer.cpp
+index 31cdc06..1b3e5c7 100644
+--- a/cl_dll/hud/timer.cpp
++++ b/cl_dll/hud/timer.cpp
+@@ -36,7 +36,6 @@ version.
+ #include "vgui_parser.h"
+ #include <string.h>
+ #include "draw_util.h"
+-#include "pm_shared.h"
+ 
+ int CHudTimer::Init()
+ {
+@@ -62,7 +61,7 @@ int CHudTimer::Draw( float fTime )
+ 	if (!(gHUD.m_iWeaponBits & (1<<(WEAPON_SUIT)) ))
+ 		return 1;
+ 
+-	if( g_iUser1 == OBS_IN_EYE )
++	if( g_iUser1 )
+ 		return 1;
+ 
+ 	int r, g, b;
+diff --git a/cl_dll/hud_redraw.cpp b/cl_dll/hud_redraw.cpp
+index 9901bba..92f41d7 100644
+--- a/cl_dll/hud_redraw.cpp
++++ b/cl_dll/hud_redraw.cpp
+@@ -159,6 +159,9 @@ int CHud :: Redraw( float flTime, int intermission )
+ 
+ 	g_accept_utf8 = !stricmp( cl_charset->string, "utf-8" );
+ 
++	void Perf_Draw( void );
++	Perf_Draw(); // cl_perf
++
+ 	return 1;
+ }
+ 
+diff --git a/cl_dll/hud_spectator.h b/cl_dll/hud_spectator.h
+index e98c4ef..0cba4fb 100644
+--- a/cl_dll/hud_spectator.h
++++ b/cl_dll/hud_spectator.h
+@@ -110,6 +110,7 @@ public:
+ 
+ 	vec3_t				m_cameraOrigin;	// a help camera
+ 	vec3_t				m_cameraAngles;	// and it's angles
++	struct model_s * m_MapSprite;	// each layer image is saved in one sprite, where each tile is a sprite frame (the radar map uses it too)
+ 
+ 
+ private:
+@@ -130,7 +131,6 @@ private:
+ 
+ 	wrect_t		m_crosshairRect;
+ 
+-	struct model_s * m_MapSprite;	// each layer image is saved in one sprite, where each tile is a sprite frame
+ 	float		m_flNextObserverInput;
+ 	float		m_zoomDelta;
+ 	float		m_moveDelta;
+diff --git a/cl_dll/hud_update.cpp b/cl_dll/hud_update.cpp
+index c2101a5..4b45eee 100644
+--- a/cl_dll/hud_update.cpp
++++ b/cl_dll/hud_update.cpp
+@@ -38,7 +38,22 @@ int CHud::UpdateClientData(client_data_t *cdata, float time)
+ 
+ 	Think();
+ 
+-	cdata->fov = m_iFOV;
++	// zoom_smooth: the AUG / SG 552 zoom eases in and out (seconds; 0 = at once, as original).
++	// Sniper scopes stay instant (their black overlay snaps on)
++	static cvar_t *zoom_smooth;
++	static float s_fov, s_last;
++	if( !zoom_smooth )
++		zoom_smooth = CVAR_CREATE( "zoom_smooth", "0", FCVAR_ARCHIVE );
++	float target = (float)m_iFOV, dt = time - s_last;
++	s_last = time;
++	if( zoom_smooth->value <= 0.0f || target <= 40.0f || s_fov <= 40.0f || dt <= 0.0f || dt > 0.5f || !s_fov )
++		s_fov = target;
++	else
++	{
++		s_fov += ( target - s_fov ) * min( 1.0f, dt / max( 0.01f, zoom_smooth->value * 0.3f ));
++		if( fabs( s_fov - target ) < 0.05f ) s_fov = target;
++	}
++	cdata->fov = s_fov;
+ 	
+ 	v_idlescale = m_iConcussionEffect;
+ 
+diff --git a/cl_dll/include/hud/radar.h b/cl_dll/include/hud/radar.h
+index c84f91a..aac8514 100644
+--- a/cl_dll/include/hud/radar.h
++++ b/cl_dll/include/hud/radar.h
+@@ -30,9 +30,20 @@ public:
+ 	int MsgFunc_HostagePos(const char *pszName, int iSize, void *pbuf);
+ 	int MsgFunc_HostageK(const char *pszName, int iSize, void *pbuf);
+ 	int MsgFunc_Location(const char *pszName, int iSize, void *pbuf);
++
++	void DrawMap( float flTime ); // radar_map.cpp
++	void AddDeath( int victim, const Vector &pos ); // from DeathMsg, when the server sends it
+ private:
+ 
+ 	cvar_t *cl_radartype;
++	cvar_t *cl_radar_zoom;   // 1 like the original, 2 = half as far (dots twice as far apart)
++	cvar_t *cl_radar_names;  // teammates' names at their dots
++	cvar_t *cl_radar_deaths; // an X where a teammate fell, for some seconds
++	cvar_t *cl_radar_map;    // 0 off, 1 overview picture (else walkable places), 2 walkable places
++	cvar_t *cl_radar_map_alpha;
++	cvar_t *cl_radar_health; // teammates' health under their dots (servers that send it)
++
++	struct death_t { Vector pos; float until; } m_Deaths[33];
+ 
+ 	int InitBuiltinTextures();
+ 	void DrawPlayerLocation(int y);
+@@ -49,6 +60,7 @@ private:
+ 	Vector WorldToRadar(const Vector vPlayerOrigin, const Vector vObjectOrigin, const Vector vAngles );
+ 	inline void DrawColoredTexture( int x, int y, int size, byte r, byte g, byte b, byte a, int texHandle );
+ 
++public:
+ 	bool bUseRenderAPI, bTexturesInitialized;
+ 	int hCross, hT, hFlippedT;
+ 	int iMaxRadius;
 diff --git a/cl_dll/menu.cpp b/cl_dll/menu.cpp
 index 6775e27..5dee1ce 100644
 --- a/cl_dll/menu.cpp
@@ -952,10 +2421,77 @@ index b3676d9..3a0953c 100644
  	g_flOldTime = time;
  }
 diff --git a/cl_dll/saytext.cpp b/cl_dll/saytext.cpp
-index f903c70..28a698a 100644
+index f903c70..183a8e1 100644
 --- a/cl_dll/saytext.cpp
 +++ b/cl_dll/saytext.cpp
-@@ -66,6 +66,49 @@ static float flScrollTime = 0;  // the time at which the lines next scroll up
+@@ -58,6 +58,66 @@ static void StripSayTextControlCodes( const char *src, char *dst, int dstSize )
+ 	dst[j] = '\0';
+ }
+ 
++// the chat's colors in the console too (con_chatcolors 1): the console knows 8 colors (^1..^7):
++// \x01 normal -> the console's own color, \x04 green -> green, \x03 / the speaker's name -> the
++// team's color (T red, CT cyan: the console's blue is too dark to read)
++static char TeamConsoleColor( int clientIndex )
++{
++	if( clientIndex < 1 || clientIndex > MAX_PLAYERS )
++		return '7';
++	switch( g_PlayerExtraInfo[clientIndex].teamnumber )
++	{
++	case TEAM_TERRORIST: return '1';
++	case TEAM_CT: return '5';
++	default: return '7';
++	}
++}
++
++static void ColorSayTextForConsole( const char *src, char *dst, int dstSize, int clientIndex )
++{
++	if( !src || dstSize <= 0 )
++		return;
++	const char *name = NULL;
++	if( clientIndex > 0 && clientIndex <= MAX_PLAYERS && g_PlayerInfoList[clientIndex].name && g_PlayerInfoList[clientIndex].name[0] )
++		name = g_PlayerInfoList[clientIndex].name;
++	// the name in the team color, unless the message colors it itself
++	const char *nameAt = name && !strchr( src, '\x03' ) ? strstr( src, name ) : NULL;
++	size_t nameLen = nameAt ? strlen( name ) : 0;
++	char team = TeamConsoleColor( clientIndex );
++	bool colored = false;
++
++	int j = 0;
++	auto put = [&]( char c ) { if( j < dstSize - 1 ) dst[j++] = c; };
++	auto color = [&]( char c ) { if( j < dstSize - 3 ) { dst[j++] = '^'; dst[j++] = c; colored = true; } };
++	for( const char *p = src; *p && j < dstSize - 1; ++p )
++	{
++		if( p == nameAt )
++		{
++			color( team );
++			for( size_t k = 0; k < nameLen && p[k]; k++ ) put( p[k] );
++			p += nameLen - 1;
++			color( '7' );
++			continue;
++		}
++		switch( *p )
++		{
++		case '\x01': color( '7' ); continue;
++		case '\x02': continue;
++		case '\x03': color( team ); continue;
++		case '\x04': color( '2' ); continue;
++		}
++		put( *p );
++	}
++	// back to the console's color before the line end
++	if( colored && j > 0 && dst[j - 1] == '\n' )
++	{
++		j--;
++		color( '7' );
++		put( '\n' );
++	}
++	dst[j] = '\0';
++}
++
+ static char g_szLineBuffer[ MAX_LINES + 1 ][ MAX_CHARS_PER_LINE ];
+ static float *g_pflNameColors[ MAX_LINES + 1 ];
+ static int g_iNameLengths[ MAX_LINES + 1 ];
+@@ -66,6 +126,49 @@ static float flScrollTime = 0;  // the time at which the lines next scroll up
  static int Y_START = 0;
  static int line_height = 0;
  
@@ -1005,16 +2541,18 @@ index f903c70..28a698a 100644
  int CHudSayText :: Init( void )
  {
  	gHUD.AddHudElem( this );
-@@ -78,6 +121,8 @@ int CHudSayText :: Init( void )
+@@ -77,7 +180,10 @@ int CHudSayText :: Init( void )
+ 	m_HUD_saytext =			gEngfuncs.pfnRegisterVariable( "hud_saytext_internal", "1", 0 );
  	m_HUD_saytext_time =	gEngfuncs.pfnRegisterVariable( "hud_saytext_time", "5", 0 );
  	m_HUD_saytext_console =	gEngfuncs.pfnRegisterVariable( "hud_saytext_console", "1", 0 );
++	CVAR_CREATE( "con_chatcolors", "1", FCVAR_ARCHIVE ); // chat colors in the console too
  	m_HUD_saytext_sound = gEngfuncs.pfnRegisterVariable( "hud_saytext_sound", "0", FCVAR_ARCHIVE );
 +	m_HUD_saytext_fontsize = gEngfuncs.pfnRegisterVariable( "hud_saytext_fontsize", "1", FCVAR_ARCHIVE );
 +	m_HUD_saytext_scale = gEngfuncs.pfnRegisterVariable( "hud_saytext_scale", "1", FCVAR_ARCHIVE );
  
  	m_iFlags |= HUD_INTERMISSION; // is always drawn during an intermission
  
-@@ -117,12 +162,43 @@ int ScrollTextUp( void )
+@@ -117,12 +223,43 @@ int ScrollTextUp( void )
  
  int CHudSayText :: Draw( float flTime )
  {
@@ -1060,7 +2598,7 @@ index f903c70..28a698a 100644
  	// make sure the scrolltime is within reasonable bounds,  to guard against the clock being reset
  	flScrollTime = min( flScrollTime, flTime + m_HUD_saytext_time->value );
  
-@@ -311,7 +387,7 @@ int CHudSayText :: MsgFunc_SayText( const char *pszName, int iSize, void *pbuf )
+@@ -311,7 +448,7 @@ int CHudSayText :: MsgFunc_SayText( const char *pszName, int iSize, void *pbuf )
  	{
  		for( int i = 0; i < sizeof( sayTextFmt ) / sizeof( sayTextFmt[0] ); i++ )
  		{
@@ -1069,7 +2607,7 @@ index f903c70..28a698a 100644
  			{
  				fmt_tran = (char*)sayTextFmt[i].value;
  				allowDead = sayTextFmt[i].allowDead;
-@@ -321,6 +397,45 @@ int CHudSayText :: MsgFunc_SayText( const char *pszName, int iSize, void *pbuf )
+@@ -321,6 +458,45 @@ int CHudSayText :: MsgFunc_SayText( const char *pszName, int iSize, void *pbuf )
  		}
  	}
  
@@ -1115,7 +2653,53 @@ index f903c70..28a698a 100644
  	// no translations
  	if( !fmt_tran )
  	{
-@@ -443,6 +558,7 @@ void CHudSayText :: SayTextPrint( const char *pszBuf, int iBufSize, int clientIn
+@@ -352,13 +528,44 @@ int CHudSayText :: MsgFunc_SayText( const char *pszName, int iSize, void *pbuf )
+ 	return 1;
+ }
+ 
++// a letter cut in half is dropped: the server cuts a chat message at 127 bytes, which can fall inside
++// a letter of 2-4 bytes (Cyrillic, Turkish, Chinese...), and the half showed as a wrong letter
++static void DropBrokenLetters( char *s )
++{
++	unsigned char *in = (unsigned char *)s, *out = in;
++	while( *in )
++	{
++		const unsigned char c = *in;
++		int n = c < 0x80 ? 1 : ( c & 0xE0 ) == 0xC0 ? 2 : ( c & 0xF0 ) == 0xE0 ? 3 : ( c & 0xF8 ) == 0xF0 ? 4 : 0;
++		int k = 1;
++		while( k < n && ( in[k] & 0xC0 ) == 0x80 ) k++;
++		if( n && k == n ) { memmove( out, in, n ); out += n; in += n; }
++		else in += n ? k : 1; // a half letter or a stray byte
++	}
++	*out = 0;
++}
++
+ void CHudSayText :: SayTextPrint( const char *pszBuf, int iBufSize, int clientIndex )
+ {
++	char whole[1024];
++	if( pszBuf )
++	{
++		strncpy( whole, pszBuf, sizeof( whole ) - 1 ); whole[sizeof( whole ) - 1] = 0;
++		DropBrokenLetters( whole );
++		pszBuf = whole;
++		iBufSize = strlen( whole );
++	}
+ 	if ( m_HUD_saytext_console->value && pszBuf && *pszBuf )
+ 	{
+ 		// Print it straight to the console
+ 		char szConsoleText[ MAX_CHARS_PER_LINE ];
+-		StripSayTextControlCodes( pszBuf, szConsoleText, sizeof( szConsoleText ) - 1 );
++		static cvar_t *con_chatcolors = gEngfuncs.pfnGetCvarPointer( "con_chatcolors" );
++		if( con_chatcolors && con_chatcolors->value )
++		{
++			if( clientIndex > 0 && clientIndex <= MAX_PLAYERS ) GetPlayerInfo( clientIndex, &g_PlayerInfoList[clientIndex] );
++			ColorSayTextForConsole( pszBuf, szConsoleText, sizeof( szConsoleText ) - 4, clientIndex );
++		}
++		else StripSayTextControlCodes( pszBuf, szConsoleText, sizeof( szConsoleText ) - 1 );
+ 
+ 		// every message is a line of its own in the console: the messages of the plugins (client_print_color
+ 		// and the like) come without a line end, and the next text of the console was glued to them
+@@ -443,6 +650,7 @@ void CHudSayText :: SayTextPrint( const char *pszBuf, int iBufSize, int clientIn
  
  void CHudSayText :: EnsureTextFitsInOneLineAndWrapIfHaveTo( int line )
  {
@@ -1123,7 +2707,40 @@ index f903c70..28a698a 100644
  	int line_width = 0;
  	DrawUtils::ConsoleStringSize(g_szLineBuffer[line], &line_width, &line_height );
  
-@@ -524,3 +640,12 @@ void CHudSayText :: EnsureTextFitsInOneLineAndWrapIfHaveTo( int line )
+@@ -469,20 +677,26 @@ void CHudSayText :: EnsureTextFitsInOneLineAndWrapIfHaveTo( int line )
+ 					break;
+ 			}
+ 
+-			char buf[2];
+-			buf[1] = 0;
++			char buf[5];
++			char *letter = x; // a whole UTF-8 letter: measured, and never cut, as one
++			int n = 1;
++			if ( (unsigned char)*x >= 0xC0 )
++				while ( n < 4 && ( (unsigned char)x[n] & 0xC0 ) == 0x80 )
++					n++;
++			memcpy( buf, x, n );
++			buf[n] = 0;
++			x += n - 1;
+ 
+-			if ( *x == ' ' && x != g_szLineBuffer[line] )  // store each line break,  except for the very first character
+-				last_break = x;
++			if ( *letter == ' ' && letter != g_szLineBuffer[line] )  // store each line break,  except for the very first character
++				last_break = letter;
+ 
+-			buf[0] = *x;  // get the length of the current character
+ 			DrawUtils::ConsoleStringSize( buf, &tmp_len, &line_height );
+ 			length += tmp_len;
+ 
+ 			if ( length > MAX_LINE_WIDTH )
+ 			{  // needs to be broken up
+ 				if ( !last_break )
+-					last_break = x-1;
++					last_break = letter; // before this letter (one byte back could be inside the previous one)
+ 
+ 				x = last_break;
+ 
+@@ -524,3 +738,12 @@ void CHudSayText :: EnsureTextFitsInOneLineAndWrapIfHaveTo( int line )
  		}
  	}
  }
@@ -1242,6 +2859,294 @@ index 244d533..ca5887b 100644
  
  		dst[w++] = *p++;
  	}
+diff --git a/cl_dll/view.cpp b/cl_dll/view.cpp
+index b3a5651..cfaff6b 100644
+--- a/cl_dll/view.cpp
++++ b/cl_dll/view.cpp
+@@ -31,6 +31,7 @@
+ #include "hltv.h"
+ #include "r_studioint.h"
+ #include "com_model.h"
++#include "studio.h"
+ #include "kbutton.h"
+ #include "input.h"
+ #include "com_weapons.h"
+@@ -81,6 +82,15 @@ cvar_t	*cl_bobup;
+ cvar_t	*cl_waterdist;
+ cvar_t	*cl_chasedist;
+ cvar_t	*cl_weaponlag;
++
++// the weapon in your hands: where it sits and how it moves while walking (only the picture,
++// shots go where they always went)
++cvar_t	*viewmodel_offset_x; // right
++cvar_t	*viewmodel_offset_y; // forward
++cvar_t	*viewmodel_offset_z; // up
++cvar_t	*viewmodel_disable_shift; // 1 = no small shift when looking up or down
++cvar_t	*cl_bobstyle; // 0 classic, 1 steady, 2 side to side
++cvar_t	*viewmodel_lag; // weapon sway when turning: 0 off, 1, 2
+ cvar_t	*cl_quakeguns;
+ 
+ // These cvars are not registered (so users can't cheat), so set the ->value field directly
+@@ -176,13 +186,15 @@ float V_CalcBob ( struct ref_params_s *pparams )
+ 	cycle = bobtime - (int)( bobtime / cl_bobcycle->value ) * cl_bobcycle->value;
+ 	cycle /= cl_bobcycle->value;
+ 
+-	if ( cycle < cl_bobup->value )
++	// cl_bobup 0 or 1 would divide by zero below (the weapon would vanish)
++	float bobup = max( 0.01f, min( cl_bobup->value, 0.99f ));
++	if ( cycle < bobup )
+ 	{
+-		cycle = M_PI * cycle / cl_bobup->value;
++		cycle = M_PI * cycle / bobup;
+ 	}
+ 	else
+ 	{
+-		cycle = M_PI + M_PI * ( cycle - cl_bobup->value )/( 1.0 - cl_bobup->value );
++		cycle = M_PI + M_PI * ( cycle - bobup )/( 1.0 - bobup );
+ 	}
+ 
+ 	// bob is proportional to simulated velocity in the xy plane
+@@ -676,6 +688,186 @@ void V_CalcViewModelLag( ref_params_t *pparams, Vector &origin, Vector &angles )
+ 	}
+ }
+ 
++// the weapon's place after the classic code has put it at the eyes: cl_bobstyle 2's own movement
++// and the viewmodel_offset_* settings
++
++/*
++==================
++Weapon inspect ("inspect", Options > Keys "Inspect weapon")
++
++A model that has an animation of its own for it ("inspect" / "lookat" in its name, as custom
++weapon models have) plays that one. The game's own models have none: then the weapon itself is
++turned towards you and back in about 2.5 seconds. Only while the weapon idles (not shooting,
++reloading, drawing or zoomed); anything it does cancels it at once. Only you see it.
++==================
++*/
++static float s_inspectStart = -1.0f;
++static int s_inspectSeq = -1;		// the weapon animation it started from
++static struct model_s *s_inspectModel;
++
++static mstudioseqdesc_t *V_WeaponSeq( cl_entity_t *view, int seq, int *count )
++{
++	if( !view || !view->model || view->model->type != mod_studio )
++		return NULL;
++	studiohdr_t *hdr = (studiohdr_t *)IEngineStudio.Mod_Extradata( view->model );
++	if( !hdr || hdr->numseq <= 0 )
++		return NULL;
++	if( count ) *count = hdr->numseq;
++	if( seq < 0 || seq >= hdr->numseq )
++		return NULL;
++	return (mstudioseqdesc_t *)((byte *)hdr + hdr->seqindex ) + seq;
++}
++
++// the weapon is doing nothing: an idle animation, or the last one has ended
++static bool V_WeaponIdle( cl_entity_t *view )
++{
++	mstudioseqdesc_t *seq = V_WeaponSeq( view, view->curstate.sequence, NULL );
++	if( !seq )
++		return false;
++	if( !strncasecmp( seq->label, "idle", 4 ) || strstr( seq->label, "_idle" ))
++		return true;
++	float length = seq->fps > 0 ? seq->numframes / seq->fps : 0.0f;
++	return gEngfuncs.GetClientTime() - view->curstate.animtime > length + 0.1f;
++}
++
++static void V_Inspect_f( void )
++{
++	cl_entity_t *view = gEngfuncs.GetViewModel();
++	if( !view || !view->model || g_iUser1 || gHUD.m_fPlayerDead || CL_IsDead() )
++		return;
++	if( gHUD.m_iFOV && gHUD.m_iFOV < 90 ) // zoomed
++		return;
++	if( !V_WeaponIdle( view ))
++		return;
++	if( s_inspectStart >= 0 && gEngfuncs.GetClientTime() - s_inspectStart < 0.6f )
++		return;
++
++	// the model's own animation, if it has one
++	int count = 0;
++	V_WeaponSeq( view, 0, &count );
++	for( int i = 0; i < count; i++ )
++	{
++		mstudioseqdesc_t *seq = V_WeaponSeq( view, i, NULL );
++		if( seq && ( strcasestr( seq->label, "inspect" ) || strcasestr( seq->label, "lookat" )))
++		{
++			// the USP / M4A1 without silencer: its own one if there is
++			if( strstr( seq->label, "unsil" ) == NULL && i + 1 < count )
++			{
++				mstudioseqdesc_t *cur = V_WeaponSeq( view, view->curstate.sequence, NULL ), *next = V_WeaponSeq( view, i + 1, NULL );
++				if( cur && next && strstr( cur->label, "unsil" ) && strstr( next->label, "unsil" ))
++					i++;
++			}
++			gEngfuncs.pfnWeaponAnim( i, view->curstate.body );
++			s_inspectStart = -1.0f;
++			return;
++		}
++	}
++
++	s_inspectStart = gEngfuncs.GetClientTime();
++	s_inspectSeq = view->curstate.sequence;
++	s_inspectModel = view->model;
++}
++
++static float V_Smooth( float a, float b, float t )
++{
++	t = max( 0.0f, min( t, 1.0f ));
++	t = t * t * ( 3.0f - 2.0f * t );
++	return a + ( b - a ) * t;
++}
++
++// turned towards you (the side of the weapon), a little over, and back
++static void V_InspectPose( cl_entity_t *view, ref_params_t *pparams )
++{
++	if( s_inspectStart < 0 )
++		return;
++	const float length = 2.6f;
++	float t = gEngfuncs.GetClientTime() - s_inspectStart;
++	bool zoomed = gHUD.m_iFOV && gHUD.m_iFOV < 90;
++	if( t < 0 || t > length || view->model != s_inspectModel || zoomed || g_iUser1 || CL_IsDead()
++		|| ( view->curstate.sequence != s_inspectSeq && !V_WeaponIdle( view )))
++	{
++		s_inspectStart = -1.0f;
++		return;
++	}
++	// key poses: { time, pitch, yaw, roll, right, forward, up }
++	static const float keys[][7] =
++	{
++		{ 0.00f,   0,  0,   0,  0,  0, 0 },
++		{ 0.45f,  -6, 24, -28, -3, -2, 1.5f },
++		{ 1.30f,  -4, 30, -34, -3.5f, -2, 1.5f },
++		{ 1.75f,   8, 14,  12, -2, -1, 0.5f },
++		{ 2.10f,   6, 10,  10, -1.5f, -1, 0.5f },
++		{ 2.60f,   0,  0,   0,  0,  0, 0 },
++	};
++	int k = 0;
++	while( k < (int)( sizeof( keys ) / sizeof( keys[0] )) - 2 && t > keys[k + 1][0] )
++		k++;
++	float f = ( t - keys[k][0] ) / ( keys[k + 1][0] - keys[k][0] );
++	float v[6];
++	for( int i = 0; i < 6; i++ )
++		v[i] = V_Smooth( keys[k][i + 1], keys[k + 1][i + 1], f );
++	view->angles[PITCH] += v[0];
++	view->angles[YAW] += v[1];
++	view->angles[ROLL] += v[2];
++	for( int i = 0; i < 3; i++ )
++		view->origin[i] += pparams->right[i] * v[3] + pparams->forward[i] * v[4] + pparams->up[i] * v[5];
++}
++
++static void V_PlaceViewModel( ref_params_t *pparams, cl_entity_t *view )
++{
++	static float phase, amount;
++	Vector move( viewmodel_offset_x->value, viewmodel_offset_y->value, viewmodel_offset_z->value );
++	for( int i = 0; i < 3; i++ )
++		move[i] = max( -10.0f, min( move[i], 10.0f ));
++
++	if( cl_bobstyle->value == 2.0f )
++	{
++		// one step to each side in 0.8 s at running speed, the weapon dips in the middle of each:
++		// a lying "8". Eases in and out, and stops in the air
++		float speed = pparams->onground > 0 ? min( pparams->simvel.Make2D().Length() / 250.0f, 1.0f ) : 0.0f;
++		float dt = max( 0.0f, min( pparams->frametime, 0.1f ));
++		amount += ( speed - amount ) * min( 1.0f, dt * 8.0f );
++		phase = fmod( phase + dt * ( M_PI * 2.0f / 0.8f ) * ( 0.5f + 0.5f * amount ), M_PI * 2.0f );
++		move.x += sin( phase ) * 0.55f * amount;
++		move.z -= fabs( cos( phase )) * 0.35f * amount;
++		move.y -= 0.4f * amount;
++	}
++	else
++		phase = amount = 0.0f;
++
++	if( move.x || move.y || move.z )
++	{
++		for( int i = 0; i < 3; i++ )
++			view->origin[i] += pparams->right[i] * move.x + pparams->forward[i] * move.y + pparams->up[i] * move.z;
++	}
++	V_InspectPose( view, pparams );
++
++	// the weapon lags a little behind when you turn and catches up (viewmodel_lag: 0 off, 1 normal, 2 strong)
++	static float lagYaw, lagPitch, lastYaw, lastPitch;
++	static bool lagInit;
++	float lag = max( 0.0f, min( viewmodel_lag->value, 2.0f ));
++	float dt = max( 0.0f, min( pparams->frametime, 0.1f ));
++	if( lag > 0.0f && dt > 0.0f && lagInit )
++	{
++		float dyaw = pparams->viewangles[YAW] - lastYaw, dpitch = pparams->viewangles[PITCH] - lastPitch;
++		while( dyaw > 180.0f ) dyaw -= 360.0f;
++		while( dyaw < -180.0f ) dyaw += 360.0f;
++		float ty = max( -5.0f, min( -dyaw / dt * 0.010f * lag, 5.0f ));
++		float tp = max( -4.0f, min( -dpitch / dt * 0.008f * lag, 4.0f ));
++		float k = min( 1.0f, dt * 12.0f );
++		lagYaw += ( ty - lagYaw ) * k;
++		lagPitch += ( tp - lagPitch ) * k;
++		view->angles[YAW] += lagYaw;
++		view->angles[PITCH] -= lagPitch;
++		for( int i = 0; i < 3; i++ )
++			view->origin[i] += pparams->right[i] * ( lagYaw * 0.12f ) + pparams->up[i] * ( lagPitch * 0.10f );
++	}
++	else lagYaw = lagPitch = 0.0f;
++	lastYaw = pparams->viewangles[YAW];
++	lastPitch = pparams->viewangles[PITCH];
++	lagInit = true;
++}
++
+ /*
+ ==================
+ V_CalcRefdef
+@@ -865,21 +1057,31 @@ void V_CalcNormalRefdef ( struct ref_params_s *pparams )
+ 	// Let the viewmodel shake at about 10% of the amplitude
+ 	gEngfuncs.V_ApplyShake( view->origin, view->angles, 0.9 );
+ 
+-	for ( i = 0; i < 3; i++ )
++	view->origin[2] += bob; // with the eyes
++	if ( cl_bobstyle->value == 0.0f )
+ 	{
+-		view->origin[ i ] += bob * 0.4 * pparams->forward[ i ];
+-	}
+-	view->origin[2] += bob;
++		for ( i = 0; i < 3; i++ )
++		{
++			view->origin[ i ] += bob * 0.4 * pparams->forward[ i ];
++		}
+ 
+-	// throw in a little tilt.
+-	view->angles[YAW]   -= bob * 0.5;
+-	view->angles[ROLL]  -= bob * 1;
+-	view->angles[PITCH] -= bob * 0.3;
++		// throw in a little tilt.
++		view->angles[YAW]   -= bob * 0.5;
++		view->angles[ROLL]  -= bob * 1;
++		view->angles[PITCH] -= bob * 0.3;
++	}
+ 
+ 	// pushing the view origin down off of the same X/Z plane as the ent's origin will give the
+ 	// gun a very nice 'shifting' effect when the player looks up/down. If there is a problem
+ 	// with view model distortion, this may be a cause. (SJB).
+-	view->origin[2] -= 1;
++	if ( viewmodel_disable_shift->value )
++	{
++		VectorSubtract( view->origin, pparams->up, view->origin );
++	}
++	else
++		view->origin[2] -= 1;
++
++	V_PlaceViewModel( pparams, view );
+ 
+ 	// fudge position around to keep amount of weapon visible
+ 	// roughly equal with different FOV
+@@ -1890,4 +2092,12 @@ void V_Init (void)
+ 
+ 	cl_quakeguns		= gEngfuncs.pfnRegisterVariable( "cl_quakeguns", "0", FCVAR_ARCHIVE );
+ 	cl_weaponlag		= gEngfuncs.pfnRegisterVariable( "cl_weaponlag", "0", FCVAR_ARCHIVE );
++
++	viewmodel_offset_x	= gEngfuncs.pfnRegisterVariable( "viewmodel_offset_x", "0", FCVAR_ARCHIVE );
++	viewmodel_offset_y	= gEngfuncs.pfnRegisterVariable( "viewmodel_offset_y", "0", FCVAR_ARCHIVE );
++	viewmodel_offset_z	= gEngfuncs.pfnRegisterVariable( "viewmodel_offset_z", "0", FCVAR_ARCHIVE );
++	viewmodel_disable_shift	= gEngfuncs.pfnRegisterVariable( "viewmodel_disable_shift", "0", FCVAR_ARCHIVE );
++	cl_bobstyle		= gEngfuncs.pfnRegisterVariable( "cl_bobstyle", "0", FCVAR_ARCHIVE );
++	gEngfuncs.pfnAddCommand( "inspect", V_Inspect_f );
++	viewmodel_lag		= gEngfuncs.pfnRegisterVariable( "viewmodel_lag", "0", FCVAR_ARCHIVE );
+ }
 diff --git a/game_shared/voice_status_hud.cpp b/game_shared/voice_status_hud.cpp
 index 0c4e85d..7a87d0f 100644
 --- a/game_shared/voice_status_hud.cpp

@@ -4,6 +4,9 @@ with the player's own Steam Web API key. The native version of steam-list.py (sa
 needs nothing installed: no Python, no Xcode. Only macOS's own curl for the HTTPS requests.
 
 usage: server_list KEYFILE OUTFILE        (writes "ip:port" lines; exit 0 = new list written)
+       server_list --master HOST:PORT OUTFILE   (a classic master server's list instead, e.g.
+         ms.tsarvar.com:27010, the one NextClient offers: asked with Valve's master protocol, then
+         every server asked like below and the ones with fake signs dropped)
 
 Steam Web API IGameServersService/GetServerList returns at most 10 000 rows per call and the fakes
 alone are >100 000 listings, so (like fakeservers.link) the query is split into smaller buckets
@@ -44,6 +47,7 @@ answer and pass the checks (Steam's answer differs from call to call).
 #include <sys/time.h>
 #include <time.h>
 #include <unistd.h>
+#include <netdb.h>
 
 #define CAP ( 10000 - 20 )
 #define ENDPOINT "https://api.steampowered.com/IGameServersService/GetServerList/v1/"
@@ -681,8 +685,93 @@ static int Unroutable( uint32_t ip )
 }
 static int CmpStr( const void *a, const void *b ) { return strcmp( *(char *const *)a, *(char *const *)b ); }
 
+/* a classic master server (Valve's master protocol over UDP): '1', region, the last address got
+   ("0.0.0.0:0" at first), the filter; each answer is FF FF FF FF 66 0A and 6 byte addresses, the
+   last one 0.0.0.0:0 when the list is complete */
+static int MasterList( const char *hostport, const char *out )
+{
+	char host[256]; int port = 27010;
+	snprintf( host, sizeof host, "%s", hostport );
+	char *colon = strrchr( host, ':' );
+	if( colon ) { *colon = 0; port = atoi( colon + 1 ); }
+	if( port < 1 || port > 65535 || !host[0] ) { fprintf( stderr, "bad master address %s\n", hostport ); return 1; }
+	struct addrinfo hints = { 0 }, *res = NULL;
+	hints.ai_family = AF_INET; hints.ai_socktype = SOCK_DGRAM;
+	if( getaddrinfo( host, NULL, &hints, &res ) || !res ) { fprintf( stderr, "can't find %s\n", host ); return 1; }
+	struct sockaddr_in ms = *(struct sockaddr_in *)res->ai_addr;
+	freeaddrinfo( res );
+	ms.sin_port = htons( port );
+	int sock = socket( AF_INET, SOCK_DGRAM, 0 );
+	if( sock < 0 ) return 1;
+	double t0 = Now( );
+
+	int cap = 4096, n = 0;
+	uint32_t *ips = malloc( cap * sizeof *ips ); uint16_t *ports = malloc( cap * sizeof *ports );
+	char seed[32] = "0.0.0.0:0";
+	int done = 0, pages = 0;
+	while( !done && pages < 2000 && n < 60000 )
+	{
+		unsigned char q[128];
+		int ql = snprintf( (char *)q, sizeof q, "1%c%s%c\\gamedir\\cstrike%c", 0xFF, seed, 0, 0 );
+		unsigned char buf[2048]; int got = -1;
+		for( int attempt = 0; attempt < 3 && got < 6; attempt++ )
+		{
+			sendto( sock, q, ql, 0, (struct sockaddr *)&ms, sizeof ms );
+			fd_set fs; FD_ZERO( &fs ); FD_SET( sock, &fs );
+			struct timeval tv = { 3, 0 };
+			if( select( sock + 1, &fs, NULL, NULL, &tv ) > 0 )
+				got = recv( sock, buf, sizeof buf, 0 );
+		}
+		if( got < 6 || memcmp( buf, "\xFF\xFF\xFF\xFF\x66\x0A", 6 )) { if( !pages ) { fprintf( stderr, "the master server didn't answer\n" ); return 1; } break; }
+		pages++;
+		uint32_t lastIp = 0; uint16_t lastPort = 0; int any = 0;
+		for( int o = 6; o + 6 <= got; o += 6 )
+		{
+			uint32_t ip = ( (uint32_t)buf[o] << 24 ) | ( buf[o + 1] << 16 ) | ( buf[o + 2] << 8 ) | buf[o + 3];
+			uint16_t pt = ( buf[o + 4] << 8 ) | buf[o + 5];
+			if( !ip && !pt ) { done = 1; break; }
+			lastIp = ip; lastPort = pt; any = 1;
+			if( Unroutable( ip ) || !pt || MapGet( &seen, AddrKey( ip, pt ))) continue;
+			MapAdd( &seen, AddrKey( ip, pt ), 1 );
+			if( n == cap ) { cap *= 2; ips = Grow( ips, cap * sizeof *ips ); ports = Grow( ports, cap * sizeof *ports ); }
+			ips[n] = ip; ports[n] = pt; n++;
+		}
+		if( !any ) break;
+		AddrStr( lastIp, lastPort, seed );
+	}
+	close( sock );
+	printf( "master %s: %d servers in %d answers\n", hostport, n, pages );
+	if( !n ) { fprintf( stderr, "no servers, keeping the old list\n" ); return 1; }
+
+	LoadCountries( out );
+	char *bad = calloc( n, 1 ), *answered = calloc( n, 1 );
+	Probe( ips, ports, n, bad, answered );
+	char **lines = malloc( n * sizeof *lines );
+	int kept = 0, dropped = 0;
+	for( int i = 0; i < n; i++ )
+	{
+		if( bad[i] ) { dropped++; continue; }
+		lines[kept] = malloc( 24 ); AddrStr( ips[i], ports[i], lines[kept] ); kept++;
+	}
+	if( !kept ) { fprintf( stderr, "no servers left, keeping the old list\n" ); return 1; }
+	qsort( lines, kept, sizeof *lines, CmpStr );
+	char tmp[2048];
+	snprintf( tmp, sizeof tmp, "%s.tmp", out );
+	FILE *f = fopen( tmp, "w" );
+	if( !f ) { fprintf( stderr, "can't write %s\n", tmp ); return 1; }
+	for( int i = 0; i < kept; i++ ) fprintf( f, "%s\n", lines[i] );
+	if( fclose( f ) != 0 || rename( tmp, out ) != 0 ) { fprintf( stderr, "can't write %s\n", out ); unlink( tmp ); return 1; }
+	printf( "%d kept, %d hidden (fake signs), %.0f s\n", kept, dropped, Now( ) - t0 );
+	return 0;
+}
+
 int main( int argc, char **argv )
 {
+	if( argc >= 4 && !strcmp( argv[1], "--master" ))
+	{
+		setvbuf( stdout, NULL, _IOLBF, 0 );
+		return MasterList( argv[2], argv[3] );
+	}
 	if( argc < 3 ) { fprintf( stderr, "usage: %s KEYFILE OUTFILE\n", argv[0] ); return 1; }
 	setvbuf( stdout, NULL, _IOLBF, 0 );
 	{

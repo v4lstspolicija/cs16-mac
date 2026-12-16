@@ -194,6 +194,9 @@ static int AvatarTry( uint64_t id )
 	fwrite( hd, 1, 18, f );
 	for( uint32_t i = 0; i < w * h; i++ ) { uint8_t b[4] = { px[i*4+2], px[i*4+1], px[i*4], px[i*4+3] }; fwrite( b, 1, 4, f ); }
 	fclose( f ); rename( tmp, path );
+	/* an older "no avatar" mark would hide it in the scoreboard */
+	snprintf( path, sizeof path, "%s/%llu.none", dir, (unsigned long long)id );
+	unlink( path );
 	return 1;
 }
 
@@ -265,6 +268,15 @@ static void StatusWrite( void )
 	fclose( f ); rename( tmp, path );
 }
 
+/* no ticket: tell the game at once, so it joins with its own non-Steam login instead of waiting */
+static void SendRefused( int s, int challenge )
+{
+	uint8_t out[11 + 4];
+	memcpy( out, "sb_refused\n", 11 );
+	memcpy( out + 11, &challenge, 4 );
+	SendFrame( s, out, sizeof out );
+}
+
 static void Handle( int s, char *cmd )
 {
 	if( !strncmp( cmd, "sb_gamedir ", 11 ))
@@ -280,10 +292,11 @@ static void Handle( int s, char *cmd )
 		uint32_t ip; uint16_t port;
 		if( sscanf( cmd + 11, "%63s %llu %d %d", adr, &sid, &secure, &challenge ) != 4 || !ParseAdr( adr, &ip, &port ))
 		{ logf_( "bad request: %s", cmd ); return; }
-		if( !SteamStart( )) return; // the game then times out and says so
+		if( !SteamStart( )) { SendRefused( s, challenge ); return; }
+		if( !SLoggedOn( user )) { logf_( "Steam isn't logged in: no ticket for %s", adr ); SendRefused( s, challenge ); return; }
 		uint8_t ticket[2048];
 		int n = SInitiate( user, ticket, sizeof ticket, sid, ip, port, secure );
-		if( n <= 0 ) { logf_( "Steam gave no ticket for %s", adr ); return; }
+		if( n <= 0 ) { logf_( "Steam gave no ticket for %s", adr ); SendRefused( s, challenge ); return; }
 		uint64_t me = SGetSteamID( user );
 		uint8_t out[11 + 4 + 8 + 4 + 2048];
 		size_t o = 0;
@@ -311,10 +324,15 @@ static void Handle( int s, char *cmd )
 			const char *base = getenv( "XASH3D_BASEDIR" );
 			char sh[2048];
 			snprintf( sh, sizeof sh,
-				"D=\"%s/cstrike/avatars\"; I=%llu; mkdir -p \"$D\"; [ -e \"$D/$I.tga\" ] || [ -e \"$D/$I.none\" ] || [ -e \"$D/$I.web\" ] || {"
-				" : > \"$D/$I.web\"; U=$(curl -fsS --max-time 8 \"https://steamcommunity.com/profiles/$I/?xml=1\" | grep -o '<avatarMedium><!\\[CDATA\\[[^]]*' | sed 's/.*CDATA.//');"
-				" if [ -n \"$U\" ] && curl -fsS --max-time 8 -o \"$D/$I.jpg\" \"$U\" && sips -s format tga -z 64 64 \"$D/$I.jpg\" --out \"$D/$I.t.tga\" >/dev/null 2>&1;"
-				" then mv -f \"$D/$I.t.tga\" \"$D/$I.tga\"; else : > \"$D/$I.none\"; fi; rm -f \"$D/$I.jpg\" \"$D/$I.web\"; } &",
+				/* kept a week (a new picture then shows), "none" a day; a failed download (no internet,
+				   Steam's site down) leaves nothing, so the next join asks again */
+				"D=\"%s/cstrike/avatars\"; I=%llu; mkdir -p \"$D\"; find \"$D\" -name \"$I.tga\" -mtime +7 -delete; find \"$D\" -name \"$I.none\" -mtime +1 -delete;"
+				" find \"$D\" -name \"$I.web\" -mmin +2 -delete; [ -e \"$D/$I.tga\" ] || [ -e \"$D/$I.none\" ] || [ -e \"$D/$I.web\" ] || {"
+				" : > \"$D/$I.web\"; if X=$(curl -fsS --max-time 8 \"https://steamcommunity.com/profiles/$I/?xml=1\"); then"
+				" U=$(printf '%%s' \"$X\" | grep -o '<avatarMedium><!\\[CDATA\\[[^]]*' | sed 's/.*CDATA.//');"
+				" if [ -z \"$U\" ]; then case \"$X\" in *\"<profile>\"*|*\"<response>\"*) : > \"$D/$I.none\";; esac;"
+				" elif curl -fsS --max-time 8 -o \"$D/$I.jpg\" \"$U\" && sips -s format tga -z 64 64 \"$D/$I.jpg\" --out \"$D/$I.t.tga\" >/dev/null 2>&1;"
+				" then mv -f \"$D/$I.t.tga\" \"$D/$I.tga\"; fi; fi; rm -f \"$D/$I.jpg\" \"$D/$I.web\"; } &",
 				base ? base : ".", (unsigned long long)id );
 			system( sh );
 			return;

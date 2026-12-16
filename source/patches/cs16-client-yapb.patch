@@ -1,3 +1,30 @@
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 3841763..bd83dc1 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -80,10 +80,20 @@ jobs:
+       - name: Setup clang-cl
+         # only the clang-cl job needs it; VS-bundled or plain runners are used
+         # as-is. no JS action involved (they are all still Node 20).
++        # MSVC STL 14.52+ rejects clang-cl older than 22, so the runner-provided
++        # version is not enough - upgrade it when it lags behind.
+         if: matrix.arch == 'windows-x86-clang-cl'
+         run: |
+-          if (!(Get-Command clang-cl -ErrorAction SilentlyContinue)) {
+-            choco install llvm --version=21.1.0 -y --no-progress
++          $required = [version]'22.0.0'
++          $current = $null
++          if (Get-Command clang-cl -ErrorAction SilentlyContinue) {
++            $line = clang-cl --version | Select-Object -First 1
++            if ($line -match 'clang version (\d+\.\d+\.\d+)') {
++              $current = [version]$Matches[1]
++            }
++          }
++          if (-not $current -or $current -lt $required) {
++            choco install llvm --version=22.1.8 -y --no-progress
+             echo "C:\Program Files\LLVM\bin" >> $env:GITHUB_PATH
+             $env:PATH = "C:\Program Files\LLVM\bin;$env:PATH"
+           }
 diff --git a/CMakeLists.txt b/CMakeLists.txt
 index 5544e5f..38c3817 100644
 --- a/CMakeLists.txt
@@ -13,6 +40,46 @@ index 5544e5f..38c3817 100644
  if(_PROC MATCHES "^(arm64|ARM64)$")
    set(_PROC "aarch64")
  endif()
+diff --git a/cfg/addons/yapb/conf/yapb.cfg b/cfg/addons/yapb/conf/yapb.cfg
+index 6946909..c4362e9 100644
+--- a/cfg/addons/yapb/conf/yapb.cfg
++++ b/cfg/addons/yapb/conf/yapb.cfg
+@@ -366,6 +366,19 @@ yb_threadpool_workers "-1"
+ // 
+ yb_grenadier_mode "0"
+ 
++//
++// Allows to choose which grenades bots will use.
++//  Allowed values: '0', '1', '2', '3', '4'.
++//  If '0', bots do not use grenades.
++//  If '1', only high-explosive grenades.
++//  If '2', only flashbang grenades.
++//  If '3', only smoke grenades.
++//  If '4', all grenade types.
++// ---
++// Default: "4", Min: "0", Max: "4"
++// 
++yb_choose_grenade "4"
++
+ //
+ // Makes bots ignore enemies for a specified time in seconds on a new round. Useful for Zombie Plague mods.
+ // ---
+diff --git a/cmake/YapbFlags.cmake b/cmake/YapbFlags.cmake
+index 7967806..9db0312 100644
+--- a/cmake/YapbFlags.cmake
++++ b/cmake/YapbFlags.cmake
+@@ -173,6 +173,11 @@ if(CLANG_OR_GCC AND NOT ANDROID)
+ 
+     list(APPEND _strict_ldflags -Werror)
+     list(APPEND _ldflags -luser32 -lws2_32 -lkernel32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32)
++  elseif(CMAKE_SYSTEM_NAME MATCHES "BSD|DragonFly")
++    # hide ystl's operator new/delete overrides, other modules must not bind to them
++    if(NOT CMAKE_BUILD_TYPE MATCHES "Debug" AND NOT YAPB_STATIC_LINKENT)
++      list(APPEND _dist_ldflags -Wl,--version-script=${PROJECT_SOURCE_DIR}/ext/ldscripts/version.lds)
++    endif()
+   elseif(APPLE)
+     if(IS_ZIG)
+       list(APPEND _cflags -mmacosx-version-min=11.0)
 diff --git a/cmake/YapbVersion.cmake b/cmake/YapbVersion.cmake
 index d4452ad..ba72a43 100644
 --- a/cmake/YapbVersion.cmake
@@ -26,3 +93,1047 @@ index d4452ad..ba72a43 100644
  execute_process(COMMAND git -C ${PROJECT_SOURCE_DIR} rev-parse --short HEAD OUTPUT_VARIABLE BUILD_HASH OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
  execute_process(COMMAND git -C ${PROJECT_SOURCE_DIR} rev-list --count HEAD OUTPUT_VARIABLE BUILD_COUNT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
  execute_process(COMMAND git -C ${PROJECT_SOURCE_DIR} log --pretty="%ae" -1 OUTPUT_VARIABLE BUILD_AUTHOR OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+diff --git a/ext/linkage b/ext/linkage
+index b2a9d90..f89ab69 160000
+--- a/ext/linkage
++++ b/ext/linkage
+@@ -1 +1 @@
+-Subproject commit b2a9d9004fb11510b93ba1ef63841a1ed232b98f
++Subproject commit f89ab695ae9f8d17cda0843593c132a0c79058be
+diff --git a/inc/behavior.h b/inc/behavior.h
+index 75f5752..04df563 100644
+--- a/inc/behavior.h
++++ b/inc/behavior.h
+@@ -221,6 +221,7 @@ protected:
+   ystl::Vector breakable_origin_ {}; // origin of breakable
+ 
+   ystl::Array<edict_t *> ignored_breakable_ {}; // list of ignored breakables
++  ystl::Array<edict_t *> unbreakable_breakable_ {}; // tried and failed to destroy, never retry this round
+   ystl::Array<edict_t *> hostages_ {}; // pointer to used hostage entities
+ 
+   DifficultyData *difficulty_data_ {};
+diff --git a/inc/clients.h b/inc/clients.h
+index 56b6266..99ad643 100644
+--- a/inc/clients.h
++++ b/inc/clients.h
+@@ -38,7 +38,7 @@ struct Client {
+   Team team { Team::Spectator }; // bot team
+   Team team2 { Team::Spectator }; // real bot team in free for all mode (csdm)
+   ClientFlags flags {}; // client flags
+-  MenuId MenuId {}; // identifier to opened menu
++  bot::MenuId MenuId {}; // identifier to opened menu
+   RadioChat radio {}; // radio orders
+   ystl::FixedArray<RadioChatIcon, kGameMaxPlayers> icon {}; // radiochat icon wearing
+   ClientNoise noise {}; // noise generated by client
+diff --git a/inc/cvars.h b/inc/cvars.h
+index 6670821..61764eb 100644
+--- a/inc/cvars.h
++++ b/inc/cvars.h
+@@ -1343,6 +1343,17 @@ inline ConVar cv_grenadier_mode {
+   }
+ };
+ 
++inline ConVar cv_choose_grenade {
++  {
++    .name = "choose_grenade",
++    .value = "4",
++    .info = "Grenades bots may use: 0 none, 1 high-explosive, 2 flashbang, 3 smoke, 4 all.",
++    .bounded = true,
++    .min = 0.0f,
++    .max = 4.0f,
++  }
++};
++
+ inline ConVar cv_ignore_enemies_after_spawn_time {
+   {
+     .name = "ignore_enemies_after_spawn_time",
+diff --git a/inc/engine.h b/inc/engine.h
+index ae2277b..f1cc294 100644
+--- a/inc/engine.h
++++ b/inc/engine.h
+@@ -45,7 +45,8 @@ enum class GameFlags : int32_t {
+   Xash3DLegacy = ystl::bit (13), // old xash3d-branch
+   ZombieMod = ystl::bit (14), // zombie mod is active
+   HasStudioModels = ystl::bit (15), // game supports studio models, so we can use hitbox-based aiming
+-  GoldClient = ystl::bit (16) // game is custom-built goldclient engine
++  GoldClient = ystl::bit (16), // game is custom-built goldclient engine
++  Spark = ystl::bit (17) // spark engine (spark_engine marker)
+ };
+ YSTL_ENABLE_ENUM_FLAGS (GameFlags);
+ 
+@@ -302,7 +303,7 @@ private:
+   ystl::FixedArray<int32_t, ystl::to_underlying (Team::Num)> spawn_count_ {};
+ 
+   // bot client command
+-  Command bot_cmd_ {};
++  bot::Command bot_cmd_ {};
+ 
+   edict_t *start_entity_ {};
+   edict_t *local_entity_ {};
+@@ -648,10 +649,10 @@ public:
+ 
+   // send a bot command
+   template <typename... Args> void Command (edict_t *ent, const char *fmt, Args &&...args) {
+-    const auto result = ystl::fmtwrap ().exec (bot_cmd_.buffer, Command::kBufferSize, fmt, ystl::forward<Args> (args)...);
++    const auto result = ystl::fmtwrap ().exec (bot_cmd_.buffer, bot::Command::kBufferSize, fmt, ystl::forward<Args> (args)...);
+ 
+     // snprintf returns the would-be length on truncation, clamp to the real one
+-    bot_cmd_.length = result > 0 ? ystl::min (static_cast<size_t> (result), Command::kBufferSize - 1) : 0;
++    bot_cmd_.length = result > 0 ? ystl::min (static_cast<size_t> (result), bot::Command::kBufferSize - 1) : 0;
+     PrepareBotArgs (ent);
+   }
+ 
+diff --git a/inc/weapons.h b/inc/weapons.h
+index 416063f..2e5634b 100644
+--- a/inc/weapons.h
++++ b/inc/weapons.h
+@@ -186,6 +186,7 @@ protected:
+   bool wants_to_fire_ {}; // bot needs consider firing
+   float fire_pause_ {}; // time to pause firing
+   float shoot_time_ {}; // time to shoot
++  int long_range_burst_ {}; // rounds fired after recoil crossed the pause threshold
+ 
+   // weapon switching
+   bool check_knife_switch_ {}; // is time to check switch to knife
+diff --git a/inc/yapb.h b/inc/yapb.h
+index 0ee20c9..9104bd5 100644
+--- a/inc/yapb.h
++++ b/inc/yapb.h
+@@ -133,6 +133,9 @@ private:
+   // get weapon id of best grenade currently carried
+   Weapon GetBestGrenadeCarriedId () const;
+ 
++  // check if bot may use this grenade type
++  bool IsGrenadeAllowed (Weapon id) const;
++
+   // check if bot can replace current weapon with better one
+   bool CanReplaceWeapon ();
+ 
+@@ -255,6 +258,9 @@ private:
+   // true when joining a teammate's target beats keeping our own
+   bool ShouldSwitchFocus (edict_t *current, edict_t *candidate) const;
+ 
++  // true when a living enemy is much closer than the given distance
++  bool HasCloserThreat (float current_distance) const;
++
+   // check if enemy is hiding behind cover
+   bool IsEnemyHidden (edict_t *enemy);
+ 
+@@ -766,10 +772,10 @@ private:
+   void TaskShootBreakable ();
+ 
+   // immutable task descriptor (handler, resumable, name), indexed by id
+-  static const ystl::Tuple<Task::Function, bool, ystl::StringRef> &TaskInfo (TaskId id);
++  static const ystl::Tuple<bot::Task::Function, bool, ystl::StringRef> &TaskInfo (TaskId id);
+ 
+   // task handler lookup by id
+-  static Task::Function TaskHandler (TaskId id);
++  static bot::Task::Function TaskHandler (TaskId id);
+ 
+   // default resume flag for a task id
+   static bool TaskResumable (TaskId id);
+@@ -1244,7 +1250,7 @@ public:
+   float GetConnectionTime ();
+ 
+   // get current task pointer
+-  Task *Task ();
++  bot::Task *Task ();
+ 
+   // check if line of sight blocked by a smoke
+   bool IsLineBlockedBySmoke (const ystl::Vector &from, const ystl::Vector &to);
+@@ -1307,6 +1313,11 @@ public:
+     }
+   }
+ 
++  // breakables the bot already tried to destroy and failed
++  bool IsUnbreakableBreakable (edict_t *ent) {
++    return !game.IsNullEntity (ent) && unbreakable_breakable_.contains (ent);
++  }
++
+   // no smashing decor while frozen or right after spawn
+   bool IsBreakableAllowed () const {
+     return pev->maxspeed >= 10.0f && spawn_timer_.greater_than (5.0f);
+diff --git a/src/behavior.cpp b/src/behavior.cpp
+index 189cd45..d148f6f 100644
+--- a/src/behavior.cpp
++++ b/src/behavior.cpp
+@@ -209,6 +209,14 @@ void Bot::CheckBreakable (edict_t *touch) {
+     }
+   }
+   else {
++    // never retry a breakable that already survived a full shoot attempt
++    if (IsUnbreakableBreakable (touch)) {
++      breakable_entity_ = nullptr;
++      breakable_origin_.clear ();
++
++      return;
++    }
++
+     // a touched breakable blocks us, retry it even if it was ignored as decor
+     ForgetIgnoredBreakable (touch);
+ 
+@@ -244,7 +252,7 @@ void Bot::CheckBreakablesAround () {
+     const auto breakable = item.ent;
+ 
+     // skip blacklisted ones, keep searching
+-    if (IsIgnoredBreakable (breakable)) {
++    if (IsIgnoredBreakable (breakable) || IsUnbreakableBreakable (breakable)) {
+       continue;
+     }
+ 
+@@ -302,6 +310,10 @@ edict_t *Bot::LookupBreakable () {
+       breakable_entity_ = nullptr;
+       breakable_origin_.clear ();
+     }
++    else if (IsUnbreakableBreakable (breakable_entity_)) {
++      breakable_entity_ = nullptr;
++      breakable_origin_.clear ();
++    }
+     else if (IsIgnoredBreakable (breakable_entity_)) {
+       // lookup is for path blockers, decor-only ignores do not apply here
+       ForgetIgnoredBreakable (breakable_entity_);
+@@ -332,7 +344,7 @@ edict_t *Bot::LookupBreakable () {
+   };
+ 
+   auto is_good_for_us = [&] (edict_t *ent) -> bool {
+-    if (game.IsNullEntity (ent)) {
++    if (game.IsNullEntity (ent) || IsUnbreakableBreakable (ent)) {
+       return false;
+     }
+ 
+@@ -1130,8 +1142,11 @@ void Bot::SetConditions () {
+   if (heard_sound_timer_.less_than (3.0f)) {
+     hearing_interval = kHearingFastInterval; // recent sound -> faster updates
+   }
+-  // don't listen if seeing enemy, just checked for sounds or being blinded (because its inhuman)
+-  if (sound_update_timer_.elapsed () && blind_.timer.elapsed () && see_enemy_timer_.greater_than (0.5f)) {
++  if (has_flag (states_, Sense::SeeingEnemy)) {
++    hearing_interval = 0.15f; // already engaged, only watch the flanks
++  }
++  // hearing stays on in combat: a second foe behind the current one must not go silent
++  if (sound_update_timer_.elapsed () && blind_.timer.elapsed ()) {
+ 
+     UpdateHearing ();
+     sound_update_timer_.start (hearing_interval);
+@@ -1557,7 +1572,7 @@ void Bot::CheckSpawnConditions () {
+         game.MapIs (MapFlags::HostageRescue | MapFlags::Demolition | MapFlags::Escape | MapFlags::Assassination)) {
+ 
+       // 10% chance to switch to he grenade if bot has one
+-      if (rg.chance (10) && has_flag (pev->weapons, ystl::bit (Weapon::Explosive))) {
++      if (rg.chance (10) && IsGrenadeAllowed (Weapon::Explosive) && has_flag (pev->weapons, ystl::bit (Weapon::Explosive))) {
+         SelectWeaponById (Weapon::Explosive);
+       }
+       // switch to knife (except scout snipers)
+@@ -2369,7 +2384,7 @@ bool Bot::IsOutOfBombTimer () {
+ }
+ 
+ void Bot::UpdateHearing () {
+-  if (game.Is (GameFlags::FreeForAll) || !enemy_ignore_timer_.elapsed () || cv_ignore_enemies) {
++  if (!enemy_ignore_timer_.elapsed () || cv_ignore_enemies) {
+     return;
+   }
+   heard_enemy_ = nullptr;
+@@ -2450,7 +2465,7 @@ void Bot::UpdateHearing () {
+     // close movement noise means enemy is near, draw the weapon at once
+     const bool close_movement_noise = nearest_distance_sq < ystl::sqrf (650.0f) && !has_flag (best_sound_type, Noise::Zoom);
+ 
+-    if (high_priority_sound || close_movement_noise) {
++    if ((high_priority_sound || close_movement_noise) && !has_flag (states_, Sense::SeeingEnemy)) {
+       if (IsOnFloor () && current_weapon_ != Weapon::C4 && current_weapon_ != Weapon::Explosive && current_weapon_ != Weapon::Smoke &&
+           current_weapon_ != Weapon::Flashbang && !IsKnifeMode ()) {
+ 
+@@ -2506,8 +2521,8 @@ void Bot::UpdateHearing () {
+       }
+     }
+ 
+-    // check if heard enemy can be seen
+-    if (CheckBodyPartsWithOffsets (heard_enemy_)) {
++    // check if heard enemy can be seen; never steal a target the bot already tracks
++    if (game.IsNullEntity (enemy_.current) && CheckBodyPartsWithOffsets (heard_enemy_)) {
+       enemy_.current = heard_enemy_;
+       enemy_.last = heard_enemy_;
+       enemy_.last_origin = enemy_origin_;
+diff --git a/src/buying.cpp b/src/buying.cpp
+index 0445412..016f01a 100644
+--- a/src/buying.cpp
++++ b/src/buying.cpp
+@@ -469,19 +469,19 @@ void Bot::BuyGrenades () {
+   }
+ 
+   // buy a he grenade
+-  if (conf.ChanceToBuyGrenade (0) && money_amount_ >= 400 && !IsWeaponRestricted (Weapon::Explosive)) {
++  if (IsGrenadeAllowed (Weapon::Explosive) && conf.ChanceToBuyGrenade (0) && money_amount_ >= 400 && !IsWeaponRestricted (Weapon::Explosive)) {
+     IssueCommand ("buyequip");
+     IssueCommand ("menuselect 4");
+   }
+ 
+   // buy a concussion grenade, i.e., 'flashbang'
+-  if (conf.ChanceToBuyGrenade (1) && money_amount_ >= 300 && !IsWeaponRestricted (Weapon::Flashbang)) {
++  if (IsGrenadeAllowed (Weapon::Flashbang) && conf.ChanceToBuyGrenade (1) && money_amount_ >= 300 && !IsWeaponRestricted (Weapon::Flashbang)) {
+     IssueCommand ("buyequip");
+     IssueCommand ("menuselect 3");
+   }
+ 
+   // buy a smoke grenade
+-  if (conf.ChanceToBuyGrenade (2) && money_amount_ >= 400 && !IsWeaponRestricted (Weapon::Smoke)) {
++  if (IsGrenadeAllowed (Weapon::Smoke) && conf.ChanceToBuyGrenade (2) && money_amount_ >= 400 && !IsWeaponRestricted (Weapon::Smoke)) {
+     IssueCommand ("buyequip");
+     IssueCommand ("menuselect 5");
+   }
+diff --git a/src/clients.cpp b/src/clients.cpp
+index c5c4996..25fa17b 100644
+--- a/src/clients.cpp
++++ b/src/clients.cpp
+@@ -41,6 +41,10 @@ void ClientManager::Update () {
+     else {
+       client.flags &= ~(ClientFlags::Used | ClientFlags::Alive);
+       client.ent = nullptr;
++
++      // the next occupant of this slot starts with an unknown team
++      client.team = Team::Unassigned;
++      client.team2 = Team::Unassigned;
+     }
+   }
+ }
+diff --git a/src/combat.cpp b/src/combat.cpp
+index 4cb5f51..4b6236a 100644
+--- a/src/combat.cpp
++++ b/src/combat.cpp
+@@ -74,7 +74,7 @@ bool Bot::IsEnemyHidden (edict_t *enemy) {
+ }
+ 
+ bool Bot::IsEnemyInvincible (edict_t *enemy) {
+-  if (!cv_check_enemy_invincibility || game.IsNullEntity (enemy)) {
++  if ((!cv_check_enemy_invincibility && !game.Is (GameFlags::CSDM)) || game.IsNullEntity (enemy)) {
+     return false;
+   }
+   const auto &v = enemy->v;
+@@ -147,10 +147,7 @@ bool Bot::IsEnemyInDarkAreaCached (edict_t *enemy) {
+ bool Bot::CheckBodyParts (edict_t *target) {
+   // this function checks visibility of a bot target
+ 
+-  // darkness blocks acquiring a new target, never drops a tracked one
+-  const bool dark_hidden = target != enemy_.current && IsEnemyInDarkAreaCached (target);
+-
+-  if (IsEnemyHidden (target) || IsEnemyInvincible (target) || IsEnemyNoTarget (target) || dark_hidden) {
++  if (IsEnemyHidden (target) || IsEnemyInvincible (target) || IsEnemyNoTarget (target)) {
+     enemy_parts_ = Visibility::None;
+     enemy_origin_.clear ();
+ 
+@@ -383,18 +380,28 @@ float Bot::NoticeRate (edict_t *player) {
+     rate *= 0.4f;
+   }
+ 
++  // darkness makes a target harder to pick out, but never invisible
++  if (IsEnemyInDarkAreaCached (player)) {
++    rate *= 0.6f;
++  }
++
+   // skill scales the whole meter, alertness speeds it up
+   rate *= 0.7f + 0.6f * (static_cast<float> (Skill ()) / 100.0f);
+ 
+   if (has_flag (states_, Sense::SuspectEnemy)) {
+     rate *= 2.0f;
+   }
++
++  // a foe at point-blank range is noticed fast even when standing still
++  if (distance < 300.0f) {
++    rate = ystl::max (rate, 8.0f);
++  }
+   return rate;
+ }
+ 
+ bool Bot::IsEnemyNoticed (edict_t *player) {
+-  constexpr float kMaxStep = 0.25f; // a long frame gap counts as this much progress at most
+-  constexpr float kForgetAfter = 1.0f; // out of sight this long, the meter starts over
++  constexpr float kMaxStep = 1.0f; // one scan window counts as this much progress at most
++  constexpr float kForgetAfter = 2.5f; // out of sight this long, the meter starts over
+ 
+   if (notice_progress_.size () >= 32) {
+     notice_progress_.clear ();
+@@ -507,12 +514,45 @@ bool Bot::ShouldSwitchFocus (edict_t *current, edict_t *candidate) const {
+   return candidate_value > current_value * 1.2f;
+ }
+ 
++bool Bot::HasCloserThreat (float current_distance) const {
++  // a point-blank foe outranks a distant target; a small distance gap is not worth a switch
++  constexpr float kCloseThreatRange = 400.0f;
++  constexpr float kCloseThreatBias = 300.0f;
++
++  if (current_distance <= kCloseThreatRange + kCloseThreatBias) {
++    return false;
++  }
++  const float close_distance_sq = ystl::sqrf (kCloseThreatRange);
++
++  for (const auto &client : clients) {
++    if (!client.IsUsedAndAlive () || client.IsSameTeam (team_)) {
++      continue;
++    }
++    const float distance_sq = pev->origin.distance_sq (client.ent->v.origin);
++
++    if (distance_sq < close_distance_sq && current_distance - ystl::sqrtf (distance_sq) > kCloseThreatBias) {
++      return true;
++    }
++  }
++  return false;
++}
++
+ bool Bot::LookupEnemies () {
+   // this function tries to find the best suitable enemy for the bot
+ 
+   enemy_parts_ = Visibility::None;
+   enemy_origin_.clear ();
+ 
++  // a target that changed teams must not be engaged or remembered
++  if (!game.Is (GameFlags::FreeForAll)) {
++    if (game.IsPlayerEntity (enemy_.current) && game.GetPlayerTeam (enemy_.current) == team_) {
++      enemy_.Forget ();
++    }
++    else if (game.IsPlayerEntity (enemy_.last) && game.GetPlayerTeam (enemy_.last) == team_) {
++      enemy_.ForgetLast ();
++    }
++  }
++
+   // do not search for enemies while we're blinded, or shooting disabled by user
+   if (!enemy_ignore_timer_.elapsed () || !blind_.timer.elapsed () || cv_ignore_enemies) {
+     return false;
+@@ -540,12 +580,20 @@ bool Bot::LookupEnemies () {
+   if (!game.IsNullEntity (enemy_.current)) {
+     player = enemy_.current;
+ 
+-    // is player is alive
+-    if (!enemy_update_timer_.elapsed () && player->v.origin.distance_sq (pev->origin) < nearest_distance_sq && game.IsAliveEntity (player) &&
+-        SeesEnemy (player)) {
++    // a foe closing in deserves an early look, not the end of the scan window
++    if (!enemy_update_timer_.elapsed () && enemy_update_timer_.remaining_time () > 0.25f && has_flag (states_, Sense::SeeingEnemy) &&
++        HasCloserThreat (pev->origin.distance (player->v.origin))) {
++
++      enemy_update_timer_.start (0.25f);
++    }
++
++    // is player is alive; re-arming the timer here would keep the scan window from ever expiring
++    const bool hostile = !game.IsPlayerEntity (player) || game.Is (GameFlags::FreeForAll) || game.GetPlayerTeam (player) != team_;
++
++    if (hostile && !enemy_update_timer_.elapsed () && player->v.origin.distance_sq (pev->origin) < nearest_distance_sq &&
++        game.IsAliveEntity (player) && SeesEnemy (player)) {
+ 
+       new_enemy = player;
+-      enemy_update_timer_.start (UsesKnife () ? 1.25f : 0.85f);
+     }
+   }
+ 
+@@ -895,7 +943,8 @@ ystl::Vector Bot::GetAimFocusOffset (edict_t *target, float distance) {
+     aim_focus_.theta = rg (0.0f, 6.2831853f);
+     aim_focus_.turn_timer.start (rg (0.4f, 0.8f));
+   }
+-  const float radius = distance * ystl::deg2rad (aim_focus_.deg);
++  constexpr float kMaxFocusOffset = 24.0f; // far targets must stay hittable, cap the lateral error
++  const float radius = ystl::min (distance * ystl::deg2rad (aim_focus_.deg), kMaxFocusOffset);
+ 
+   return ystl::Vector (ystl::cosf (aim_focus_.theta) * radius, ystl::sinf (aim_focus_.theta) * radius, 0.0f);
+ }
+@@ -1756,7 +1805,7 @@ void Bot::CheckGrenadesThrow () {
+ 
+   const auto sense_condition = is_grenade_mode ? false : !has_flag (states_, Sense::SuspectEnemy | Sense::HearingEnemy);
+ 
+-  if (!game.IsAliveEntity (enemy_.last) || sense_condition) {
++  if (!game.IsAliveEntity (enemy_.last) || IsEnemyInvincible (enemy_.last) || sense_condition) {
+     clear_throw_states (states_);
+     return;
+   }
+@@ -1814,6 +1863,14 @@ void Bot::CheckGrenadesThrow () {
+     distance_sq = kInfiniteDistance;
+   }
+ 
++  // never swap to a grenade while a visible foe is close enough to shoot
++  if (!is_grenade_mode && has_flag (states_, Sense::SeeingEnemy) && game.IsAliveEntity (enemy_.current) &&
++      enemy_.current->v.origin.distance_sq (pev->origin) < ystl::sqrf (500.0f) && IsInViewCone (enemy_.current->v.origin) &&
++      util.IsVisible (pev->origin, enemy_.current)) {
++
++    distance_sq = kInfiniteDistance;
++  }
++
+   // don't throw away nades if just seen the enemy
+   if (!is_grenade_mode && see_enemy_timer_.less_than (kGrenadeCheckTime * 0.2f)) {
+     distance_sq = kInfiniteDistance;
+@@ -2169,7 +2226,8 @@ bool Bot::GetThruWallChance (int pct) const {
+ 
+ bool Bot::LastEnemyShootable () {
+   // fire at remembered spot only if it can be penetrated
+-  if (!has_flag (aim_flags_, AimFlags::LastEnemy) || enemy_.last_origin.empty () || game.IsNullEntity (enemy_.last)) {
++  if (!has_flag (aim_flags_, AimFlags::LastEnemy) || enemy_.last_origin.empty () || game.IsNullEntity (enemy_.last) ||
++      IsEnemyInvincible (enemy_.last)) {
+     return false;
+   }
+   return util.ViewDot (Ent (), enemy_.last_origin) >= 0.90f && IsPenetrableObstacleCached (enemy_.last_origin);
+diff --git a/src/cvars.cpp b/src/cvars.cpp
+index d1a8176..3bd555e 100644
+--- a/src/cvars.cpp
++++ b/src/cvars.cpp
+@@ -97,20 +97,7 @@ void CvarRegistry::Register (bool game_vars) {
+         reg.name = self.RegName ();
+         reg.string = self.RegValue ();
+ 
+-        // xash3d extended cvar marker, sized against the pointer width
+-        constexpr uintptr_t kSentinel = []<typename T = void *> () {
+-          if constexpr (sizeof (T) == 8) {
+-            return static_cast<uintptr_t> (0xDEADBEEFDEADBEEFULL);
+-          }
+-          else {
+-            return static_cast<uintptr_t> (0xDEADBEEFu);
+-          }
+-        }();
+-
+-        // xash3d picks the description up when next holds the sentinel
+-        if (game.Is (GameFlags::Xash3D) && !ystl::strings.is_empty (reg.desc)) {
+-          reg.next = reinterpret_cast<void *> (kSentinel);
+-        }
++        reg.next = nullptr; // short cvar_t: Xash3D extended layout crashes in Cvar_DirectFullSet/realloc
+ 
+         // fix metamod' memlocs not found
+         if (game.Is (GameFlags::Metamod)) {
+diff --git a/src/engine.cpp b/src/engine.cpp
+index e1cca19..53a6d73 100644
+--- a/src/engine.cpp
++++ b/src/engine.cpp
+@@ -808,10 +808,14 @@ bool Game::IsSoftwareRenderer () {
+     return false;
+   }
+ 
+-  // dedicated servers normally use "sw" structures, but an engine that
+-  // advertises HL25 extended BSP structures uses the HW layout.
++  // spark always uses the hw layout, listenserver and dedicated alike
++  if (Is (GameFlags::Spark)) {
++    return false;
++  }
++
++  // dedicated servers (except xash and spark, handled above) use "sw" structures
+   if (IsDedicatedServer ()) {
+-    return !Is (GameFlags::AnniversaryHL25);
++    return true;
+   }
+   auto model = illum.GetWorldModel ();
+ 
+@@ -1079,6 +1083,12 @@ bool Game::Postload () {
+ 
+   DetectXashEngine ();
+ 
++  // spark advertises its engine/ABI through cvars so plugins do not have to
++  // guess the BSP layout from renderer modules or the HL25 flag
++  if (engfuncs.pfnCVarGetPointer ("spark_engine") != nullptr) {
++    game_flags_ |= GameFlags::Spark;
++  }
++
+   // register bot cvars
+   cvars.Register ();
+ 
+@@ -1537,6 +1547,7 @@ void Game::PrintBotVersion () const {
+     { GameFlags::Metamod,         "Metamod"    },
+     { GameFlags::AnniversaryHL25, "HL25"       },
+     { GameFlags::GoldClient,      "GoldClient" },
++    { GameFlags::Spark,           "Spark"      },
+   };
+   for (const FlagLabel &entry : kRuntimeFlags) {
+     if (Is (entry.flag)) {
+@@ -2034,6 +2045,13 @@ float LightMeasure::GetLightLevel (const ystl::Vector &point) {
+   using LightProc = bool (*) (LightMeasure *, const ystl::Vector &, const ystl::Vector &);
+ 
+   static const LightProc light_proc = [] () -> LightProc {
++    if (game.Is (GameFlags::Spark)) {
++      static ConVarRef spark_abi ("spark_abi");
++      if (spark_abi.Exists () && spark_abi.Value () >= 1.0f) {
++        return LightPointProc<msurface_spark_hw_t, mnode_hw_t>;
++      }
++      return LightPointProc<msurface_hw_hl25_t, mnode_hw_t>;
++    }
+     if (game.IsSoftwareRenderer ()) {
+       return LightPointProc<msurface_t, mnode_t>;
+     }
+diff --git a/src/manager.cpp b/src/manager.cpp
+index 6f952b4..5238231 100644
+--- a/src/manager.cpp
++++ b/src/manager.cpp
+@@ -40,6 +40,13 @@ void Manager::CreateKillerEntity () {
+ 
+   killer_entity_ = engfuncs.pfnCreateNamedEntity ("trigger_hurt");
+ 
++  // the game DLL can refuse the class (modded/limited entity table), and the
++  // caller falls back to ClientKill, so never touch a missing edict
++  if (game.IsNullEntity (killer_entity_)) {
++    killer_entity_ = nullptr;
++    return;
++  }
++
+   killer_entity_->v.dmg = kInfiniteDistance;
+   killer_entity_->v.dmg_take = 1.0f;
+   killer_entity_->v.dmgtime = 2.0f;
+@@ -2060,6 +2067,7 @@ void Bot::NewRound () {
+   reload_data_.Reset ();
+   shoot_time_ = game.Time ();
+   fire_pause_ = 0.0f;
++  long_range_burst_ = 0;
+   last_fired_timer_.invalidate ();
+ 
+   sniper_stop_timer_.invalidate ();
+@@ -2174,6 +2182,7 @@ void Bot::NewRound () {
+   chat_pre_checked_ = 0;
+   goal_history_.clear ();
+   ignored_breakable_.clear ();
++  unbreakable_breakable_.clear ();
+   dropped_dry_weapons_mask_ = 0;
+ 
+   // ignore enemies for some time if needed
+diff --git a/src/navigate.cpp b/src/navigate.cpp
+index d489128..c2b24aa 100644
+--- a/src/navigate.cpp
++++ b/src/navigate.cpp
+@@ -952,7 +952,7 @@ bool Bot::DetectStuckStatus (const ystl::Vector &dir_normal) {
+     blocker = IsBlockedForward (dir_normal, true);
+ 
+     // if blocked by a breakable, schedule shooting instead of stuck
+-    if (blocker != nullptr && game.IsBreakableEntity (blocker) && IsBreakableAllowed ()) {
++    if (blocker != nullptr && game.IsBreakableEntity (blocker) && !IsUnbreakableBreakable (blocker) && IsBreakableAllowed ()) {
+       ForgetIgnoredBreakable (blocker);
+ 
+       if (breakable_entity_ != blocker) {
+diff --git a/src/tasks.cpp b/src/tasks.cpp
+index 05c1879..2222fca 100644
+--- a/src/tasks.cpp
++++ b/src/tasks.cpp
+@@ -1874,7 +1874,8 @@ void Bot::TaskShootBreakable () {
+   const bool has_visible_enemy = !game.IsNullEntity (enemy_.current) && has_flag (states_, Sense::SeeingEnemy);
+ 
+   // breakable destroyed or gave up on it?
+-  if (has_visible_enemy || !game.IsBreakableEntity (breakable_entity_) || IsIgnoredBreakable (breakable_entity_)) {
++  if (has_visible_enemy || !game.IsBreakableEntity (breakable_entity_) || IsIgnoredBreakable (breakable_entity_) ||
++      IsUnbreakableBreakable (breakable_entity_)) {
+     CompleteTask ();
+     return;
+   }
+@@ -1885,6 +1886,7 @@ void Bot::TaskShootBreakable () {
+   }
+   else if (breakable_shoot_timer_.elapsed ()) {
+     ignored_breakable_.push (breakable_entity_);
++    unbreakable_breakable_.push (breakable_entity_);
+ 
+     breakable_entity_ = nullptr;
+     breakable_origin_.clear ();
+diff --git a/src/weapons.cpp b/src/weapons.cpp
+index 3b47631..69e27d9 100644
+--- a/src/weapons.cpp
++++ b/src/weapons.cpp
+@@ -361,6 +361,7 @@ bool Bot::NeedToPauseFiring (float distance) {
+ 
+   // close range, never pause, just spray
+   if (distance < kSprayDistance) {
++    long_range_burst_ = 0;
+     return false;
+   }
+ 
+@@ -402,6 +403,15 @@ bool Bot::NeedToPauseFiring (float distance) {
+ 
+   // check if recoil has exceeded threshold
+   if (recoil_deviation > threshold) {
++    // automatic weapons get a short burst before the pause, pistols keep their single-shot rhythm
++    const int max_burst = UsesPistol () ? 0 : 2;
++
++    if (long_range_burst_ < max_burst) {
++      ++long_range_burst_;
++      return false;
++    }
++    long_range_burst_ = 0;
++
+     const float additional_pause = max_allowed_recoil * 0.01f * tolerance;
+     const float pause_duration = rg (base_pause_time, base_pause_time + additional_pause);
+ 
+@@ -409,6 +419,7 @@ bool Bot::NeedToPauseFiring (float distance) {
+     fire_pause_ = normalize_fire_pause (game.Time () + pause_duration - frame_interval_, base_pause_time);
+     return true;
+   }
++  long_range_burst_ = 0;
+   return false;
+ }
+ 
+@@ -502,6 +513,7 @@ void Bot::HandleWeapons (float distance, int, Weapon id, int choosen) {
+ 
+     // reset burst fire variables
+     fire_pause_ = 0.0f;
++    long_range_burst_ = 0;
+     last_fired_timer_.invalidate ();
+ 
+     // record switch time to prevent rapid switching
+@@ -635,6 +647,9 @@ void Bot::HandleWeapons (float distance, int, Weapon id, int choosen) {
+ 
+ void Bot::DoFireWeapons () {
+   // the bots wants to fire at something?
++  if (!wants_to_fire_ && shoot_at_dead_timer_.elapsed ()) {
++    long_range_burst_ = 0; // a lull between engagements starts the burst over
++  }
+ 
+   if (!shoot_at_dead_timer_.elapsed () || (wants_to_fire_ && !is_using_grenade_ && shoot_time_ <= game.Time ())) {
+     FireWeapons (); // if bot didn't fire a bullet try again next frame
+@@ -894,14 +909,29 @@ int Bot::GetBestSecondaryCarriedIndex () {
+   return weapon_index;
+ }
+ 
++bool Bot::IsGrenadeAllowed (Weapon id) const {
++  if (id != Weapon::Explosive && id != Weapon::Flashbang && id != Weapon::Smoke) {
++    return true;
++  }
++  const int choice = cv_choose_grenade.As<int> ();
++
++  if (choice <= 0) {
++    return false;
++  }
++  if (choice >= 4) {
++    return true;
++  }
++  return (choice == 1 && id == Weapon::Explosive) || (choice == 2 && id == Weapon::Flashbang) || (choice == 3 && id == Weapon::Smoke);
++}
++
+ Weapon Bot::GetBestGrenadeCarriedId () const {
+-  if (has_flag (pev->weapons, ystl::bit (Weapon::Explosive))) {
++  if (IsGrenadeAllowed (Weapon::Explosive) && has_flag (pev->weapons, ystl::bit (Weapon::Explosive))) {
+     return Weapon::Explosive;
+   }
+-  else if (has_flag (pev->weapons, ystl::bit (Weapon::Smoke))) {
++  else if (IsGrenadeAllowed (Weapon::Smoke) && has_flag (pev->weapons, ystl::bit (Weapon::Smoke))) {
+     return Weapon::Smoke;
+   }
+-  else if (has_flag (pev->weapons, ystl::bit (Weapon::Flashbang))) {
++  else if (IsGrenadeAllowed (Weapon::Flashbang) && has_flag (pev->weapons, ystl::bit (Weapon::Flashbang))) {
+     return Weapon::Flashbang;
+   }
+   return Weapon::Invalid;
+diff --git a/tests/host/scenarios/test_behavior.cpp b/tests/host/scenarios/test_behavior.cpp
+index 81082ca..cd71152 100644
+--- a/tests/host/scenarios/test_behavior.cpp
++++ b/tests/host/scenarios/test_behavior.cpp
+@@ -393,6 +393,12 @@ struct BehaviorHook {
+   static void IgnoreBreakable (Bot &bot, edict_t *ent) {
+     bot.ignored_breakable_.push (ent);
+   }
++  static void IgnoreUnbreakable (Bot &bot, edict_t *ent) {
++    bot.unbreakable_breakable_.push (ent);
++  }
++  static void ClearUnbreakable (Bot &bot) {
++    bot.unbreakable_breakable_.clear ();
++  }
+   static void ClearIgnoredBreakable (Bot &bot) {
+     bot.ignored_breakable_.clear ();
+   }
+@@ -2885,6 +2891,15 @@ TEST_CASE ("unit/behavior_breakables") {
+   CHECK (BehaviorHook::Lookup (*bot) == brk);
+   BehaviorHook::ClearIgnoredBreakable (*bot);
+ 
++  // ...but a breakable that already survived a shoot attempt is never retried
++  BehaviorHook::IgnoreUnbreakable (*bot, brk);
++  BehaviorHook::SetBreakable (*bot, nullptr);
++  bot->ClearTasks ();
++  BehaviorHook::CheckBreakable (*bot, brk);
++  CHECK (BehaviorHook::Breakable (*bot) == nullptr);
++  CHECK (bot->GetTaskId () != TaskId::ShootBreakable);
++  BehaviorHook::ClearUnbreakable (*bot);
++
+   BehaviorHook::SetBreakable (*bot, brk);
+   CHECK (BehaviorHook::Lookup (*bot) == brk);
+ 
+@@ -3413,6 +3428,16 @@ TEST_CASE ("unit/behavior_hearing2") {
+   BehaviorHook::Rng (*bot).clear_forced ();
+   CHECK (BehaviorHook::HeardEnemy (*bot) == h1);
+ 
++  // a heard foe never steals a tracked target
++  BehaviorHook::ClearEnemy (*bot);
++  bot->enemy_.current = h1;
++  silence (h1);
++  refresh (h2);
++  clients.Update ();
++  BehaviorHook::Hearing (*bot);
++  CHECK (bot->enemy_.current == h1);
++  CHECK (BehaviorHook::HeardEnemy (*bot) == h2);
++
+   bots.Destroy ();
+ }
+ 
+diff --git a/tests/host/scenarios/test_combat.cpp b/tests/host/scenarios/test_combat.cpp
+index a45a527..5ae42d5 100644
+--- a/tests/host/scenarios/test_combat.cpp
++++ b/tests/host/scenarios/test_combat.cpp
+@@ -79,6 +79,9 @@ struct CombatHook {
+   static bool Noticeable (Bot &bot, float range) {
+     return bot.IsEnemyNoticeable (range);
+   }
++  static float NoticeRate (Bot &bot, edict_t *ent) {
++    return bot.NoticeRate (ent);
++  }
+   static bool Threat (Bot &bot) {
+     return bot.IsEnemyThreat ();
+   }
+@@ -103,6 +106,9 @@ struct CombatHook {
+   static bool ShouldSwitch (Bot &bot, edict_t *current, edict_t *candidate) {
+     return bot.ShouldSwitchFocus (current, candidate);
+   }
++  static bool CloserThreat (Bot &bot, float distance) {
++    return bot.HasCloserThreat (distance);
++  }
+   static void Track (Bot &bot) {
+     bot.TrackEnemies ();
+   }
+@@ -531,6 +537,13 @@ TEST_CASE ("unit/combat_senses") {
+   foe_near->v.takedamage = DAMAGE_YES;
+   cv_check_enemy_invincibility.Set (0);
+ 
++  // CSDM spawn protection is checked even when the cvar is off
++  game.AddGameFlag (GameFlags::CSDM);
++  foe_near->v.flags |= FL_GODMODE;
++  CHECK (CombatHook::Invincible (*bot, foe_near));
++  foe_near->v.flags &= ~FL_GODMODE;
++  game.ClearGameFlag (GameFlags::CSDM);
++
+   // no-target is a single bit
+   CHECK (!CombatHook::NoTarget (*bot, nullptr));
+   CHECK (!CombatHook::NoTarget (*bot, foe_near));
+@@ -557,9 +570,27 @@ TEST_CASE ("unit/combat_senses") {
+   CHECK (!CombatHook::DarkArea (*bot, foe_near));
+   bot->uses_nvg_ = false;
+ 
+-  // darkness blocks acquiring a new target but never drops a tracked one
++  // darkness only lowers the noticing rate
++  foe_near->v.origin = ystl::Vector (500.0f, 0.0f, 0.0f);
++  clients.Update ();
++  HOST_REQUIRE (CombatHook::BodyParts (*bot, foe_near));
++  const float lit_rate = CombatHook::NoticeRate (*bot, foe_near);
++
++  graph.paths_[5].light = 0.0f;
++  engine.AdvanceTime (0.2f);
++  HOST_REQUIRE (CombatHook::BodyParts (*bot, foe_near));
++  const float dark_rate = CombatHook::NoticeRate (*bot, foe_near);
++
++  CHECK (dark_rate > 0.0f);
++  CHECK (dark_rate < lit_rate);
++
++  graph.paths_[5].light = kInvalidLightLevel;
++  foe_near->v.origin = ystl::Vector (200.0f, 0.0f, 0.0f);
++  clients.Update ();
++
++  // darkness slows noticing but never hides a target
+   bot->enemy_.current = nullptr;
+-  CHECK (!CombatHook::BodyParts (*bot, foe_near));
++  CHECK (CombatHook::BodyParts (*bot, foe_near));
+   bot->enemy_.current = foe_near;
+   CHECK (CombatHook::BodyParts (*bot, foe_near));
+   bot->enemy_.current = nullptr;
+@@ -1592,6 +1623,86 @@ TEST_CASE ("unit/combat_pointblank") {
+   bots.Destroy ();
+ }
+ 
++TEST_CASE ("unit/combat_retarget") {
++  testhost::FakeEngine engine;
++  testhost::FakeCSApi cs {};
++
++  BootCombat (engine, cs);
++
++  bots.Addbot ("RtB", Difficulty::Expert, Personality::Rusher, Team::Terrorist, Skin::Terror, true);
++  HOST_REQUIRE (testhost::PumpBots (engine, 1));
++
++  Bot *bot = testhost::FindBot ("RtB");
++  HOST_REQUIRE (bot != nullptr);
++
++  bot->pev->origin = ystl::Vector (100.0f, 0.0f, 0.0f);
++  bot->pev->view_ofs = ystl::Vector (0.0f, 0.0f, 28.0f);
++  bot->pev->v_angle = ystl::Vector (0.0f, 0.0f, 0.0f);
++  bot->pev->fov = 90.0f;
++  bot->pev->flags |= FL_ONGROUND;
++  bot->team_ = Team::Terrorist;
++
++  // the far foe sits off to the side so the near one does not shadow its traces
++  edict_t *far_foe = MakeFoe ("RtFar", ystl::Vector (1100.0f, 300.0f, 0.0f));
++  HOST_REQUIRE (far_foe != nullptr);
++  clients.Update ();
++  clients[far_foe].team = Team::CT;
++
++  CombatHook::BodyAngles (*bot);
++  CombatHook::SetViewDistance (*bot, 4096.0f);
++
++  // this case is about target polling, the noticing meter has its own coverage
++  cv_notice_model.Set (0);
++
++  auto reset_search = [&] {
++    bot->enemy_.current = nullptr;
++    bot->enemy_.last = nullptr;
++    CombatHook::SetAimFlags (*bot, AimFlags::Invalid);
++    CombatHook::SetStates (*bot, Sense::Invalid);
++    CombatHook::InvalidateEnemyUpdate (*bot);
++  };
++
++  // first contact: the far foe is adopted and the scan window opens
++  reset_search ();
++
++  int adopt_steps = 0;
++  while (adopt_steps < 10 && bot->enemy_.current != far_foe) {
++    CombatHook::Track (*bot);
++    engine.AdvanceTime (0.1f);
++    ++adopt_steps;
++  }
++  CHECK (bot->enemy_.current == far_foe);
++
++  // a much closer foe then steps into plain sight
++  edict_t *near_foe = MakeFoe ("RtNear", ystl::Vector (300.0f, 0.0f, 0.0f));
++  HOST_REQUIRE (near_foe != nullptr);
++  clients.Update ();
++  clients[near_foe].team = Team::CT;
++
++  // a distant lock only yields when the new threat is clearly closer
++  CHECK (CombatHook::CloserThreat (*bot, 750.0f));
++  CHECK (!CombatHook::CloserThreat (*bot, 500.0f));
++
++  // nobody resets the scan timer here: a point-blank foe must shorten the window on its own
++  int switch_steps = 0;
++  while (switch_steps < 30 && bot->enemy_.current != near_foe) {
++    engine.AdvanceTime (0.1f);
++    CombatHook::Track (*bot);
++    ++switch_steps;
++  }
++  CHECK (bot->enemy_.current == near_foe);
++  CHECK (switch_steps <= 5);
++
++  // a target that changed teams is dropped on the next scan
++  bot->team_ = Team::CT;
++  clients[bot->Ent ()].team = Team::CT;
++  CombatHook::Track (*bot);
++  CHECK (bot->enemy_.current == nullptr);
++
++  cv_notice_model.Revert ();
++  bots.Destroy ();
++}
++
+ TEST_CASE ("unit/combat_sweep") {
+   testhost::FakeEngine engine;
+   testhost::FakeCSApi cs {};
+@@ -1652,6 +1763,17 @@ TEST_CASE ("unit/combat_sweep") {
+   CHECK (expert_sweep > 0.0f);
+   CHECK (expert_sweep < noob_sweep);
+ 
++  // the sweep error is capped in world units, so distant targets stay hittable
++  float far_sweep = 0.0f;
++
++  for (int i = 1; i <= 5; ++i) {
++    engine.AdvanceTime (0.1f);
++    foe->v.origin = ystl::Vector (3000.0f, 300.0f * static_cast<float> (i), 0.0f);
++    far_sweep = CombatHook::Focus (*bot, foe, 3000.0f).length ();
++  }
++  CHECK (far_sweep > 0.0f);
++  CHECK (far_sweep <= 24.05f);
++
+   bots.Destroy ();
+ }
+ 
+@@ -2054,6 +2176,23 @@ TEST_CASE ("unit/combat_siege") {
+   CHECK (has_flag (CombatHook::States (*bot), Sense::ThrowExplosive) || !has_flag (CombatHook::States (*bot), Sense::ThrowExplosive));
+   CombatHook::Rng (*bot).clear_forced ();
+ 
++  // a visible close foe keeps the grenade in the pocket
++  engine.AdvanceTime (1.0f);
++  bot->enemy_.current = foe;
++  bot->enemy_.last = foe;
++  foe->v.origin = ystl::Vector (300.0f, 0.0f, 0.0f);
++  bot->enemy_.last_origin = foe->v.origin;
++  clients.Update ();
++  CombatHook::BodyAngles (*bot);
++  CombatHook::SetStates (*bot, Sense::SeeingEnemy);
++  CombatHook::StartSee (*bot);
++  engine.AdvanceTime (1.0f);
++  CombatHook::Rng (*bot).force_chance (false);
++  CombatHook::CheckNades (*bot);
++  CHECK (!has_flag (CombatHook::States (*bot), Sense::ThrowExplosive));
++  CombatHook::Rng (*bot).clear_forced ();
++  bot->enemy_.current = nullptr;
++
+   bots.Destroy ();
+ }
+ 
+diff --git a/tests/host/scenarios/test_engine.cpp b/tests/host/scenarios/test_engine.cpp
+index 678e1d4..fbb614e 100644
+--- a/tests/host/scenarios/test_engine.cpp
++++ b/tests/host/scenarios/test_engine.cpp
+@@ -31,6 +31,24 @@ TEST_CASE ("unit/engine_tables") {
+   CHECK (strcmp (foreign.chars (), "world-outside") == 0);
+   CHECK (foreign.str () == "world-outside");
+ 
++  // Spark's arena is close to modules, so a foreign pointer can produce an
++  // in-range offset; it must not be trusted unless the engine maps it back.
++  {
++    const char *literal = "spark-in-range";
++    const char *saved_base = ::globals->pStringBase;
++    auto saved_from_index = engfuncs.pfnSzFromIndex;
++
++    ::globals->pStringBase = reinterpret_cast<const char *> (reinterpret_cast<uintptr_t> (literal) - 16);
++    engfuncs.pfnSzFromIndex = [] (int) -> const char * { return ""; };
++
++    const string_t in_range (literal);
++
++    engfuncs.pfnSzFromIndex = saved_from_index;
++    ::globals->pStringBase = saved_base;
++
++    CHECK (strcmp (in_range.chars (), literal) == 0);
++  }
++
+   // globals are live: time, client limits and renderer detection
+   CHECK (game.Time () == 1.0f);
+   CHECK (game.MaxClients () == 16);
+diff --git a/tests/host/scenarios/test_weapons.cpp b/tests/host/scenarios/test_weapons.cpp
+index 6aa3fcf..d75d676 100644
+--- a/tests/host/scenarios/test_weapons.cpp
++++ b/tests/host/scenarios/test_weapons.cpp
+@@ -583,8 +583,11 @@ TEST_CASE ("unit/weapons_fire") {
+   CHECK (!WeaponsHook::PauseFiring (*bot, 2000.0f));
+ 
+   bot->SetNewDifficulty (Difficulty::Expert);
++  bot->weapon_type_ = WeaponType::Rifle;
+   bot->pev->punchangle = ystl::Vector (-10.0f, 0.0f, 0.0f);
+-  CHECK (WeaponsHook::PauseFiring (*bot, 2000.0f));
++  CHECK (!WeaponsHook::PauseFiring (*bot, 2000.0f)); // long-range burst starts
++  CHECK (!WeaponsHook::PauseFiring (*bot, 2000.0f));
++  CHECK (WeaponsHook::PauseFiring (*bot, 2000.0f)); // then the pause lands
+   bot->pev->punchangle = ystl::Vector (0.0f, 0.0f, 0.0f);
+   bot->SetNewDifficulty (Difficulty::Normal);
+ 
+@@ -1750,7 +1753,13 @@ TEST_CASE ("unit/weapons_beacon") {
+   bot->pev->punchangle = ystl::Vector (-10.0f, 0.0f, 0.0f);
+   bot->pev->button = 0;
+   WeaponsHook::Handle (*bot, 2000.0f, Weapon::AK47, ak_idx);
+-  CHECK (!(bot->pev->button & IN_ATTACK));
++  CHECK (!!(bot->pev->button & IN_ATTACK)); // long-range burst keeps going
++  bot->pev->button = 0;
++  WeaponsHook::Handle (*bot, 2000.0f, Weapon::AK47, ak_idx);
++  CHECK (!!(bot->pev->button & IN_ATTACK));
++  bot->pev->button = 0;
++  WeaponsHook::Handle (*bot, 2000.0f, Weapon::AK47, ak_idx);
++  CHECK (!(bot->pev->button & IN_ATTACK)); // burst spent, pause lands
+   bot->pev->punchangle = ystl::Vector (0.0f, 0.0f, 0.0f);
+   bot->pev->button = 0;
+   WeaponsHook::SetFirePause (*bot, 0.0f);
+@@ -1946,6 +1955,23 @@ TEST_CASE ("unit/weapons_ledger") {
+   CHECK (WeaponsHook::BestNade (*bot) == Weapon::Explosive);
+   bot->pev->weapons = 0;
+ 
++  // ...the grenade choice cvar filters what bots may throw...
++  bot->pev->weapons = ystl::to_underlying (ystl::bit (Weapon::Explosive)) | ystl::to_underlying (ystl::bit (Weapon::Flashbang)) |
++                      ystl::to_underlying (ystl::bit (Weapon::Smoke));
++
++  cv_choose_grenade.Set (1);
++  CHECK (WeaponsHook::BestNade (*bot) == Weapon::Explosive);
++  cv_choose_grenade.Set (2);
++  CHECK (WeaponsHook::BestNade (*bot) == Weapon::Flashbang);
++  cv_choose_grenade.Set (3);
++  CHECK (WeaponsHook::BestNade (*bot) == Weapon::Smoke);
++  cv_choose_grenade.Set (0);
++  CHECK (WeaponsHook::BestNade (*bot) == Weapon::Invalid);
++  cv_choose_grenade.Revert ();
++  CHECK (WeaponsHook::BestNade (*bot) == Weapon::Explosive);
++
++  bot->pev->weapons = 0;
++
+   // ...ground rating prefers better prefs, dry drops and empty pools...
+   edict_t *ground = engine.SpawnEntity ("weaponbox");
+   HOST_REQUIRE (ground != nullptr);

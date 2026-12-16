@@ -81,6 +81,520 @@ index cd66d44f0..ed493091d 100644
  	{
  		MSG_BeginClientCmd( msg, clc_stringcmd );
  		MSG_WriteStringf( msg, "dlfile %s", filepath );
+diff --git a/engine/client/cl_demo.c b/engine/client/cl_demo.c
+index e1c46ca37..b197cf8e5 100644
+--- a/engine/client/cl_demo.c
++++ b/engine/client/cl_demo.c
+@@ -16,6 +16,7 @@ GNU General Public License for more details.
+ #include "common.h"
+ #include "client.h"
+ #include "net_encode.h"
++#include "keydefs.h"
+ 
+ #define dem_unknown		0	// unknown command
+ #define dem_norewind	1	// startup message
+@@ -940,7 +941,8 @@ qboolean CL_DemoReadMessage( byte *buffer, size_t *length )
+ 		return false;
+ 	}
+ 
+-	if(( !cl.background && ( cl.paused || cls.key_dest != key_game )) || cls.key_dest == key_console )
++	qboolean CL_DemoBar_Paused( void );
++	if(( !cl.background && ( cl.paused || cls.key_dest != key_game || CL_DemoBar_Paused( ))) || cls.key_dest == key_console )
+ 	{
+ 		demo.starttime += host.frametime;
+ 		return false; // paused
+@@ -1170,6 +1172,11 @@ void CL_StopPlayback( void )
+ {
+ 	if( !cls.demoplayback ) return;
+ 
++	{
++		void CL_DemoBar_Stop( void );
++		CL_DemoBar_Stop();
++	}
++
+ 	// release demofile
+ 	FS_Close( cls.demofile );
+ 	cls.demoplayback = false;
+@@ -1596,6 +1603,15 @@ void CL_PlayDemo_f( void )
+ 	// g-cont. is this need?
+ 	Q_strncpy( cls.servername, demoname, sizeof( cls.servername ));
+ 
++	// the player bar: length, and a jump back that restarted the demo goes on to its time
++	{
++		void CL_DemoBar_Start( const char *name, float total );
++		float total = 0.0f;
++		for( int i = 0; i < demo.directory.numentries; i++ )
++			total += demo.directory.entries[i].playback_time;
++		CL_DemoBar_Start( demoname, total );
++	}
++
+ 	// begin a playback demo
+ }
+ 
+@@ -1766,3 +1782,201 @@ void CL_ListDemo_f( void )
+ 
+ 	FS_Close( f );
+ }
++
++/*
++==============================================================================
++
++DEMO PLAYER BAR
++
++Watching a demo: Space pauses, Left / Right go 10 seconds back / on (on: played fast to the time;
++back: the demo starts again and is played fast to it), Up / Down change the speed (1/4x - 8x).
++A bar at the bottom shows the time and the length; it shows for a few seconds after a key, and while
++paused or skipping. Speed and skipping use sys_timescale, put back when the demo ends.
++==============================================================================
++*/
++static struct
++{
++	qboolean active, paused, scaled;
++	float speed, total;
++	double elapsed, skip_to, restart_to, shown_until;
++	char name[MAX_QPATH];
++} dbar;
++
++static const float dbar_speeds[] = { 0.25f, 0.5f, 1.0f, 2.0f, 4.0f, 8.0f };
++
++void CL_DemoBar_Start( const char *name, float total )
++{
++	double restart_to = dbar.restart_to;
++	memset( &dbar, 0, sizeof( dbar ));
++	dbar.active = true;
++	dbar.speed = 1.0f;
++	dbar.total = total;
++	Q_strncpy( dbar.name, name, sizeof( dbar.name ));
++	dbar.skip_to = restart_to;
++	dbar.shown_until = host.realtime + 6.0;
++}
++
++void CL_DemoBar_Stop( void )
++{
++	if( dbar.scaled )
++		Cvar_Set( "sys_timescale", "1" );
++	dbar.scaled = false;
++	dbar.active = false;
++	dbar.paused = false;
++}
++
++qboolean CL_DemoBar_Paused( void )
++{
++	return dbar.active && dbar.paused && cls.demoplayback && !cls.timedemo;
++}
++
++// every frame (CL_ReadPackets): the demo's own clock, and the speed
++void CL_DemoBar_Frame( void )
++{
++	if( !dbar.active || !cls.demoplayback || cls.timedemo )
++		return;
++	qboolean running = !dbar.paused && cls.key_dest == key_game && !cl.paused && cls.state == ca_active;
++	if( running )
++		dbar.elapsed += host.frametime;
++	if( dbar.skip_to > 0.0 && dbar.elapsed >= dbar.skip_to )
++	{
++		dbar.skip_to = 0.0;
++		dbar.shown_until = host.realtime + 2.0;
++	}
++	float want = dbar.skip_to > 0.0 ? 12.0f : dbar.speed;
++	if( want != 1.0f || dbar.scaled )
++	{
++		if( sys_timescale.value != want )
++		{
++			char v[16];
++			Q_snprintf( v, sizeof( v ), "%g", want );
++			Cvar_Set( "sys_timescale", v );
++		}
++		dbar.scaled = want != 1.0f;
++	}
++}
++
++static qboolean CL_DemoBar_Watching( void )
++{
++	return dbar.active && cls.demoplayback && !cls.timedemo;
++}
++
++static void CL_DemoBar_Pause( void )
++{
++	dbar.paused = !dbar.paused;
++	dbar.shown_until = host.realtime + 3.0;
++}
++
++static void CL_DemoBar_Speed( int dir )
++{
++	int i = 2;
++	for( int k = 0; k < ARRAYSIZE( dbar_speeds ); k++ )
++		if( dbar_speeds[k] == dbar.speed ) i = k;
++	i = bound( 0, i + dir, ARRAYSIZE( dbar_speeds ) - 1 );
++	dbar.speed = dbar_speeds[i];
++	dbar.shown_until = host.realtime + 3.0;
++}
++
++static void CL_DemoBar_Skip( double seconds )
++{
++	double from = dbar.skip_to > 0.0 ? dbar.skip_to : dbar.elapsed;
++	dbar.shown_until = host.realtime + 3.0;
++	if( seconds > 0.0 )
++	{
++		dbar.skip_to = from + seconds;
++		if( dbar.total > 0.0f && dbar.skip_to > dbar.total - 1.0f )
++			dbar.skip_to = Q_max( dbar.elapsed, dbar.total - 1.0f );
++		dbar.paused = false;
++	}
++	else // back: the demo can only be played forwards, so from its start again
++	{
++		double to = Q_max( 0.0, from + seconds );
++		dbar.restart_to = to > 0.5 ? to : 0.0;
++		Cbuf_AddTextf( "playdemo \"%s\"\n", dbar.name );
++	}
++}
++
++// keys while watching (in_keys.c Key_Event): true when taken
++qboolean CL_DemoBar_Key( int key, qboolean down )
++{
++	if( !CL_DemoBar_Watching() || cls.key_dest != key_game )
++		return false;
++	if( key != K_SPACE && key != K_LEFTARROW && key != K_RIGHTARROW && key != K_UPARROW && key != K_DOWNARROW )
++		return false;
++	if( !down )
++		return true;
++	if( key == K_SPACE ) CL_DemoBar_Pause();
++	else if( key == K_UPARROW ) CL_DemoBar_Speed( 1 );
++	else if( key == K_DOWNARROW ) CL_DemoBar_Speed( -1 );
++	else CL_DemoBar_Skip( key == K_RIGHTARROW ? 10.0 : -10.0 );
++	return true;
++}
++
++// the same as console commands (and for binds): demo_pause, demo_skip <seconds, - back>, demo_speed <+ / - / x>
++static void CL_DemoPause_f( void )
++{
++	if( CL_DemoBar_Watching()) CL_DemoBar_Pause();
++}
++
++static void CL_DemoSkip_f( void )
++{
++	if( CL_DemoBar_Watching() && Cmd_Argc() > 1 && Q_atof( Cmd_Argv( 1 )) != 0.0f )
++		CL_DemoBar_Skip( Q_atof( Cmd_Argv( 1 )));
++}
++
++static void CL_DemoSpeed_f( void )
++{
++	if( !CL_DemoBar_Watching() || Cmd_Argc() < 2 )
++		return;
++	const char *a = Cmd_Argv( 1 );
++	if( !Q_strcmp( a, "+" )) CL_DemoBar_Speed( 1 );
++	else if( !Q_strcmp( a, "-" )) CL_DemoBar_Speed( -1 );
++	else
++	{
++		dbar.speed = bound( 0.25f, Q_atof( a ), 8.0f );
++		dbar.shown_until = host.realtime + 3.0;
++	}
++}
++
++void CL_DemoBar_Init( void )
++{
++	Cmd_AddCommand( "demo_pause", CL_DemoPause_f, "pause / go on with the demo being watched" );
++	Cmd_AddCommand( "demo_skip", CL_DemoSkip_f, "demo_skip <seconds>: on in the demo (- back)" );
++	Cmd_AddCommand( "demo_speed", CL_DemoSpeed_f, "demo_speed <0.25 - 8 | + | ->: the demo's speed" );
++}
++
++static void CL_DemoBar_Time( char *out, size_t size, double t )
++{
++	int s = (int)Q_max( 0.0, t );
++	Q_snprintf( out, size, "%d:%02d", s / 60, s % 60 );
++}
++
++void CL_DrawDemoBar( void )
++{
++	if( !dbar.active || !cls.demoplayback || cls.timedemo || cls.key_dest != key_game )
++		return;
++	if( !dbar.paused && dbar.skip_to <= 0.0 && host.realtime > dbar.shown_until )
++		return;
++
++	cl_font_t *Con_GetScaledFont( int num, float s );
++	int sc = Q_max( 1, (int)( refState.height / 450 ));
++	cl_font_t *font = sc > 1 ? Con_GetScaledFont( 0, sc ) : Con_GetFont( 0 );
++	char now[16], len[16], text[192];
++	CL_DemoBar_Time( now, sizeof( now ), dbar.elapsed );
++	CL_DemoBar_Time( len, sizeof( len ), dbar.total );
++	const char *state = dbar.skip_to > 0.0 ? ">> skipping" : dbar.paused ? "|| paused" : "> playing";
++	Q_snprintf( text, sizeof( text ), "%s   %s / %s   %gx      Space: pause    Left / Right: 10 s    Up / Down: speed",
++		state, now, len, dbar.speed );
++
++	int tw = 0, th = 0;
++	CL_DrawStringLen( font, text, &tw, &th, 0 );
++	int w = Q_max( tw + 40 * sc, refState.width / 2 ), h = th + 26 * sc;
++	int x = ( refState.width - w ) / 2, y = refState.height * 3 / 4 - h; // above the HUD
++	ref.dllFuncs.FillRGBA( kRenderTransTexture, x, y, w, h, 0, 0, 0, 170 );
++	float frac = dbar.total > 0.0f ? (float)bound( 0.0, dbar.elapsed / dbar.total, 1.0 ) : 0.0f;
++	int bx = x + 12 * sc, bw = w - 24 * sc, by = y + h - 10 * sc;
++	ref.dllFuncs.FillRGBA( kRenderTransTexture, bx, by, bw, 4 * sc, 255, 255, 255, 60 );
++	ref.dllFuncs.FillRGBA( kRenderTransTexture, bx, by, (int)( bw * frac ), 4 * sc, 255, 200, 60, 230 );
++	rgba_t color = { 255, 255, 255, 255 };
++	CL_DrawString( x + ( w - tw ) / 2, y + 6 * sc, text, color, font, 0 );
++}
+diff --git a/engine/client/cl_discord.c b/engine/client/cl_discord.c
+new file mode 100644
+index 000000000..5d9d2b0fb
+--- /dev/null
++++ b/engine/client/cl_discord.c
+@@ -0,0 +1,256 @@
++/*
++cl_discord.c - "what I'm playing" in Discord (cl_discord, off by default)
++Copyright (C) 2026
++
++This program is free software: you can redistribute it and/or modify
++it under the terms of the GNU General Public License as published by
++the Free Software Foundation, either version 3 of the License, or
++(at your option) any later version.
++
++Talks to the Discord app on this computer over its local socket ($TMPDIR/discord-ipc-0..9):
++a handshake with the Discord application's id (discord_appid: the application made for this game
++in Discord's developer portal; its name is what Discord shows as "Playing ..."), then the activity:
++the server's name, the map with the server's address (so a friend can type connect ip:port) and the
++players. Nothing goes over the internet from here. Without Discord running it quietly tries again every 20 seconds.
++*/
++
++#include "common.h"
++#include "client.h"
++
++#if XASH_POSIX
++#include <sys/socket.h>
++#include <sys/un.h>
++#include <unistd.h>
++#include <fcntl.h>
++#include <errno.h>
++#include <time.h>
++
++static CVAR_DEFINE_AUTO( cl_discord, "0", FCVAR_ARCHIVE | FCVAR_PRIVILEGED, "show the map and server you play on in Discord (1 = on)" );
++static CVAR_DEFINE_AUTO( discord_appid, "", FCVAR_ARCHIVE | FCVAR_PRIVILEGED, "id of the Discord application shown as the game" );
++
++static struct
++{
++	int sock;
++	qboolean ready;
++	double nextTry, nextUpdate;
++	char last[1024];
++	time_t start;
++	char startKey[160];
++	int nonce;
++} dc = { -1 };
++
++static void Discord_Close( void )
++{
++	if( dc.sock >= 0 )
++		close( dc.sock );
++	dc.sock = -1;
++	dc.ready = false;
++	dc.last[0] = 0;
++}
++
++static qboolean Discord_Send( int op, const char *json )
++{
++	size_t len = Q_strlen( json );
++	byte frame[8 + 2048];
++	if( dc.sock < 0 || len > sizeof( frame ) - 8 )
++		return false;
++	for( int i = 0; i < 4; i++ )
++	{
++		frame[i] = ( op >> ( i * 8 )) & 0xFF;
++		frame[4 + i] = ( len >> ( i * 8 )) & 0xFF;
++	}
++	memcpy( frame + 8, json, len );
++	size_t sent = 0;
++	while( sent < len + 8 )
++	{
++		ssize_t n = send( dc.sock, frame + sent, len + 8 - sent, 0 );
++		if( n <= 0 )
++		{
++			if( n < 0 && ( errno == EAGAIN || errno == EWOULDBLOCK ))
++				return false; // try again later
++			Discord_Close();
++			return false;
++		}
++		sent += n;
++	}
++	return true;
++}
++
++// Discord's answers: only read (and dropped) so its buffer never fills; a close ends the connection
++static void Discord_Drain( void )
++{
++	byte buf[4096];
++	while( dc.sock >= 0 )
++	{
++		ssize_t n = recv( dc.sock, buf, sizeof( buf ), 0 );
++		if( n > 0 )
++		{
++			dc.ready = true; // the answer to the handshake (READY) or to an activity
++			continue;
++		}
++		if( n == 0 || ( errno != EAGAIN && errno != EWOULDBLOCK ))
++			Discord_Close();
++		break;
++	}
++}
++
++static qboolean Discord_Connect( void )
++{
++	const char *dirs[] = { getenv( "XDG_RUNTIME_DIR" ), getenv( "TMPDIR" ), getenv( "TMP" ), getenv( "TEMP" ), "/tmp" };
++	for( int d = 0; d < ARRAYSIZE( dirs ); d++ )
++	{
++		if( !dirs[d] || !dirs[d][0] )
++			continue;
++		for( int i = 0; i < 10; i++ )
++		{
++			struct sockaddr_un addr = { 0 };
++			addr.sun_family = AF_UNIX;
++			size_t dl = Q_strlen( dirs[d] );
++			Q_snprintf( addr.sun_path, sizeof( addr.sun_path ), "%s%sdiscord-ipc-%d", dirs[d], dl && dirs[d][dl - 1] == '/' ? "" : "/", i );
++			int s = socket( AF_UNIX, SOCK_STREAM, 0 );
++			if( s < 0 )
++				return false;
++#ifdef SO_NOSIGPIPE
++			int one = 1;
++			setsockopt( s, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof( one ));
++#endif
++			if( connect( s, (struct sockaddr *)&addr, sizeof( addr )) == 0 )
++			{
++				fcntl( s, F_SETFL, fcntl( s, F_GETFL, 0 ) | O_NONBLOCK );
++				dc.sock = s;
++				char hello[128];
++				Q_snprintf( hello, sizeof( hello ), "{\"v\":1,\"client_id\":\"%s\"}", discord_appid.string );
++				return Discord_Send( 0, hello );
++			}
++			close( s );
++		}
++	}
++	return false;
++}
++
++// text for JSON: quotes, backslashes and control characters escaped, at most max bytes (whole UTF-8 letters)
++static void Discord_Escape( char *out, size_t size, const char *in, size_t max )
++{
++	size_t o = 0, taken = 0;
++	for( const byte *p = (const byte *)in; *p && o + 7 < size && taken < max; p++, taken++ )
++	{
++		if( *p == '"' || *p == '\\' ) { out[o++] = '\\'; out[o++] = *p; }
++		else if( *p < 0x20 ) o += Q_snprintf( out + o, size - o, "\\u%04x", *p );
++		else out[o++] = *p;
++	}
++	while( o > 0 && taken >= max && ( (byte)out[o - 1] & 0xC0 ) == 0x80 ) o--; // half a letter at the end
++	if( o > 0 && taken >= max && (byte)out[o - 1] >= 0xC0 ) o--;
++	out[o] = 0;
++}
++
++static void Discord_Activity( void )
++{
++	char details[160], state[200], key[160], json[1536], party[64] = "";
++	char name[160];
++
++	if( cls.state == ca_active && !cls.demoplayback )
++	{
++		Discord_Escape( details, sizeof( details ), va( "Map: %s", clgame.mapname ), 100 );
++		int players = 0;
++		for( int i = 0; i < cl.maxclients && i < MAX_CLIENTS; i++ )
++			if( cl.players[i].name[0] ) players++;
++		if( Host_IsLocalClient( ))
++			Q_strncpy( state, "Playing offline", sizeof( state ));
++		else
++		{
++			const char *host = Info_ValueForKey( cl.serverinfo, "hostname" );
++			if( !host || !host[0] ) host = "a server";
++			Discord_Escape( name, sizeof( name ), host, 100 );
++			// first line the server's name, second the map and the address to join (connect ip:port)
++			Q_snprintf( details, sizeof( details ), "On %s", name );
++			Discord_Escape( state, sizeof( state ), va( "%s | connect %s", clgame.mapname,
++				NET_AdrToString( cls.netchan.remote_address )), 120 );
++			if( cl.maxclients > 1 )
++				Q_snprintf( party, sizeof( party ), ",\"party\":{\"size\":[%d,%d]}", Q_max( 1, players ), cl.maxclients );
++		}
++		Q_snprintf( key, sizeof( key ), "game:%s:%s", clgame.mapname, state );
++	}
++	else
++	{
++		Q_strncpy( details, "In the menus", sizeof( details ));
++		state[0] = 0;
++		Q_strncpy( key, "menu", sizeof( key ));
++	}
++
++	// the clock starts again with each map or server
++	if( Q_strcmp( key, dc.startKey ))
++	{
++		Q_strncpy( dc.startKey, key, sizeof( dc.startKey ));
++		dc.start = time( NULL );
++	}
++
++	Q_snprintf( json, sizeof( json ),
++		"{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":%d,\"activity\":{\"details\":\"%s\"%s%s%s,"
++		"\"timestamps\":{\"start\":%lld}%s}},\"nonce\":\"%d\"}",
++		(int)getpid( ), details, state[0] ? ",\"state\":\"" : "", state, state[0] ? "\"" : "",
++		(long long)dc.start, party, dc.nonce + 1 );
++
++	// only a change is sent (the nonce aside)
++	char *n = Q_strstr( json, ",\"nonce\"" );
++	if( n && !Q_strncmp( dc.last, json, n - json ) && Q_strlen( dc.last ) == (size_t)( n - json ))
++		return;
++	if( Discord_Send( 1, json ) && n )
++	{
++		dc.nonce++;
++		Q_strncpy( dc.last, json, Q_min( sizeof( dc.last ), (size_t)( n - json ) + 1 ));
++	}
++}
++
++static qboolean Discord_IdValid( void )
++{
++	const char *s = discord_appid.string;
++	int len = Q_strlen( s );
++	if( len < 15 || len > 21 )
++		return false;
++	for( ; *s; s++ )
++		if( !isdigit( (byte)*s ))
++			return false;
++	return true;
++}
++
++void Discord_Frame( void )
++{
++	if( !cl_discord.value || !Discord_IdValid( ))
++	{
++		if( dc.sock >= 0 )
++			Discord_Close();
++		return;
++	}
++	if( dc.sock < 0 )
++	{
++		if( host.realtime < dc.nextTry )
++			return;
++		dc.nextTry = host.realtime + 20.0;
++		if( !Discord_Connect( ))
++		{
++			Discord_Close();
++			return;
++		}
++	}
++	Discord_Drain();
++	if( !dc.ready || host.realtime < dc.nextUpdate )
++		return;
++	dc.nextUpdate = host.realtime + 2.0;
++	Discord_Activity();
++}
++
++void Discord_Shutdown( void )
++{
++	Discord_Close();
++}
++
++void Discord_Init( void )
++{
++	Cvar_RegisterVariable( &cl_discord );
++	Cvar_RegisterVariable( &discord_appid );
++}
++#else
++void Discord_Frame( void ) { }
++void Discord_Shutdown( void ) { }
++void Discord_Init( void ) { }
++#endif
 diff --git a/engine/client/cl_font.c b/engine/client/cl_font.c
 index 35c2939c3..3c5fdc7a1 100644
 --- a/engine/client/cl_font.c
@@ -133,7 +647,7 @@ index 35c2939c3..3c5fdc7a1 100644
  
  	if( !font || !font->valid )
 diff --git a/engine/client/cl_main.c b/engine/client/cl_main.c
-index df197e638..dd714db0c 100644
+index df197e638..aff83e359 100644
 --- a/engine/client/cl_main.c
 +++ b/engine/client/cl_main.c
 @@ -16,6 +16,7 @@ GNU General Public License for more details.
@@ -144,7 +658,7 @@ index df197e638..dd714db0c 100644
  #include "net_encode.h"
  #include "cl_tent.h"
  #include "input.h"
-@@ -36,6 +37,15 @@ static CVAR_DEFINE_AUTO( cl_resend, "6.0", 0, "time to resend connect" );
+@@ -36,6 +37,16 @@ static CVAR_DEFINE_AUTO( cl_resend, "6.0", 0, "time to resend connect" );
  CVAR_DEFINE( cl_allow_download, "cl_allowdownload", "1", FCVAR_ARCHIVE, "allow to downloading resources from the server" );
  static CVAR_DEFINE( cl_allow_upload, "cl_allowupload", "1", FCVAR_ARCHIVE, "allow to uploading resources to the server" );
  CVAR_DEFINE_AUTO( cl_download_ingame, "1", FCVAR_ARCHIVE, "allow to downloading resources while client is active" );
@@ -155,12 +669,13 @@ index df197e638..dd714db0c 100644
 +// input is read and sent every frame, so it gets to the game sooner
 +// 1 once the 1999 network values (rate 25000, updates 20 / 30 a second) were raised to today's
 +static CVAR_DEFINE_AUTO( cl_net_v2, "0", FCVAR_ARCHIVE, "internal: network settings brought up to date" );
++static CVAR_DEFINE_AUTO( cl_vsync_once_off, "0", FCVAR_ARCHIVE, "1 = vertical sync was switched off once for this player (it used to be on by default)" );
 +static CVAR_DEFINE_AUTO( cl_low_latency, "1", FCVAR_ARCHIVE, "1 = fps_max 100 (like Steam CS 1.6, input reaches the game sooner), 0 = fps_max 72 (old WON cap)" );
 +CVAR_DEFINE_AUTO( mac_fkeys, "1", FCVAR_ARCHIVE, "Mac: while the game is in front (menu too), the top row keys are F1-F12 (volume and the rest: hold Cmd)" );
  static CVAR_DEFINE_AUTO( cl_logofile, "lambda", FCVAR_ARCHIVE, "player logo name" );
  static CVAR_DEFINE_AUTO( cl_logocolor, "255 120 24", FCVAR_ARCHIVE, "player logo color" );
  static CVAR_DEFINE_AUTO( cl_logoext, "bmp", FCVAR_ARCHIVE, "temporary cvar to tell engine which logo must be packed" );
-@@ -67,9 +77,9 @@ CVAR_DEFINE_AUTO( hud_fontrender, "0", FCVAR_ARCHIVE, "hud font render mode (0:
+@@ -67,9 +78,9 @@ CVAR_DEFINE_AUTO( hud_fontrender, "0", FCVAR_ARCHIVE, "hud font render mode (0:
  CVAR_DEFINE_AUTO( hud_scale, "0", FCVAR_ARCHIVE|FCVAR_LATCH, "scale hud at current resolution" );
  CVAR_DEFINE_AUTO( hud_scale_minimal_width, "640", FCVAR_ARCHIVE|FCVAR_LATCH, "if hud_scale results in a HUD virtual screen smaller than this value, it won't be applied" );
  CVAR_DEFINE_AUTO( cl_solid_players, "1", 0, "Make all players not solid (can't traceline them)" );
@@ -172,13 +687,14 @@ index df197e638..dd714db0c 100644
  CVAR_DEFINE( cl_interp, "ex_interp", "0.1", FCVAR_ARCHIVE | FCVAR_FILTERABLE, "Interpolate object positions starting this many seconds in past" );
  CVAR_DEFINE_AUTO( cl_nointerp, "0", 0, "disable interpolation of entities and players" );
  static CVAR_DEFINE_AUTO( cl_dlmax, "0", FCVAR_USERINFO|FCVAR_ARCHIVE, "max allowed outcoming fragment size" );
-@@ -95,10 +105,11 @@ static CVAR_DEFINE_AUTO( name, username, FCVAR_USERINFO|FCVAR_ARCHIVE|FCVAR_PRIN
+@@ -95,10 +106,12 @@ static CVAR_DEFINE_AUTO( name, username, FCVAR_USERINFO|FCVAR_ARCHIVE|FCVAR_PRIN
  static CVAR_DEFINE_AUTO( model, "", FCVAR_USERINFO|FCVAR_ARCHIVE|FCVAR_FILTERABLE, "player model ('player' is a singleplayer model)" );
  static CVAR_DEFINE_AUTO( topcolor, "0", FCVAR_USERINFO|FCVAR_ARCHIVE|FCVAR_FILTERABLE, "player top color" );
  static CVAR_DEFINE_AUTO( bottomcolor, "0", FCVAR_USERINFO|FCVAR_ARCHIVE|FCVAR_FILTERABLE, "player bottom color" );
 -CVAR_DEFINE_AUTO( rate, "25000", FCVAR_USERINFO|FCVAR_ARCHIVE|FCVAR_FILTERABLE, "player network rate" );
 +CVAR_DEFINE_AUTO( rate, "100000", FCVAR_USERINFO|FCVAR_ARCHIVE|FCVAR_FILTERABLE, "player network rate" );
  
++CVAR_DEFINE_AUTO( wheel_fine, "0", 0, "set by the engine: the last scroll came from a trackpad, each menu wheel event is one row" );
  CVAR_DEFINE_AUTO( cl_ticket_generator, "revemu2013", FCVAR_ARCHIVE|FCVAR_PRIVILEGED, "you wouldn't steal a car" );
 -static CVAR_DEFINE_AUTO( cl_advertise_engine_in_name, "1", FCVAR_ARCHIVE|FCVAR_PRIVILEGED, "add [Xash3D] to the nickname when connecting to GoldSrc servers" );
 +// cvar "cl_name_engine_tag" (was cl_advertise_engine_in_name, on): off, the name is the player's own
@@ -186,7 +702,7 @@ index df197e638..dd714db0c 100644
  static CVAR_DEFINE_AUTO( cl_log_outofband, "0", FCVAR_ARCHIVE, "log out of band messages, can be useful for server admins and for engine debugging" );
  static CVAR_DEFINE_AUTO( cl_autorecord, "0", 0, "automatically start recording a demo after joining the server" );
  
-@@ -235,10 +246,35 @@ static void CL_CreateResourceList( void )
+@@ -235,10 +248,35 @@ static void CL_CreateResourceList( void )
  	if( Q_strcmp( cl_logoext.string, "bmp" ) && Q_strcmp( cl_logoext.string, "png" ))
  		Cvar_DirectSet( &cl_logoext, "bmp" );
  
@@ -223,7 +739,7 @@ index df197e638..dd714db0c 100644
  		Q_strncpy( szFileName, "tempdecal.wad", sizeof( szFileName ));
  	}
  	file_t		*fp = FS_Open( szFileName, "rb", true );
-@@ -1145,6 +1181,11 @@ Show the quit confirmation dialog if the menu supports it, so the game can't be
+@@ -1145,6 +1183,11 @@ Show the quit confirmation dialog if the menu supports it, so the game can't be
  */
  void CL_RequestQuit( const char *reason )
  {
@@ -235,7 +751,15 @@ index df197e638..dd714db0c 100644
  	if( Cmd_Exists( "menu_quit" ))
  	{
  		Con_Reportf( "%s: quit requested (%s), passing to the menu\n", __func__, reason );
-@@ -1296,6 +1337,7 @@ static void CL_SendConnectPacket( connprotocol_t proto, int challenge )
+@@ -1285,6 +1328,7 @@ static void CL_SendConnectPacket( connprotocol_t proto, int challenge )
+ 	}
+ 
+ 	cls.broker_wait = false;
++	cls.steam_fallback = false;
+ 	cls.netchan_pending_cookie = 0;
+ 
+ 	if( proto == PROTO_GOLDSRC )
+@@ -1296,10 +1340,12 @@ static void CL_SendConnectPacket( connprotocol_t proto, int challenge )
  			if( SteamBroker_InitiateGameConnection( adr, challenge ))
  			{
  				// we are waiting for the broker response...
@@ -243,7 +767,12 @@ index df197e638..dd714db0c 100644
  				cls.broker_wait = true;
  				cls.timestart = Platform_DoubleTime();
  				return;
-@@ -1488,6 +1530,9 @@ static void CL_CheckForResend( void )
+ 			}
++			cls.steam_fallback = true; // no helper: the non-Steam login below
+ 		}
+ 
+ 		CL_SendGoldSrcConnectPacket( adr, challenge, NULL, 0 );
+@@ -1488,6 +1534,9 @@ static void CL_CheckForResend( void )
  	else if( !cls.broker_wait )
  	{
  		Con_Printf( "Connecting to %s... (retry #%i)\n", cls.servername, cls.connect_retry );
@@ -253,7 +782,7 @@ index df197e638..dd714db0c 100644
  		CL_SendGetChallenge( adr );
  	}
  }
-@@ -1632,7 +1677,7 @@ static void CL_Connect_f( void )
+@@ -1632,7 +1681,7 @@ static void CL_Connect_f( void )
  	CL_Disconnect();
  
  	// TESTTEST: a see console during connection
@@ -262,7 +791,15 @@ index df197e638..dd714db0c 100644
  	{
  		UI_SetActiveMenu( false );
  		Key_SetKeyDest( key_console );
-@@ -1903,6 +1948,7 @@ void CL_Disconnect( void )
+@@ -1883,6 +1932,7 @@ void CL_Disconnect( void )
+ 		return;
+ 
+ 	cls.connect_time = 0;
++	cls.broker_wait = false; // (it stayed set after a cancelled Steam login: every later join hung)
+ 	cls.changedemo = false;
+ 	cls.max_fragment_size = FRAGMENT_MAX_SIZE; // reset fragment size
+ 	Voice_Disconnect();
+@@ -1903,6 +1953,7 @@ void CL_Disconnect( void )
  
  	cls.state = ca_disconnected;
  	memset( &cls.serveradr, 0, sizeof( cls.serveradr ));
@@ -270,7 +807,7 @@ index df197e638..dd714db0c 100644
  
  	// the menu's loading dialog: back to where the connection was started from
  	if( s_menu_progress || !cls.demoplayback )
-@@ -1915,8 +1961,15 @@ void CL_Disconnect( void )
+@@ -1915,8 +1966,15 @@ void CL_Disconnect( void )
  	cls.signon = 0;
  	cls.net_protocol = PROTO_CURRENT;
  
@@ -288,7 +825,7 @@ index df197e638..dd714db0c 100644
  		return;
  
  	UI_SetActiveMenu( true );
-@@ -2089,7 +2142,7 @@ static void CL_Retry_f( void )
+@@ -2089,7 +2147,7 @@ static void CL_Retry_f( void )
  	Con_Printf( "Commencing connection retry to %s\n", cls.servername );
  	CL_Disconnect();
  
@@ -297,7 +834,7 @@ index df197e638..dd714db0c 100644
  	{
  		UI_SetActiveMenu( false );
  		Key_SetKeyDest( key_console );
-@@ -2244,6 +2297,160 @@ static void CL_NetRequestComplete( net_request_t *nr, netadr_t from, const char
+@@ -2244,6 +2302,160 @@ static void CL_NetRequestComplete( net_request_t *nr, netadr_t from, const char
  	else memset( nr, 0, sizeof( *nr )); // done
  }
  
@@ -458,7 +995,7 @@ index df197e638..dd714db0c 100644
  static void CL_ParseGoldSrcStatusMessage( netadr_t from, sizebuf_t *msg, qboolean legacy_format )
  {
  	static char	s[512+8];
-@@ -2349,6 +2556,7 @@ static void CL_ParseGoldSrcStatusMessage( netadr_t from, sizebuf_t *msg, qboolea
+@@ -2349,6 +2561,7 @@ static void CL_ParseGoldSrcStatusMessage( netadr_t from, sizebuf_t *msg, qboolea
  
  	// tell mainui about server
  	UI_AddServerToList( from, s );
@@ -466,7 +1003,7 @@ index df197e638..dd714db0c 100644
  
  	// now process NetAPI requst
  	net_request_t *nr = CL_NetRequestFind( from, NETAPI_REQUEST_DETAILS );
-@@ -2373,37 +2581,13 @@ CL_NetRequestSend
+@@ -2373,37 +2586,13 @@ CL_NetRequestSend
  */
  qboolean CL_NetRequestSend( net_request_t *nr )
  {
@@ -505,7 +1042,7 @@ index df197e638..dd714db0c 100644
  }
  
  /*
-@@ -2440,8 +2624,12 @@ static void CL_NetRequestChallenge( netadr_t from, sizebuf_t *msg )
+@@ -2440,8 +2629,12 @@ static void CL_NetRequestChallenge( netadr_t from, sizebuf_t *msg )
  	MSG_SeekToBit( msg, ( sizeof( uint32_t ) + sizeof( uint8_t )) << 3, SEEK_SET );
  	int challenge = MSG_ReadLong( msg );
  
@@ -519,7 +1056,7 @@ index df197e638..dd714db0c 100644
  	for( int i = 0; i < ARRAYSIZE( clgame.net_requests ); i++ )
  	{
  		net_request_t *nr = &clgame.net_requests[i];
-@@ -2457,8 +2645,10 @@ static void CL_NetRequestChallenge( netadr_t from, sizebuf_t *msg )
+@@ -2457,8 +2650,10 @@ static void CL_NetRequestChallenge( netadr_t from, sizebuf_t *msg )
  
  		nr->challenge = challenge;
  		CL_NetRequestSend( nr );
@@ -531,7 +1068,7 @@ index df197e638..dd714db0c 100644
  }
  
  /*
-@@ -2827,6 +3017,13 @@ static void CL_Challenge( const char *c, netadr_t from, sizebuf_t *msg )
+@@ -2827,6 +3022,13 @@ static void CL_Challenge( const char *c, netadr_t from, sizebuf_t *msg )
  			cls.server_steamid = strtoull( Cmd_Argv( 3 ), NULL, 10 );
  			cls.vac2_secure = Q_atoi( Cmd_Argv( 4 ));
  		}
@@ -545,7 +1082,7 @@ index df197e638..dd714db0c 100644
  	}
  
  	cls.bandwidth_test.challenge = Q_atoi( Cmd_Argv( 1 ));
-@@ -2855,6 +3052,7 @@ static void CL_Challenge( const char *c, netadr_t from, sizebuf_t *msg )
+@@ -2855,6 +3057,7 @@ static void CL_Challenge( const char *c, netadr_t from, sizebuf_t *msg )
  static void CL_ErrorMsg( const char *c, const char *args, netadr_t from, sizebuf_t *msg )
  {
  	char formatted_msg[MAX_VA_STRING];
@@ -553,7 +1090,7 @@ index df197e638..dd714db0c 100644
  
  	if( !CL_IsFromConnectingServer( from ))
  		return;
-@@ -2870,10 +3068,24 @@ static void CL_ErrorMsg( const char *c, const char *args, netadr_t from, sizebuf
+@@ -2870,10 +3073,24 @@ static void CL_ErrorMsg( const char *c, const char *args, netadr_t from, sizebuf
  	}
  	else if( c[0] == S2C_GOLDSRC_REJECT_BADPASSWORD )
  	{
@@ -580,7 +1117,7 @@ index df197e638..dd714db0c 100644
  	}
  
  	// in case we're in console or it's classic mainui which doesn't support messageboxes
-@@ -2884,6 +3096,33 @@ static void CL_ErrorMsg( const char *c, const char *args, netadr_t from, sizebuf
+@@ -2884,6 +3101,33 @@ static void CL_ErrorMsg( const char *c, const char *args, netadr_t from, sizebuf
  	// always followed by disconnect message
  }
  
@@ -593,7 +1130,7 @@ index df197e638..dd714db0c 100644
 +	if( !Q_stristr( reason, "valid" ) && !Q_stristr( reason, "reject" ) && !Q_stristr( reason, "only" ) &&
 +		!Q_stristr( reason, "auth" ) && !Q_stristr( reason, "ticket" ) && !Q_stristr( reason, "non-steam" ))
 +		return;
-+	if( !Q_stricmp( cl_ticket_generator.string, "steam" ))
++	if( !Q_stricmp( cl_ticket_generator.string, "steam" ) && !cls.steam_fallback )
 +		return; // with Steam login this is a different problem (Steam not running), not a Steam-only server
 +	const char *adr = NET_AdrToString( cls.netchan.remote_address );
 +	if( !cls.netchan.remote_address.port )
@@ -614,7 +1151,7 @@ index df197e638..dd714db0c 100644
  static void CL_Reject( const char *c, const char *args, netadr_t from )
  {
  	// this message only used during connection
-@@ -2894,6 +3133,7 @@ static void CL_Reject( const char *c, const char *args, netadr_t from )
+@@ -2894,6 +3138,7 @@ static void CL_Reject( const char *c, const char *args, netadr_t from )
  	if( !CL_IsFromConnectingServer( from ))
  		return;
  
@@ -622,7 +1159,30 @@ index df197e638..dd714db0c 100644
  	CL_ErrorMsg( c, args, from, NULL );
  
  	// a disconnect message from the server, which will happen if the server
-@@ -3782,8 +4022,83 @@ static void CL_ListMessages_f( void )
+@@ -3215,7 +3460,10 @@ static void CL_ReadPackets( void )
+ 	// decide the simulation time
+ 	cl.oldtime = cl.time;
+ 
+-	if( !cl.paused )
++	qboolean CL_DemoBar_Paused( void );
++	void CL_DemoBar_Frame( void );
++	CL_DemoBar_Frame();
++	if( !cl.paused && !CL_DemoBar_Paused( ))
+ 		cl.time += host.frametime;
+ 
+ 	// demo time
+@@ -3587,6 +3835,10 @@ qboolean CL_PrecacheResources( void )
+ 			continue;
+ 
+ 		cl.models[pRes->nIndex] = Mod_LoadWorld( pRes->szFileName, true );
++
++		if( !cl.models[pRes->nIndex] )
++			return false;
++
+ 		SetBits( pRes->ucFlags, RES_PRECACHED );
+ 		cl.nummodels = 1;
+ 		break;
+@@ -3782,8 +4034,243 @@ static void CL_ListMessages_f( void )
  CL_InitLocal
  =================
  */
@@ -633,11 +1193,170 @@ index df197e638..dd714db0c 100644
 +
 +char cl_remote_host[128]; // the server's name ("Remote host"), for notes
 +
++static CVAR_DEFINE_AUTO( cl_join_sounds, "0", FCVAR_ARCHIVE, "1 = play the music/sounds a server sends while you are still joining (downloads, loading window)" );
++
++/*
++Servers start "loading music" (mp3 play, spk ...) the moment you connect, so it played over the
++loading window while files downloaded. Skipped until we are in the game, unless cl_join_sounds 1.
++*/
++qboolean CL_SkipJoinSound( const char *name, const char *args )
++{
++	static const char *sounds[] = { "mp3", "cd", "spk", "speak", "play", "playvol", "playsound" };
++	if( cl_join_sounds.value || cls.state == ca_active || cls.state < ca_connecting || cls.demoplayback || Host_IsLocalClient( ))
++		return false;
++	for( size_t i = 0; i < ARRAYSIZE( sounds ); i++ )
++		if( !Q_stricmp( name, sounds[i] ))
++		{
++			Con_Printf( "Server sound skipped while joining: %s %s\n", name, args ? args : "" );
++			return true;
++		}
++	return false;
++}
++
 +/*
 +A server tried to send us to another server (a blocked "connect" / "redirect" from the server):
 +scummy lobbies do this to push players to their real servers. The server goes into
 +blocked_servers.txt, hidden from the browser from now on (the Blacklist tab undoes it).
 +*/
++/*
++==================
++CL_JoinLink
++
++A join link from a website: cs16://connect/HOST[:PORT][/PASSWORD], also the same with
++steam://. Only a host name or address, a port and a password get through (no
++spaces, quotes or ';'): a link can't run any other command. Joins at once, like Steam's links.
++==================
++*/
++/*
++==================
++CL_PlayDroppedDemo
++
++A .dem file dropped on the game's window, or double-clicked in Finder (the app's Info.plist
++opens .dem files): copied into the game's demos folder (the engine only plays demos from the game
++folders) and played.
++==================
++*/
++void CL_PlayDroppedDemo( const char *path )
++{
++	if( !path || path[0] != '/' || Q_stricmp( COM_FileExtension( path ), "dem" ))
++		return;
++	FILE *in = fopen( path, "rb" );
++	if( !in )
++	{
++		Con_Printf( S_ERROR "couldn't open %s\n", path );
++		return;
++	}
++	char base[64], name[MAX_QPATH];
++	COM_FileBase( path, base, sizeof( base ));
++	for( char *c = base; *c; c++ )
++		if( !isalnum( (byte)*c ) && *c != '-' && *c != '_' && *c != '.' ) *c = '_';
++	Q_snprintf( name, sizeof( name ), "demos/%s.dem", base[0] ? base : "dropped" );
++	file_t *out = FS_Open( name, "wb", false );
++	if( !out )
++	{
++		fclose( in );
++		Con_Printf( S_ERROR "couldn't write %s\n", name );
++		return;
++	}
++	byte buf[65536];
++	size_t n;
++	while(( n = fread( buf, 1, sizeof( buf ), in )) > 0 )
++		FS_Write( out, buf, n );
++	fclose( in );
++	FS_Close( out );
++	Con_Printf( "Playing the demo %s\n", path );
++	if( cls.state != ca_disconnected && !cls.demoplayback )
++		Cbuf_AddText( "disconnect\n" );
++	Cbuf_AddTextf( "playdemo demos/%s\n", base[0] ? base : "dropped" );
++}
++
++void CL_JoinLink( const char *url )
++{
++	static const char *schemes[] = { "cs16://", "steam://" };
++	const char *p = NULL;
++	for( int i = 0; i < ARRAYSIZE( schemes ) && !p; i++ )
++		if( !Q_strnicmp( url, schemes[i], Q_strlen( schemes[i] )))
++			p = url + Q_strlen( schemes[i] );
++	if( !p )
++	{
++		void CL_PlayDroppedDemo( const char *path );
++		CL_PlayDroppedDemo( url ); // a demo dropped on the window or opened in Finder
++		return;
++	}
++	if( Q_strnicmp( p, "connect/", 8 ))
++	{
++		Con_Printf( S_WARN "Join link not understood: %s\n", url );
++		return;
++	}
++	p += 8;
++
++	char host[256], password[128];
++	int n = 0, port = 27015;
++	while( *p && *p != ':' && *p != '/' && n < (int)sizeof( host ) - 1 )
++	{
++		char c = *p++;
++		if( !isalnum( (unsigned char)c ) && c != '.' && c != '-' && c != '_' )
++		{
++			Con_Printf( S_WARN "Join link refused (bad server name): %s\n", url );
++			return;
++		}
++		host[n++] = c;
++	}
++	host[n] = 0;
++	if( !n || ( *p && *p != ':' && *p != '/' ))
++	{
++		Con_Printf( S_WARN "Join link refused: %s\n", url );
++		return;
++	}
++	if( *p == ':' )
++	{
++		p++;
++		port = 0;
++		int digits = 0;
++		while( isdigit( (unsigned char)*p ) && digits < 6 ) { port = port * 10 + ( *p++ - '0' ); digits++; }
++		if( !digits || port < 1 || port > 65535 )
++		{
++			Con_Printf( S_WARN "Join link refused (bad port): %s\n", url );
++			return;
++		}
++	}
++	password[0] = 0;
++	if( *p == '/' )
++	{
++		p++;
++		n = 0;
++		while( *p && n < (int)sizeof( password ) - 1 )
++		{
++			int c = (unsigned char)*p++;
++			if( c == '%' && isxdigit( (unsigned char)p[0] ) && isxdigit( (unsigned char)p[1] ))
++			{
++				char hex[3] = { p[0], p[1], 0 };
++				c = (int)strtol( hex, NULL, 16 );
++				p += 2;
++			}
++			if( c == '/' && !*p )
++				break; // a trailing slash
++			if( c <= ' ' || c >= 127 || c == '"' || c == ';' || c == '\\' || c == '$' )
++			{
++				Con_Printf( S_WARN "Join link refused (bad password characters): %s\n", url );
++				return;
++			}
++			password[n++] = (char)c;
++		}
++		password[n] = 0;
++		if( *p )
++		{
++			Con_Printf( S_WARN "Join link refused (too long): %s\n", url );
++			return;
++		}
++	}
++
++	Con_Printf( "Joining %s:%d from a link\n", host, port );
++	if( password[0] )
++		Cbuf_AddTextf( "password \"%s\"\n", password );
++	Cbuf_AddTextf( "connect %s:%d\n", host, port );
++}
++
 +void CL_ServerTriedCommand( const char *name, const char *args )
 +{
 +	qboolean keys = !Q_stricmp( name, "bind" ) || !Q_stricmp( name, "unbind" ) || !Q_stricmp( name, "unbindall" );
@@ -701,12 +1420,21 @@ index df197e638..dd714db0c 100644
  static void CL_InitLocal( void )
  {
 +	Cvar_RegisterVariable( &cl_connect_stage );
++	Cvar_RegisterVariable( &cl_join_sounds );
 +	Cvar_RegisterVariable( &cl_joined_server );
 +	Cvar_RegisterVariable( &cl_dl_missing );
  	cls.state = ca_disconnected;
  	cls.signon = 0;
  	memset( &cls.serveradr, 0, sizeof( cls.serveradr ) );
-@@ -3803,6 +4118,15 @@ static void CL_InitLocal( void )
+@@ -3791,6 +4278,7 @@ static void CL_InitLocal( void )
+ 	cl.resourcesneeded.pNext = cl.resourcesneeded.pPrev = &cl.resourcesneeded;
+ 	cl.resourcesonhand.pNext = cl.resourcesonhand.pPrev = &cl.resourcesonhand;
+ 
++	Cvar_RegisterVariable( &wheel_fine );
+ 	Cvar_RegisterVariable( &cl_ticket_generator );
+ 	Cvar_RegisterVariable( &cl_advertise_engine_in_name );
+ 	Cvar_RegisterVariable( &cl_log_outofband );
+@@ -3803,6 +4291,16 @@ static void CL_InitLocal( void )
  	Cvar_RegisterVariable( &cl_allow_upload );
  	Cvar_RegisterVariable( &cl_allow_download );
  	Cvar_RegisterVariable( &cl_download_ingame );
@@ -714,6 +1442,7 @@ index df197e638..dd714db0c 100644
 +	Cvar_RegisterVariable( &mac_fkeys );
 +	Cvar_RegisterVariable( &r_high_quality );
 +	Cvar_RegisterVariable( &cl_low_latency );
++	Cvar_RegisterVariable( &cl_vsync_once_off );
 +	Cvar_RegisterVariable( &cl_net_v2 );
 +	{
 +		extern convar_t hud_sprite_upscale; // cl_sprite.c
@@ -722,7 +1451,7 @@ index df197e638..dd714db0c 100644
  	Cvar_RegisterVariable( &cl_logofile );
  	Cvar_RegisterVariable( &cl_logocolor );
  	Cvar_RegisterVariable( &cl_logoext );
-@@ -3833,7 +4157,8 @@ static void CL_InitLocal( void )
+@@ -3833,7 +4331,8 @@ static void CL_InitLocal( void )
  
  	// userinfo
  	Cvar_RegisterVariable( &cl_nopred );
@@ -732,7 +1461,7 @@ index df197e638..dd714db0c 100644
  	Cvar_RegisterVariable( &name );
  	Cvar_Get( "ui_username", username, FCVAR_READ_ONLY|FCVAR_PRIVILEGED, "default user name" );
  	Cvar_RegisterVariable( &model );
-@@ -3867,6 +4192,7 @@ static void CL_InitLocal( void )
+@@ -3867,6 +4366,7 @@ static void CL_InitLocal( void )
  	Cvar_RegisterVariable( &hud_fontrender );
  	Cvar_RegisterVariable( &hud_scale );
  	Cvar_RegisterVariable( &hud_scale_minimal_width );
@@ -740,7 +1469,23 @@ index df197e638..dd714db0c 100644
  	Cvar_RegisterVariable( &cl_showevents );
  	Cvar_Get( "lastdemo", "", FCVAR_ARCHIVE, "last played demo" );
  	Cvar_RegisterVariable( &ui_renderworld );
-@@ -4017,8 +4343,111 @@ Host_ClientFrame
+@@ -3906,6 +4406,7 @@ static void CL_InitLocal( void )
+ 	Cmd_AddRestrictedCommand( "record", CL_Record_f, "record a demo" );
+ 	Cmd_AddCommand ("playdemo", CL_PlayDemo_f, "play a demo" );
+ 	Cmd_AddCommand ("timedemo", CL_TimeDemo_f, "demo benchmark" );
++	{ void CL_DemoBar_Init( void ); CL_DemoBar_Init(); }
+ 	Cmd_AddRestrictedCommand( "killdemo", CL_DeleteDemo_f, "delete a specified demo file" );
+ 	Cmd_AddCommand ("startdemos", CL_StartDemos_f, "start playing back the selected demos sequentially" );
+ 	Cmd_AddCommand ("demos", CL_Demos_f, "restart looping demos defined by the last startdemos command" );
+@@ -4009,6 +4510,7 @@ void Host_ClientBegin( void )
+ 	if( SV_Active( )) CL_SendCommand ();
+ 
+ 	SteamBroker_Frame();
++	Discord_Frame();
+ }
+ 
+ /*
+@@ -4017,8 +4519,111 @@ Host_ClientFrame
  
  ==================
  */
@@ -852,7 +1597,7 @@ index df197e638..dd714db0c 100644
  	// if client is not active, do nothing
  	if( !cls.initialized ) return;
  	if( cls.key_dest == key_game && cls.state == ca_active && !Con_Visible() )
-@@ -4028,13 +4457,17 @@ void Host_ClientFrame( void )
+@@ -4028,13 +4633,17 @@ void Host_ClientFrame( void )
  	// the incoming messages have been read
  	if( !SV_Active( )) CL_SendCommand ();
  
@@ -870,7 +1615,7 @@ index df197e638..dd714db0c 100644
  
  	// do prediction again in case we got
  	// a new portion updates from server
-@@ -4044,7 +4477,9 @@ void Host_ClientFrame( void )
+@@ -4044,7 +4653,9 @@ void Host_ClientFrame( void )
  	Voice_Idle( host.frametime );
  
  	// emit visible entities
@@ -880,7 +1625,7 @@ index df197e638..dd714db0c 100644
  
  	// in case we lost connection
  	CL_CheckForResend ();
-@@ -4065,10 +4500,13 @@ void Host_ClientFrame( void )
+@@ -4065,10 +4676,13 @@ void Host_ClientFrame( void )
  	VID_CheckChanges();
  
  	// update the screen
@@ -894,6 +1639,23 @@ index df197e638..dd714db0c 100644
  
  	// play avi-files
  	SCR_RunCinematic ();
+@@ -4105,6 +4719,8 @@ void CL_Init( void )
+ 
+ 	ID_Init();
+ 	SteamBroker_Init();
++	Discord_Init();
++	{ void Settings_Code_Init( void ); Settings_Code_Init(); }
+ 
+ 	// client must be always initialized last so it can fetch all cvars
+ 	if( !CL_LoadProgs( libpath ))
+@@ -4141,6 +4757,7 @@ void CL_Shutdown( void )
+ 	SCR_Shutdown ();
+ 	CL_UnloadProgs ();
+ 	SteamBroker_Shutdown();
++	Discord_Shutdown();
+ 	cls.initialized = false;
+ 
+ 	VGui_Shutdown();
 diff --git a/engine/client/cl_netgraph.c b/engine/client/cl_netgraph.c
 index fa40bf1ab..0e1dbd5a9 100644
 --- a/engine/client/cl_netgraph.c
@@ -1099,6 +1861,142 @@ index 742204298..68bda81e1 100644
  
  	if( !UI_LoadProgs( ))
  	{
+diff --git a/engine/client/cl_settings_code.c b/engine/client/cl_settings_code.c
+new file mode 100644
+index 000000000..e3065be98
+--- /dev/null
++++ b/engine/client/cl_settings_code.c
+@@ -0,0 +1,130 @@
++/*
++cl_settings_code.c - share your look-and-feel settings as one short code
++Copyright (C) 2026
++
++This program is free software: you can redistribute it and/or modify
++it under the terms of the GNU General Public License as published by
++the Free Software Foundation, either version 3 of the License, or
++(at your option) any later version.
++
++settings_code          : makes the code of your crosshair, weapon, radar, kill message and HUD
++                         settings, prints it and copies it to the clipboard
++settings_code <code>   : takes another player's code (only those settings, plain values)
++settings_code paste    : the same with the code on the clipboard (Options > Multiplayer "Paste a code")
++
++The code is "CS16-" and the values in a fixed order (base64): the order below only ever grows at
++the end, so old codes keep working.
++*/
++
++#include "common.h"
++#include "client.h"
++#include "platform/platform.h"
++
++static const char *const code_cvars[] =
++{
++	"cl_crosshair_color", "cl_crosshair_size", "cl_crosshair_translucent",
++	"xhair_enable", "xhair_size", "xhair_gap", "xhair_thick", "xhair_dot", "xhair_t", "xhair_pad", "xhair_dynamic_scale",
++	"viewmodel_fov", "viewmodel_offset_x", "viewmodel_offset_y", "viewmodel_offset_z", "cl_bobstyle", "viewmodel_lag", "zoom_smooth",
++	"cl_radar_zoom", "cl_radar_map", "cl_radar_names", "cl_radar_health", "cl_radar_deaths",
++	"hud_deathnotice_max", "hud_deathnotice_own", "hud_deathnotice_info",
++	"hud_color", "hud_scale",
++};
++
++static const char b64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
++
++static void Settings_Make( char *out, size_t size )
++{
++	char plain[1024] = "1";
++	for( int i = 0; i < ARRAYSIZE( code_cvars ); i++ )
++	{
++		convar_t *v = Cvar_FindVar( code_cvars[i] );
++		Q_strncat( plain, ";", sizeof( plain ));
++		if( v ) Q_strncat( plain, v->string, sizeof( plain ));
++	}
++	size_t len = Q_strlen( plain ), o = Q_strncpy( out, "CS16-", size );
++	for( size_t i = 0; i < len && o + 5 < size; i += 3 )
++	{
++		unsigned int n = ( (byte)plain[i] << 16 ) | ( i + 1 < len ? (byte)plain[i + 1] << 8 : 0 ) | ( i + 2 < len ? (byte)plain[i + 2] : 0 );
++		out[o++] = b64[( n >> 18 ) & 63];
++		out[o++] = b64[( n >> 12 ) & 63];
++		if( i + 1 < len ) out[o++] = b64[( n >> 6 ) & 63];
++		if( i + 2 < len ) out[o++] = b64[n & 63];
++	}
++	out[o] = 0;
++}
++
++static qboolean Settings_Take( const char *code )
++{
++	while( *code == ' ' || *code == '"' ) code++;
++	if( Q_strnicmp( code, "CS16-", 5 ))
++		return false;
++	code += 5;
++	char plain[1024];
++	size_t o = 0;
++	unsigned int n = 0;
++	int bits = 0;
++	for( ; *code && *code != '"' && *code > ' '; code++ )
++	{
++		const char *p = Q_strchr( b64, *code );
++		if( !p )
++			return false;
++		n = ( n << 6 ) | (unsigned int)( p - b64 );
++		bits += 6;
++		if( bits >= 8 )
++		{
++			bits -= 8;
++			if( o >= sizeof( plain ) - 1 )
++				return false;
++			plain[o++] = ( n >> bits ) & 0xFF;
++		}
++	}
++	plain[o] = 0;
++	if( plain[0] != '1' || plain[1] != ';' )
++		return false;
++
++	// plain values only: digits, letters, dots, minus, spaces (colors are "R G B")
++	for( size_t i = 0; i < o; i++ )
++		if( !isalnum( (byte)plain[i] ) && plain[i] != '.' && plain[i] != '-' && plain[i] != ' ' && plain[i] != ';' )
++			return false;
++
++	char *p = plain + 2;
++	for( int i = 0; i < ARRAYSIZE( code_cvars ) && p; i++ )
++	{
++		char *end = Q_strchr( p, ';' );
++		if( end ) *end = 0;
++		convar_t *v = Cvar_FindVar( code_cvars[i] );
++		if( v && *p && Q_strlen( p ) < 32 )
++			Cvar_DirectSet( v, p );
++		p = end ? end + 1 : NULL;
++	}
++	return true;
++}
++
++static void Settings_Code_f( void )
++{
++	if( Cmd_Argc() >= 2 )
++	{
++		const char *code = Cmd_Argv( 1 );
++		char clip[2048];
++		if( !Q_stricmp( code, "paste" ))
++		{
++			clip[0] = 0;
++			Platform_GetClipboardText( clip, sizeof( clip ));
++			code = clip;
++		}
++		if( Settings_Take( code ))
++			Con_Printf( "Settings taken from the code.\n" );
++		else
++			Con_Printf( S_WARN "That isn't a settings code (it starts with CS16-).\n" );
++		return;
++	}
++	char code[2048];
++	Settings_Make( code, sizeof( code ));
++	Platform_SetClipboardText( code );
++	Con_Printf( "Your settings code (copied):\n%s\n", code );
++}
++
++void Settings_Code_Init( void )
++{
++	Cmd_AddRestrictedCommand( "settings_code", Settings_Code_f, "settings_code: copy your settings as a code; settings_code <code> / paste: take one" );
++}
 diff --git a/engine/client/cl_spray.c b/engine/client/cl_spray.c
 index cb7fa4f6f..0ca9b22e0 100644
 --- a/engine/client/cl_spray.c
@@ -1283,10 +2181,84 @@ index 291856596..0cd29038d 100644
  	else
  	{
 diff --git a/engine/client/cl_steam.c b/engine/client/cl_steam.c
-index 51b5def6a..72cc89890 100644
+index 51b5def6a..5239d9c1d 100644
 --- a/engine/client/cl_steam.c
 +++ b/engine/client/cl_steam.c
-@@ -498,8 +498,7 @@ void SteamBroker_Frame( void )
+@@ -40,6 +40,8 @@ GNU General Public License for more details.
+ #define SBRK_FRAME_LENGTH_SIZE		2
+ #define SBRK_RESPONSE_HEADER		"sb_connect\n"
+ #define SBRK_RESPONSE_HEADER_SIZE	(sizeof(SBRK_RESPONSE_HEADER) - 1)
++#define SBRK_REFUSED_HEADER			"sb_refused\n" // no ticket (Steam closed / not logged in), same size as SBRK_RESPONSE_HEADER
++#define SBRK_TICKET_TIMEOUT			5.0
+ #define SBRK_MAX_FRAME_SIZE			4096
+ #define SBRK_CONNECT_TIMEOUT		10.0
+ #define SBRK_CONNECT_RETRY_DELAY	5.0
+@@ -63,6 +65,7 @@ typedef struct
+ 	int challenge;
+ 	netadr_t serveradr;
+ 	double connection_timeout;
++	double ticket_timeout;
+ 	double idle_cycle_timeout;
+ 	uint8_t rx_buffer[SBRK_MAX_FRAME_SIZE + 64];
+ 	uint8_t tx_buffer[SBRK_MAX_FRAME_SIZE + 64];
+@@ -210,6 +213,23 @@ static qboolean SteamBroker_SendFrame( const char *payload, size_t payload_size
+ 	return true;
+ }
+ 
++/*
++no Steam ticket for the server being joined (Steam closed, not logged in, the helper is gone or
++silent): join with the non-Steam login instead of waiting until the connection gives up
++*/
++static void SteamBroker_JoinWithoutSteam( const char *why )
++{
++	if( !cls.broker_wait || cls.state != ca_connecting )
++		return;
++
++	cls.broker_wait = false;
++	cls.steam_fallback = true;
++	cls.timestart = Platform_DoubleTime();
++	Con_Printf( S_WARN "Steam login isn't available (%s): joining with the non-Steam login\n", why );
++	CL_SetConnectStage( "Steam isn't available: joining without it" );
++	CL_SendGoldSrcConnectPacket( broker.serveradr, broker.challenge, NULL, 0 );
++}
++
+ static qboolean SteamBroker_ProcessFrame( void )
+ {
+ 	if( broker.rx_buffer_pos < SBRK_FRAME_HEADER_SIZE + SBRK_FRAME_LENGTH_SIZE )
+@@ -242,7 +262,11 @@ static qboolean SteamBroker_ProcessFrame( void )
+ 		if( memcmp( response_header, SBRK_RESPONSE_HEADER, SBRK_RESPONSE_HEADER_SIZE ) == 0 )
+ 		{
+ 			int32_t challenge = MSG_ReadLong( &sb );
+-			if( broker.challenge != challenge )
++			if( !cls.broker_wait || cls.state != ca_connecting )
++			{
++				// came too late: cancelled, or already joining without Steam
++			}
++			else if( broker.challenge != challenge )
+ 			{
+ 				Con_Printf( S_ERROR "%s: challenge mismatch\n", __func__ );
+ 			}
+@@ -271,6 +295,11 @@ static qboolean SteamBroker_ProcessFrame( void )
+ 				}
+ 			}
+ 		}
++		else if( memcmp( response_header, SBRK_REFUSED_HEADER, SBRK_RESPONSE_HEADER_SIZE ) == 0 )
++		{
++			if( MSG_ReadLong( &sb ) == broker.challenge )
++				SteamBroker_JoinWithoutSteam( "Steam isn't running or isn't logged in" );
++		}
+ 	}
+ 	
+ 	// remove processed frame from buffer
+@@ -456,6 +485,7 @@ qboolean SteamBroker_InitiateGameConnection( netadr_t serveradr, int challenge )
+ 
+ 	broker.challenge = challenge;
+ 	broker.serveradr = serveradr;
++	broker.ticket_timeout = Platform_DoubleTime() + SBRK_TICKET_TIMEOUT;
+ 
+ 	// sb_connect <ip:port> <server_steamid> <secure> <challenge>
+ 	char buf[512];
+@@ -498,8 +528,7 @@ void SteamBroker_Frame( void )
  		NET_NetadrSetType( &broker.adr, NA_UNDEFINED );
  	}
  
@@ -1296,10 +2268,20 @@ index 51b5def6a..72cc89890 100644
  
  	// update state machine
  	switch( broker.state )
-@@ -519,8 +518,31 @@ void SteamBroker_Frame( void )
+@@ -517,10 +546,41 @@ void SteamBroker_Frame( void )
+ 		// do nothing, just wait for game shutdown
+ 		break;
  	}
- }
- 
++
++	if( cls.broker_wait )
++	{
++		if( broker.state != SBRK_STATE_CONNECTED )
++			SteamBroker_JoinWithoutSteam( "the Steam helper stopped" );
++		else if( Platform_DoubleTime() > broker.ticket_timeout )
++			SteamBroker_JoinWithoutSteam( "no answer from Steam" );
++	}
++}
++
 +// steam_avatar <steamid64>: the broker saves that player's Steam avatar as avatars/<id>.tga (scoreboard)
 +static void SteamBroker_Avatar_f( void )
 +{
@@ -1319,8 +2301,8 @@ index 51b5def6a..72cc89890 100644
 +		return;
 +	}
 +	SteamBroker_SendFrame( "sb_friends", sizeof( "sb_friends" ) - 1 );
-+}
-+
+ }
+ 
  void SteamBroker_Init( void )
  {
 +	Cmd_AddCommand( "steam_friends", SteamBroker_Friends_f, "Steam: list the servers your Steam friends play on (friends_servers.txt)" );
@@ -1329,10 +2311,31 @@ index 51b5def6a..72cc89890 100644
  	broker.socket = INVALID_SOCKET;
  	broker.rx_buffer_pos = 0;
 diff --git a/engine/client/cl_tent.c b/engine/client/cl_tent.c
-index 95c85f7c1..95c7943ce 100644
+index 95c85f7c1..919b102ca 100644
 --- a/engine/client/cl_tent.c
 +++ b/engine/client/cl_tent.c
-@@ -1836,6 +1836,13 @@ CL_ParseTempEntity
+@@ -270,7 +270,8 @@ static void CL_TempEntPlaySound( TEMPENTITY *pTemp, float damp )
+ 	const char	*soundname = NULL;
+ 	qboolean	isshellcasing = false;
+ 
+-	Assert( pTemp != NULL );
++	if( !pTemp )
++		return;
+ 
+ 	float fvol = 0.8f;
+ 
+@@ -353,9 +354,7 @@ static int CL_TempEntAddEntity( cl_entity_t *pEntity )
+ {
+ 	vec3_t mins, maxs;
+ 
+-	Assert( pEntity != NULL );
+-
+-	if( !pEntity->model )
++	if( !pEntity || !pEntity->model )
+ 		return 0;
+ 
+ 	VectorAdd( pEntity->origin, pEntity->model->mins, mins );
+@@ -1836,6 +1835,13 @@ CL_ParseTempEntity
  handle temp-entity messages
  ==============
  */
@@ -1346,7 +2349,7 @@ index 95c85f7c1..95c7943ce 100644
  void CL_ParseTempEntity( sizebuf_t *msg, connprotocol_t proto )
  {
  	sizebuf_t		buf, *pbuf;
-@@ -2146,6 +2153,7 @@ void CL_ParseTempEntity( sizebuf_t *msg, connprotocol_t proto )
+@@ -2146,6 +2152,7 @@ void CL_ParseTempEntity( sizebuf_t *msg, connprotocol_t proto )
  		pos2[2] = MSG_ReadCoord( pbuf );
  		color = MSG_ReadByte( pbuf );
  		count = MSG_ReadByte( pbuf );
@@ -1354,7 +2357,7 @@ index 95c85f7c1..95c7943ce 100644
  		if( type == TE_BLOOD ) R_Blood( pos, pos2, color, count );
  		else R_BloodStream( pos, pos2, color, count );
  		break;
-@@ -2278,7 +2286,8 @@ void CL_ParseTempEntity( sizebuf_t *msg, connprotocol_t proto )
+@@ -2278,7 +2285,8 @@ void CL_ParseTempEntity( sizebuf_t *msg, connprotocol_t proto )
  		decalIndex = MSG_ReadShort( pbuf );	// sprite #2
  		color = MSG_ReadByte( pbuf );
  		scale = (float)MSG_ReadByte( pbuf );
@@ -1364,7 +2367,202 @@ index 95c85f7c1..95c7943ce 100644
  		break;
  	case TE_PROJECTILE:
  		pos[0] = MSG_ReadCoord( pbuf );
-@@ -2874,6 +2883,8 @@ custom temporary decal
+@@ -2443,110 +2451,41 @@ static void CL_ClearDlights( void )
+ 	memset( cl_elights, 0, sizeof( cl_elights ));
+ }
+ 
+-/*
+-===============
+-CL_AllocDlight
+-
+-===============
+-*/
+-dlight_t *CL_AllocDlight( int key )
++static dlight_t *CL_InitLight( dlight_t *dl, int key )
+ {
+-	dlight_t	*dl;
+-	int	i;
+-
+-	// first look for an exact key match
+-	if( key )
+-	{
+-		for( i = 0, dl = cl_dlights; i < MAX_DLIGHTS; i++, dl++ )
+-		{
+-			if( dl->key == key )
+-			{
+-				// reuse this light
+-				memset( dl, 0, sizeof( *dl ));
+-				dl->key = key;
+-				return dl;
+-			}
+-		}
+-	}
+-
+-	// then look for anything else
+-	for( i = 0, dl = cl_dlights; i < MAX_DLIGHTS; i++, dl++ )
+-	{
+-		if( dl->die < cl.time && dl->key == 0 )
+-		{
+-			memset( dl, 0, sizeof( *dl ));
+-			dl->key = key;
+-			return dl;
+-		}
+-	}
+-
+-	// otherwise grab first dlight
+-	dl = &cl_dlights[0];
+ 	memset( dl, 0, sizeof( *dl ));
+ 	dl->key = key;
+-
+ 	return dl;
+ }
+ 
+-/*
+-===============
+-CL_AllocElight
+-
+-===============
+-*/
+-dlight_t *CL_AllocElight( int key )
++static dlight_t *CL_AllocLight( dlight_t *lights, size_t max_lights, int key )
+ {
+-	dlight_t	*dl;
+-	int	i;
+-
+-	// first look for an exact key match
+ 	if( key )
+ 	{
+-		for( i = 0, dl = cl_elights; i < MAX_ELIGHTS; i++, dl++ )
++		for( size_t i = 0; i < max_lights; i++ )
+ 		{
+-			if( dl->key == key )
+-			{
+-				// reuse this light
+-				memset( dl, 0, sizeof( *dl ));
+-				dl->key = key;
+-				return dl;
+-			}
++			if( lights[i].key == key )
++				return CL_InitLight( &lights[i], key );
+ 		}
+ 	}
+ 
+-	// then look for anything else
+-	for( i = 0, dl = cl_elights; i < MAX_ELIGHTS; i++, dl++ )
++	for( size_t i = 0; i < max_lights; i++ )
+ 	{
+-		if( dl->die < cl.time && dl->key == 0 )
+-		{
+-			memset( dl, 0, sizeof( *dl ));
+-			dl->key = key;
+-			return dl;
+-		}
++		if( lights[i].key == 0 && lights[i].die < cl.time )
++			return CL_InitLight( &lights[i], key );
+ 	}
+ 
+-	// otherwise grab first dlight
+-	dl = &cl_elights[0];
+-	memset( dl, 0, sizeof( *dl ));
+-	dl->key = key;
+-
+-	return dl;
++	return CL_InitLight( &lights[0], key );
+ }
+ 
+-/*
+-===============
+-CL_DecayLights
+-
+-===============
+-*/
+-void CL_DecayLights( void )
++static void CL_DecayLightsArray( dlight_t *lights, size_t max_lights )
+ {
+ 	const float time = cl.time;
+ 	const float dt = cl.time - cl.oldtime;
+ 
+-	for( int i = 0; i < MAX_DLIGHTS; i++ )
++	for( size_t i = 0; i < max_lights; i++ )
+ 	{
+-		dlight_t *dl = &cl_dlights[i];
++		dlight_t *dl = &lights[i];
+ 
+ 		if( !dl->radius )
+ 			continue;
+@@ -2561,35 +2500,55 @@ void CL_DecayLights( void )
+ 		if( dl->radius <= 0 )
+ 			memset( dl, 0, sizeof( *dl ));
+ 	}
++}
+ 
+-	for( int i = 0; i < MAX_ELIGHTS; i++ )
+-	{
+-		dlight_t *dl = &cl_elights[i];
++/*
++===============
++CL_AllocDlight
+ 
+-		if( !dl->radius )
+-			continue;
++===============
++*/
++dlight_t *CL_AllocDlight( int key )
++{
++	return CL_AllocLight( cl_dlights, MAX_DLIGHTS, key );
++}
+ 
+-		if( dl->die < time )
+-		{
+-			memset( dl, 0, sizeof( *dl ));
+-			continue;
+-		}
++/*
++===============
++CL_AllocElight
+ 
+-		dl->radius -= dt * dl->decay;
+-		if( dl->radius <= 0 )
+-			memset( dl, 0, sizeof( *dl ));
+-	}
++===============
++*/
++dlight_t *CL_AllocElight( int key )
++{
++	return CL_AllocLight( cl_elights, MAX_ELIGHTS, key );
++}
++
++/*
++===============
++CL_DecayLights
++
++===============
++*/
++void CL_DecayLights( void )
++{
++	CL_DecayLightsArray( cl_dlights, MAX_DLIGHTS );
++	CL_DecayLightsArray( cl_elights, MAX_ELIGHTS );
+ }
+ 
+ dlight_t *CL_GetDynamicLight( int number )
+ {
+-	Assert( number >= 0 && number < MAX_DLIGHTS );
++	if( number < 0 || number >= MAX_DLIGHTS )
++		return &cl_dlights[0]; // do not let DLL to corrupt memory, can't return NULL here
++
+ 	return &cl_dlights[number];
+ }
+ 
+ dlight_t *CL_GetEntityLight( int number )
+ {
+-	Assert( number >= 0 && number < MAX_ELIGHTS );
++	if( number < 0 || number >= MAX_ELIGHTS )
++		return &cl_elights[0]; // do not let DLL to corrupt memory, can't return NULL here
++
+ 	return &cl_elights[number];
+ }
+ 
+@@ -2874,6 +2833,8 @@ custom temporary decal
  */
  void GAME_EXPORT CL_FireCustomDecal( int textureIndex, int entityIndex, int modelIndex, float *pos, int flags, float scale )
  {
@@ -1373,7 +2571,7 @@ index 95c85f7c1..95c7943ce 100644
  	ref.dllFuncs.R_DecalShoot( textureIndex, entityIndex, modelIndex, pos, flags, scale );
  }
  
-@@ -2970,6 +2981,15 @@ int GAME_EXPORT CL_DecalIndex( int id )
+@@ -2970,6 +2931,15 @@ int GAME_EXPORT CL_DecalIndex( int id )
  {
  	id = bound( 0, id, MAX_DECALS - 1 );
  
@@ -2092,10 +3290,15 @@ index 000000000..6cc44c4c8
 +
 +#endif // CL_TTF_H
 diff --git a/engine/client/cl_view.c b/engine/client/cl_view.c
-index 38480e87a..22133486e 100644
+index 38480e87a..f1af34586 100644
 --- a/engine/client/cl_view.c
 +++ b/engine/client/cl_view.c
-@@ -569,6 +569,26 @@ void V_PostRender( void )
+@@ -565,10 +565,31 @@ void V_PostRender( void )
+ 		IN_GyroDrawDebug();
+ 		SV_DrawOrthoTriangles();
+ 		CL_DrawDemoRecording();
++		{ void CL_DrawDemoBar( void ); CL_DrawDemoBar(); }
+ 		CL_DrawHUD( CL_CHANGELEVEL );
  		ref.dllFuncs.R_ShowTextures();
  		R_ShowTree();
  		UI_UpdateMenu( host.realtime );
@@ -2123,7 +3326,7 @@ index 38480e87a..22133486e 100644
  		Con_DrawConsole();
  		if( !CL_MenuShowsProgress( ) || !UI_IsVisible( ))
 diff --git a/engine/client/client.h b/engine/client/client.h
-index 0e3e6de04..d447d2360 100644
+index 0e3e6de04..8864019ef 100644
 --- a/engine/client/client.h
 +++ b/engine/client/client.h
 @@ -546,6 +546,18 @@ typedef struct bandwidth_test_s
@@ -2156,7 +3359,15 @@ index 0e3e6de04..d447d2360 100644
  	// do we accept utf8 as input
  	qboolean accept_utf8;
  
-@@ -694,6 +710,7 @@ extern convar_t	mp_decals;
+@@ -670,6 +686,7 @@ typedef struct
+ 	// if server declares steam auth method, we can use our broker software to get the ticket
+ 	qboolean steam_auth;
+ 	qboolean broker_wait;
++	qboolean steam_fallback; // Steam login is on but this join uses the non-Steam one
+ 	qboolean vac2_secure;
+ } client_static_t;
+ 
+@@ -694,6 +711,7 @@ extern convar_t	mp_decals;
  extern convar_t	cl_logomaxdim;
  extern convar_t	cl_allow_download;
  extern convar_t	cl_download_ingame;
@@ -2164,7 +3375,15 @@ index 0e3e6de04..d447d2360 100644
  extern convar_t	cl_nopred;
  extern convar_t	cl_timeout;
  extern convar_t	cl_interp;
-@@ -800,7 +817,10 @@ void CL_SignonReply( connprotocol_t proto );
+@@ -734,6 +752,7 @@ extern convar_t	scr_loading;
+ extern convar_t	v_dark;	// start from dark
+ extern convar_t	net_graph;
+ extern convar_t	rate;
++extern convar_t wheel_fine;
+ extern convar_t cl_ticket_generator;
+ extern convar_t	m_ignore;
+ extern convar_t	r_showtree;
+@@ -800,7 +819,10 @@ void CL_SignonReply( connprotocol_t proto );
  void CL_ClearState( void );
  void CL_SetCheatState( qboolean multiplayer, qboolean allow_cheats );
  void CL_SendGoldSrcConnectPacket( netadr_t adr, int challenge, const void *ticket, size_t ticketlen );
@@ -2175,7 +3394,7 @@ index 0e3e6de04..d447d2360 100644
  qboolean CL_NetRequestSend( net_request_t *nr );
  void CL_Escape_f( void );
  
-@@ -995,6 +1015,7 @@ int R_GetSpriteTexture( const model_t *m_pSpriteModel, int frame );
+@@ -995,6 +1017,7 @@ int R_GetSpriteTexture( const model_t *m_pSpriteModel, int frame );
  //
  void CL_InitNetgraph( void );
  void SCR_DrawNetGraph( void );
@@ -2183,6 +3402,16 @@ index 0e3e6de04..d447d2360 100644
  
  //
  // cl_view.c
+@@ -1228,6 +1251,9 @@ void CL_GetSecuredClientAPI( CL_EXPORT_FUNCS F );
+ void SteamBroker_Init( void );
+ void SteamBroker_Shutdown( void );
+ void SteamBroker_Frame( void );
++void Discord_Init( void );
++void Discord_Frame( void );
++void Discord_Shutdown( void );
+ qboolean SteamBroker_InitiateGameConnection( netadr_t serveradr, int challenge );
+ void SteamBroker_TerminateGameConnection( void );
+ 
 diff --git a/engine/client/con_window_api.h b/engine/client/con_window_api.h
 index af712f618..9cf034d06 100644
 --- a/engine/client/con_window_api.h
@@ -2205,7 +3434,7 @@ index af712f618..9cf034d06 100644
  } con_window_api_t;
  #endif
 diff --git a/engine/client/console.c b/engine/client/console.c
-index 1329a3589..4736e1ed5 100644
+index 1329a3589..8d6dc4595 100644
 --- a/engine/client/console.c
 +++ b/engine/client/console.c
 @@ -15,6 +15,7 @@ GNU General Public License for more details.
@@ -2255,6 +3484,15 @@ index 1329a3589..4736e1ed5 100644
  void GAME_EXPORT Con_DrawStringLen( const char *pText, int *length, int *height )
  {
  	CL_DrawStringLen( con.curFont, pText, length, height, FONT_DRAW_UTF8 );
+@@ -1272,7 +1289,7 @@ static void Field_Paste( field_t *edit )
+ 		}
+ 		else
+ 		{
+-			Field_CharEvent( edit, cbd[i] );
++			Field_CharEvent( edit, (unsigned char)cbd[i] ); // (signed: non-Latin letters were dropped)
+ 		}
+ 	}
+ }
 @@ -2225,7 +2242,9 @@ void Con_DrawDebug( void )
  {
  	static double	timeStart;
@@ -2399,7 +3637,7 @@ index 1329a3589..4736e1ed5 100644
  void *Con_GetWindowAPI( void )
  {
 diff --git a/engine/client/dll_int/cl_game.c b/engine/client/dll_int/cl_game.c
-index 782a69005..86a96ceb8 100644
+index 782a69005..2425869d5 100644
 --- a/engine/client/dll_int/cl_game.c
 +++ b/engine/client/dll_int/cl_game.c
 @@ -21,6 +21,7 @@ GNU General Public License for more details.
@@ -2542,6 +3780,53 @@ index 782a69005..86a96ceb8 100644
  }
  
  /*
+@@ -2398,6 +2463,36 @@ static int GAME_EXPORT CL_FindModelIndex( const char *m )
+ 	return 0;
+ }
+ 
++// for the menu (Sys_GetNativeObject "ModelIndexAPI"): the index of a model the server precached,
++// e.g. models/p_ak47.mdl for the gun in the class menu model's hands (curstate.weaponmodel)
++typedef struct { int version; int (*ModelIndex)( const char *name ); } model_index_api_t;
++static model_index_api_t model_index_api = { 1, CL_FindModelIndex };
++void *CL_GetModelIndexAPI( void )
++{
++	return &model_index_api;
++}
++
++// for the menu (Sys_GetNativeObject "CvarInfoAPI"): a setting's default value and description,
++// for Options' right-click "reset to default"
++static const char *CL_CvarDefault( const char *name )
++{
++	convar_t *v = Cvar_FindVar( name );
++	return v && v->def_string ? v->def_string : NULL;
++}
++
++static const char *CL_CvarDesc( const char *name )
++{
++	convar_t *v = Cvar_FindVar( name );
++	return v && v->desc ? v->desc : NULL;
++}
++
++typedef struct { int version; const char *(*Default)( const char *name ); const char *(*Desc)( const char *name ); } cvar_info_api_t;
++static cvar_info_api_t cvar_info_api = { 1, CL_CvarDefault, CL_CvarDesc };
++void *CL_GetCvarInfoAPI( void )
++{
++	return &cvar_info_api;
++}
++
+ /*
+ =============
+ pfnIsLocal
+@@ -3352,7 +3447,8 @@ static void GAME_EXPORT NetAPI_Status( net_status_t *status )
+ 	qboolean	connected = false;
+ 	int	packet_loss = 0;
+ 
+-	Assert( status != NULL );
++	if( !status )
++		return;
+ 
+ 	if( cls.state > ca_disconnected && cls.state != ca_cinematic )
+ 		connected = true;
 diff --git a/engine/client/dll_int/cl_gameui.c b/engine/client/dll_int/cl_gameui.c
 index 8e4204d43..d6eb3133d 100644
 --- a/engine/client/dll_int/cl_gameui.c
@@ -2561,8 +3846,36 @@ index 8e4204d43..d6eb3133d 100644
  }
  
  /*
+diff --git a/engine/client/dll_int/cl_pmove.c b/engine/client/dll_int/cl_pmove.c
+index 9ca1f7973..dfcd009c6 100644
+--- a/engine/client/dll_int/cl_pmove.c
++++ b/engine/client/dll_int/cl_pmove.c
+@@ -323,7 +323,7 @@ static void CL_CopyEntityToPhysEnt( physent_t *pe, entity_state_t *state, qboole
+ 	}
+ 	else
+ 	{
+-		Q_strncpy( pe->name, "entity %i", state->number );
++		Q_snprintf( pe->name, sizeof( pe->name ), "entity %i", state->number );
+ 	}
+ 
+ 	pe->model = pe->studiomodel = NULL;
+diff --git a/engine/client/dll_int/cl_render.c b/engine/client/dll_int/cl_render.c
+index 05523577a..1ff33f66a 100644
+--- a/engine/client/dll_int/cl_render.c
++++ b/engine/client/dll_int/cl_render.c
+@@ -25,7 +25,9 @@ int R_FatPVS( const vec3_t org, float radius, byte *visbuffer, qboolean merge, q
+ 
+ lightstyle_t *CL_GetLightStyle( int number )
+ {
+-	Assert( number >= 0 && number < MAX_LIGHTSTYLES );
++	if( number < 0 || number >= MAX_LIGHTSTYLES )
++		return &cl.lightstyles[0]; // do not let DLL to corrupt memory, can't return NULL here
++
+ 	return &cl.lightstyles[number];
+ }
+ 
 diff --git a/engine/client/dll_int/ref_common.c b/engine/client/dll_int/ref_common.c
-index 8ea38dc50..5e6ebc7d1 100644
+index 8ea38dc50..804f3bb25 100644
 --- a/engine/client/dll_int/ref_common.c
 +++ b/engine/client/dll_int/ref_common.c
 @@ -14,6 +14,9 @@ GNU General Public License for more details.
@@ -2575,6 +3888,15 @@ index 8ea38dc50..5e6ebc7d1 100644
  #include "client.h"
  #include "library.h"
  #include "cl_tent.h"
+@@ -32,7 +35,7 @@ ref_globals_t refState =
+ 
+ static const char* r_skyBoxSuffix[SKYBOX_MAX_SIDES] = { "rt", "bk", "lf", "ft", "up", "dn" };
+ 
+-CVAR_DEFINE_AUTO( gl_vsync, "1", FCVAR_ARCHIVE,  "enable vertical syncronization" );
++CVAR_DEFINE_AUTO( gl_vsync, "0", FCVAR_ARCHIVE,  "enable vertical syncronization" ); // off like Steam CS: on, a 60 Hz screen held the game at 60 fps
+ CVAR_DEFINE_AUTO( r_showtextures, "0", FCVAR_CHEAT, "show all uploaded textures" );
+ CVAR_DEFINE_AUTO( r_showtextures_zoom, "1.0", FCVAR_ARCHIVE, "r_showtextures atlas preview scale" );
+ CVAR_DEFINE_AUTO( r_adjust_fov, "1", FCVAR_ARCHIVE, "making FOV adjustment for wide-screens" );
 @@ -42,6 +45,10 @@ CVAR_DEFINE_AUTO( gl_clear, "0", FCVAR_ARCHIVE, "clearing screen after each fram
  CVAR_DEFINE_AUTO( r_showtree, "0", FCVAR_ARCHIVE, "build the graph of visible BSP tree" );
  static CVAR_DEFINE_AUTO( r_refdll, "", FCVAR_RENDERINFO, "choose renderer implementation, if supported" );
@@ -2586,7 +3908,54 @@ index 8ea38dc50..5e6ebc7d1 100644
  static CVAR_DEFINE_AUTO( r_pvs_radius, "0.1", FCVAR_ARCHIVE, "increase amount of potentially visible leaves by this radius" );
  
  // there is no need to expose whole host and cl structs into the renderer
-@@ -738,6 +745,38 @@ static void R_CollectRendererNames( void )
+@@ -616,8 +623,6 @@ void R_Shutdown( void )
+ 
+ static void R_GetRendererName( char *dest, size_t size, const char *opt )
+ {
+-	if( !Q_strstr( opt, "." OS_LIB_EXT ))
+-	{
+ #ifdef XASH_INTERNAL_GAMELIBS
+ 	#define FMT1 "%s"
+ 	#define FMT2 "ref_%s"
+@@ -625,24 +630,27 @@ static void R_GetRendererName( char *dest, size_t size, const char *opt )
+ 	#define FMT1 OS_LIB_PREFIX "%s." OS_LIB_EXT
+ 	#define FMT2 OS_LIB_PREFIX "ref_%s." OS_LIB_EXT
+ #endif
+-		if( !Q_strncmp( opt, "ref_", 4 ))
+-			Q_snprintf( dest, size, FMT1, opt );
+-		else
+-			Q_snprintf( dest, size, FMT2, opt );
++
++	if( !Q_strncmp( opt, "ref_", 4 ))
++		Q_snprintf( dest, size, FMT1, opt );
++	else
++		Q_snprintf( dest, size, FMT2, opt );
+ #undef FMT1
+ #undef FMT2
+-	}
+-	else
+-	{
+-		// full path
+-		Q_strncpy( dest, opt, size );
+-	}
+ }
+ 
+ static qboolean R_LoadRenderer( const char *refopt, qboolean quiet )
+ {
+ 	string refdll;
+ 
++	// only base name of the renderer can be set, paths are not allowed
++	if( Q_strchr( refopt, '/' ) || Q_strchr( refopt, '\\' ))
++	{
++		if( !quiet )
++			Sys_Warn( S_ERROR "Can't set renderer to '%s': only base name is allowed\n", refopt );
++		return false;
++	}
++
+ 	R_GetRendererName( refdll, sizeof( refdll ), refopt );
+ 
+ 	Con_Printf( "Loading renderer: %s -> %s\n", refopt, refdll );
+@@ -738,6 +746,38 @@ static void R_CollectRendererNames( void )
  	ref.num_renderers = ARRAYSIZE( short_names );
  	ref.short_names = short_names;
  	ref.long_names = long_names;
@@ -2625,7 +3994,7 @@ index 8ea38dc50..5e6ebc7d1 100644
  }
  
  qboolean R_Init( void )
-@@ -756,6 +795,8 @@ qboolean R_Init( void )
+@@ -756,6 +796,8 @@ qboolean R_Init( void )
  	Cvar_RegisterVariable( &r_showtree );
  	Cvar_RegisterVariable( &r_refdll );
  	Cvar_RegisterVariable( &r_refdll_loaded );
@@ -2635,7 +4004,7 @@ index 8ea38dc50..5e6ebc7d1 100644
  
  	// cvars that are expected to exist
 diff --git a/engine/client/input/in_keys.c b/engine/client/input/in_keys.c
-index 82f733b2d..1c701b0aa 100644
+index 82f733b2d..21b0ac8dc 100644
 --- a/engine/client/input/in_keys.c
 +++ b/engine/client/input/in_keys.c
 @@ -153,6 +153,7 @@ static const keyname_t keynames[] =
@@ -2646,6 +4015,20 @@ index 82f733b2d..1c701b0aa 100644
  { "AUX31",          K_AUX31,               ""                },
  { "AUX32",          K_AUX32,               ""                },
  
+@@ -757,6 +758,13 @@ void GAME_EXPORT Key_Event( int key, int down )
+ 		return;
+ 	}
+ #endif
++	// watching a demo: Space / arrows run the player bar (cl_demo.c)
++	{
++		qboolean CL_DemoBar_Key( int key, qboolean down );
++		if( CL_DemoBar_Key( key, down ))
++			return;
++	}
++
+ 	// distribute the key down event to the apropriate handler
+ 	if( cls.key_dest == key_game && ( down || keys[key].gamedown ))
+ 	{
 diff --git a/engine/client/input/input.c b/engine/client/input/input.c
 index 712a86e1b..6758764e3 100644
 --- a/engine/client/input/input.c
@@ -2660,10 +4043,70 @@ index 712a86e1b..6758764e3 100644
  
  	VGui_MWheelEvent( y );
 diff --git a/engine/client/parse/cl_parse.c b/engine/client/parse/cl_parse.c
-index a6398f46e..94131169b 100644
+index a6398f46e..066f759bf 100644
 --- a/engine/client/parse/cl_parse.c
 +++ b/engine/client/parse/cl_parse.c
-@@ -776,16 +776,19 @@ static void CL_ParseServerData( sizebuf_t *msg, connprotocol_t proto )
+@@ -113,6 +113,10 @@ static void CL_ParseSoundPacket( sizebuf_t *msg, qboolean restore )
+ 	if( !cl.audio_prepped )
+ 		return; // too early
+ 
++	// the server's game sounds (countdown, grenades ...) while we still wait in the loading window
++	if( !restore && chan != CHAN_STATIC && cls.state != ca_active && !Host_IsLocalClient( ))
++		return;
++
+ 	if( restore )
+ 		S_RestoreSound( pos, entnum, chan, handle, volume, attn, pitch, flags, samplePos, forcedEnd, wordIndex );
+ 	else if( chan == CHAN_STATIC )
+@@ -459,8 +463,7 @@ void CL_BatchResourceRequest( qboolean initialize )
+ 				break;
+ 			CL_MoveToOnHandList( p );
+ 			break;
+-		case t_world:
+-			ASSERT( 0 );
++		default:
+ 			break;
+ 		}
+ 	}
+@@ -511,8 +514,7 @@ int CL_EstimateNeededResources( void )
+ 				nTotalSize += p->nDownloadSize;
+ 			}
+ 			break;
+-		case t_world:
+-			ASSERT( 0 );
++		default:
+ 			break;
+ 		}
+ 	}
+@@ -590,6 +592,18 @@ static void CL_RemoveCustomization( int nPlayerNum, customization_t *pRemove )
+ 	}
+ }
+ 
++static qboolean CL_CheckResourceType( resource_t *pResource )
++{
++	int type = pResource->type;
++
++	if( COM_ResourceTypeSupported( type ))
++		return true;
++
++	Mem_Free( pResource );
++	Host_Error( "unsupported resource type %d\n", type );
++	return false;
++}
++
+ /*
+ ==================
+ CL_ParseCustomization
+@@ -615,6 +629,9 @@ static void CL_ParseCustomization( sizebuf_t *msg )
+ 		MSG_ReadBytes( msg, pRes->rgucMD5_hash, sizeof( pRes->rgucMD5_hash ), 16 );
+ 	pRes->playernum = i;
+ 
++	if( !CL_CheckResourceType( pRes ))
++		return;
++
+ 	if( !cl_allow_download.value )
+ 	{
+ 		Con_DPrintf( "Refusing new resource, cl_allowdownload set to 0\n" );
+@@ -776,16 +793,19 @@ static void CL_ParseServerData( sizebuf_t *msg, connprotocol_t proto )
  	int	i, required_version;
  
  	HPAK_CheckSize( hpk_custom_file.string );
@@ -2683,7 +4126,7 @@ index a6398f46e..94131169b 100644
  		break;
  	}
  
-@@ -821,7 +824,12 @@ static void CL_ParseServerData( sizebuf_t *msg, connprotocol_t proto )
+@@ -821,7 +841,12 @@ static void CL_ParseServerData( sizebuf_t *msg, connprotocol_t proto )
  		MSG_SeekToBit( msg, sizeof( uint8_t ) << 3, SEEK_CUR ); // quake leftover, coop flag
  
  		Q_strncpy( gamefolder, MSG_ReadString( msg ), sizeof( gamefolder ));
@@ -2697,7 +4140,7 @@ index a6398f46e..94131169b 100644
  		// map name is sent as maps/<name>.bsp, only strip the maps/ prefix to keep subdirectories intact
  		s = MSG_ReadString( msg );
  		if( !Q_strnicmp( s, "maps/", 5 ))
-@@ -1395,6 +1403,14 @@ static void CL_UpdateUserinfo( sizebuf_t *msg, connprotocol_t proto )
+@@ -1395,6 +1420,14 @@ static void CL_UpdateUserinfo( sizebuf_t *msg, connprotocol_t proto )
  
  		if( active && slot == cl.playernum )
  			gameui.playerinfo = *player;
@@ -2712,7 +4155,59 @@ index a6398f46e..94131169b 100644
  	}
  
  
-@@ -1693,6 +1709,7 @@ void CL_RegisterResources( sizebuf_t *msg, connprotocol_t proto )
+@@ -1433,6 +1466,9 @@ void CL_ParseResource( sizebuf_t *msg )
+ 	if( MSG_ReadOneBit( msg ))
+ 		MSG_ReadBytes( msg, pResource->rguc_reserved, sizeof( pResource->rguc_reserved ), sizeof( pResource->rguc_reserved ));
+ 
++	if( !CL_CheckResourceType( pResource ))
++		return;
++
+ 	if( pResource->type == t_sound && pResource->nIndex >= MAX_SOUNDS )
+ 	{
+ 		Mem_Free( pResource );
+@@ -1561,15 +1597,28 @@ static void CL_SendConsistencyInfo( sizebuf_t *msg, connprotocol_t proto )
+ 		switch( pc->check_type )
+ 		{
+ 		case force_exactfile:
++			// Windows' particle library: every Steam install on Windows has it, the Mac version has
++			// particleman.dylib instead, and this game uses neither. Anti-cheat rules on some servers
++			// kick when it's missing ("Обнаружен Anti Smoke", 91.211.118.130, 15.12.2026), so a missing
++			// one is answered as Valve's own file (MD5 86847579...), as a Windows player's game would
++			if( !have_file && !Q_stricmp( filename, "cl_dlls/particleman.dll" ))
++			{
++				static const byte valve_particleman[16] = { 0x86, 0x84, 0x75, 0x79, 0x09, 0x41, 0x59, 0xfc,
++					0x89, 0xaf, 0x83, 0xc9, 0x6e, 0x11, 0x17, 0x88 };
++				memcpy( md5, valve_particleman, sizeof( md5 ));
++				have_file = true;
++			}
+ 			// servers rely on md5 not being initialized after previous file
+ 			// if current file doesn't exist
+-			MD5_HashFile( md5, filename, NULL );
++			else MD5_HashFile( md5, filename, NULL );
+ 			memcpy( &pc->value, md5, sizeof( pc->value ));
+ 			LittleLongSW( pc->value );
+ 
+ 			if( user_changed_diskfile )
+ 				MSG_WriteUBitLong( msg, 0, 32 );
+ 			else MSG_WriteUBitLong( msg, pc->value, 32 );
++			if( cl_trace_consistency.value )
++				Con_Printf( "answer %s: %08x%s\n", filename, user_changed_diskfile ? 0 : pc->value, have_file ? "" : " (missing: previous)" );
+ 			break;
+ 
+ 		case force_model_specifybounds_if_avail:
+@@ -1687,12 +1736,18 @@ void CL_RegisterResources( sizebuf_t *msg, connprotocol_t proto )
+ 
+ 	if( cl.worldmodel && cl.maxclients > 0 )
+ 	{
+-		ASSERT( clgame.entities != NULL );
++		if( !clgame.entities )
++		{
++			Host_Error( "%s: client entities are not initialized\n", __func__ );
++			return;
++		}
++
+ 		clgame.entities->model = cl.worldmodel;
+ 
  		if( !cl.video_prepped && !cl.audio_prepped )
  		{
  			Con_Printf( "Setting up renderer...\n" );
@@ -2720,7 +4215,7 @@ index a6398f46e..94131169b 100644
  
  			// load tempent sprites (glowshell, muzzleflashes etc)
  			CL_LoadClientSprites ();
-@@ -1737,8 +1754,13 @@ void CL_RegisterResources( sizebuf_t *msg, connprotocol_t proto )
+@@ -1737,8 +1792,13 @@ void CL_RegisterResources( sizebuf_t *msg, connprotocol_t proto )
  				int32_t crc = cl.worldmapCRC;
  				COM_Munge2((byte*)&crc, sizeof( crc ), ( 0xff - cl.servercount ) & 0xff );
  				MSG_WriteStringf( msg, "spawn %i %i", cl.servercount, crc );
@@ -2735,15 +4230,43 @@ index a6398f46e..94131169b 100644
  		}
  	}
  	else
-@@ -1853,6 +1875,7 @@ void CL_ParseResourceList( sizebuf_t *msg, connprotocol_t proto )
+@@ -1848,11 +1908,35 @@ void CL_ParseResourceList( sizebuf_t *msg, connprotocol_t proto )
+ 		if( MSG_ReadOneBit( msg ))
+ 			MSG_ReadBytes( msg, pResource->rguc_reserved, sizeof( pResource->rguc_reserved ), sizeof( pResource->rguc_reserved ));
+ 
++		if( !CL_CheckResourceType( pResource ))
++			return;
++
+ 		CL_AddToResourceList( pResource, &cl.resourcesneeded );
+ 	}
  
  	CL_ParseConsistencyInfo( msg, proto );
  
++	// a server that makes us start the join over and over (6 times a second on a model we could
++	// not load, 12.12.2026) froze the game: each round re-checks hundreds of files. Stop after 8.
++	{
++		static double first; static int times; static char where[64];
++		if( Q_strcmp( where, cls.servername ) || host.realtime - first > 60.0 )
++		{
++			Q_strncpy( where, cls.servername, sizeof( where ));
++			first = host.realtime;
++			times = 0;
++		}
++		if( ++times > 8 && cls.state != ca_active )
++		{
++			Con_Printf( S_ERROR "The server keeps restarting your join (%d times in %.0f s): stopped.\n", times, host.realtime - first );
++			times = 0;
++			where[0] = 0;
++			CL_Disconnect_f();
++			return;
++		}
++	}
++
 +	CL_SetConnectStage( "Checking which of the server's files you need" );
  	CL_StartResourceDownloading( "Verifying and downloading resources...\n", false );
  }
  
-@@ -1920,6 +1943,69 @@ static void CL_ParseVoiceData( sizebuf_t *msg, connprotocol_t proto )
+@@ -1920,6 +2004,69 @@ static void CL_ParseVoiceData( sizebuf_t *msg, connprotocol_t proto )
  	Voice_AddIncomingData( idx, received, size, frames );
  }
  
@@ -2813,7 +4336,7 @@ index a6398f46e..94131169b 100644
  /*
  ==================
  CL_ParseResLocation
-@@ -1937,11 +2023,18 @@ static void CL_ParseResLocation( sizebuf_t *msg )
+@@ -1937,11 +2084,18 @@ static void CL_ParseResLocation( sizebuf_t *msg )
  		return;
  	}
  
@@ -2834,11 +4357,33 @@ index a6398f46e..94131169b 100644
  	}
  }
  
+@@ -2119,6 +2273,9 @@ static void CL_ParseCvarValue( sizebuf_t *msg, const qboolean ext, const connpro
+ 		}
+ 	}
+ 
++	// developer 1 shows what a server checks (anti-cheat plugins ask for settings and kick on odd answers)
++	Con_Reportf( "server asked for setting %s: answered \"%s\"\n", cvarName, response );
++
+ 	if( ext )
+ 	{
+ 		int clc_msg = proto == PROTO_GOLDSRC ? clc_goldsrc_requestcvarvalue2 : clc_requestcvarvalue2;
 diff --git a/engine/client/parse/cl_parse_gs.c b/engine/client/parse/cl_parse_gs.c
-index 538023f9c..7244bcb8e 100644
+index 538023f9c..68d51e42f 100644
 --- a/engine/client/parse/cl_parse_gs.c
 +++ b/engine/client/parse/cl_parse_gs.c
-@@ -588,6 +588,7 @@ void CL_ParseGoldSrcServerMessage( sizebuf_t *msg )
+@@ -496,6 +496,11 @@ static void CL_ParseSoundPacketGS( sizebuf_t *msg )
+ 	if( !cl.audio_prepped )
+ 		return; // too early
+ 
++	// the server's game sounds (countdown, grenades ...) arrive as soon as the map is loaded, while
++	// the loading window still waits for the server to put us in the game: not heard until we are in
++	if( chan != CHAN_STATIC && cls.state != ca_active && !Host_IsLocalClient( ))
++		return;
++
+ 	// g-cont. sound and ambient sound have only difference with channel
+ 	if( chan == CHAN_STATIC )
+ 	{
+@@ -588,6 +593,7 @@ void CL_ParseGoldSrcServerMessage( sizebuf_t *msg )
  				string reason;
  
  				Con_Printf( "Server issued disconnect. Reason: %s\n", s );
@@ -2846,6 +4391,18 @@ index 538023f9c..7244bcb8e 100644
  				Q_strncpy( reason, s, sizeof( reason ));
  				CL_Drop ();
  				// kicked or banned: say why, like the Steam GameUI "Disconnected" dialog
+diff --git a/engine/client/sound.h b/engine/client/sound.h
+index d14664ee2..ade4ceac7 100644
+--- a/engine/client/sound.h
++++ b/engine/client/sound.h
+@@ -73,6 +73,7 @@ void S_FreeChannel( channel_t *ch );
+ //
+ void S_ClearBuffers( int num_samples );
+ void S_PaintChannels( int endtime );
++void S_InitDuck( void );
+ 
+ // s_load.c
+ static inline qboolean S_TestSoundChar( const char *pch, char c )
 diff --git a/engine/client/sound/s_load.c b/engine/client/sound/s_load.c
 index 25e1e8853..c84fecabb 100644
 --- a/engine/client/sound/s_load.c
@@ -2871,11 +4428,56 @@ index 25e1e8853..c84fecabb 100644
 +	if( sfx ) Hitch_Note( "sound", sfx->name, Platform_DoubleTime() - t );
 +	return w;
 +}
+diff --git a/engine/client/sound/s_main.c b/engine/client/sound/s_main.c
+index 2cd7030bb..02b80e52f 100644
+--- a/engine/client/sound/s_main.c
++++ b/engine/client/sound/s_main.c
+@@ -1988,6 +1988,7 @@ qboolean S_Init( void )
+ 	Cvar_RegisterVariable( &s_ambient_level );
+ 	Cvar_RegisterVariable( &s_ambient_fade );
+ 	Cvar_RegisterVariable( &snd_mute_losefocus );
++	S_InitDuck();
+ 	Cvar_RegisterVariable( &s_test );
+ 	Cvar_RegisterVariable( &s_samplecount );
+ 	Cvar_RegisterVariable( &s_warn_late_precache );
 diff --git a/engine/client/sound/s_mix.c b/engine/client/sound/s_mix.c
-index fe5ece451..afaa925ed 100644
+index fe5ece451..9370ffd31 100644
 --- a/engine/client/sound/s_mix.c
 +++ b/engine/client/sound/s_mix.c
-@@ -561,6 +561,11 @@ void S_PaintChannels( int endtime )
+@@ -414,6 +414,21 @@ static int S_MixNormalChannelsToRoombuffer( portable_samplepair_t *dst, int end
+ 	return num_mixed_channels;
+ }
+ 
++// voice_duck 1: while another player talks, the game's sounds go down (1 / voice_overdrive, like
++// GoldSrc's voice_overdrive 2 = half) and come back over voice_overdrivefadetime seconds
++static CVAR_DEFINE_AUTO( voice_duck, "0", FCVAR_ARCHIVE, "turn the game's sounds down while someone talks (1 = on)" );
++static CVAR_DEFINE_AUTO( voice_overdrive, "2", FCVAR_ARCHIVE, "with voice_duck: the game's sounds at 1/this while someone talks" );
++static CVAR_DEFINE_AUTO( voice_overdrivefadetime, "0.4", FCVAR_ARCHIVE, "with voice_duck: seconds to turn the game down and back up" );
++static double s_voiceHeardUntil;
++static float s_duck = 1.0f;
++
++void S_InitDuck( void )
++{
++	Cvar_RegisterVariable( &voice_duck );
++	Cvar_RegisterVariable( &voice_overdrive );
++	Cvar_RegisterVariable( &voice_overdrivefadetime );
++}
++
+ static int S_MixRawChannels( int end )
+ {
+ 	int num_room_channels = 0;
+@@ -454,6 +469,10 @@ static int S_MixRawChannels( int end )
+ 		uint stop = (end < ch->s_rawend) ? end : ch->s_rawend;
+ 		const uint mask = ch->max_samples - 1;
+ 
++		// another player talking right now (not our own loopback)
++		if( CL_IsPlayerIndex( ch->entnum ) && stop > snd.paintedtime )
++			s_voiceHeardUntil = host.realtime + 0.25;
++
+ 		for( size_t i = 0, j = snd.paintedtime; j < stop; i++, j++ )
+ 		{
+ 			pbuf[i].left  += ( ch->rawsamples[j & mask].left * ch->leftvol ) >> 8;
+@@ -561,12 +580,23 @@ void S_PaintChannels( int endtime )
  
  		room_channels += S_MixRawChannels( end );
  
@@ -2887,6 +4489,19 @@ index fe5ece451..afaa925ed 100644
  		// now process DSP and mix result into paintbuffer
  		if( cls.key_dest != key_menu )
  			SX_RoomFX( roombuffer, num_samples );
+ 
++		// voice_duck: the game quieter while someone talks, faded in and out
++		float duck_to = ( voice_duck.value && host.realtime < s_voiceHeardUntil && voice_overdrive.value > 1.0f )
++			? 1.0f / voice_overdrive.value : 1.0f;
++		float step = (float)num_samples / Q_max( 1, SOUND_DMA_SPEED ) / Q_max( 0.01f, voice_overdrivefadetime.value );
++		s_duck = s_duck < duck_to ? Q_min( duck_to, s_duck + step ) : Q_max( duck_to, s_duck - step );
++
+ 		if( room_channels > 0 || cls.key_dest != key_menu )
+-			S_MixBufferWithGain( paintbuffer, roombuffer, num_samples, gain );
++			S_MixBufferWithGain( paintbuffer, roombuffer, num_samples, (int)( gain * s_duck ));
+ 
+ 		// transfer out according to DMA format
+ 		S_TransferPaintBuffer( paintbuffer, end );
 diff --git a/engine/client/sound/voice.c b/engine/client/sound/voice.c
 index c44345d05..c3584cdd1 100644
 --- a/engine/client/sound/voice.c
@@ -3101,10 +4716,81 @@ index e57f56120..f1879112b 100644
  
  static void GAME_EXPORT VGUI_GetMousePos( int *_x, int *_y )
 diff --git a/engine/common/cmd.c b/engine/common/cmd.c
-index 62b81df41..8d55a7c82 100644
+index 62b81df41..ae81b9571 100644
 --- a/engine/common/cmd.c
 +++ b/engine/common/cmd.c
-@@ -941,6 +941,13 @@ static void Cmd_ExecuteStringWithPrivilegeCheck( const char *text, qboolean isPr
+@@ -825,6 +825,45 @@ static void Cmd_Else_f( void )
+ 	cmd_condition ^= BIT( cmd_condlevel );
+ }
+ 
++/*
++============
++Cmd_ServerMayNotRun
++
++What a server may not do on its own (stufftext, director messages): press keys or buy for you, kill
++or rename you, or change your personal settings (mouse, sound, brightness, network, voice). On top
++of the restricted commands (bind, alias, exec, quit, connect...) and the cl_ / gl_ / r_ / hud_ /
++m_ / joy_ / con_ / scr_ settings below. Only with cl_filterstuffcmd 1 (the default).
++============
++*/
++qboolean Cmd_ServerMayNotRun( const char *name )
++{
++	static const char *const blocked[] =
++	{
++		// pressing keys and buying for you
++		"+attack", "-attack", "+attack2", "-attack2", "+jump", "-jump", "+duck", "-duck", "+use", "-use",
++		"+reload", "-reload", "+forward", "-forward", "+back", "-back", "+moveleft", "-moveleft",
++		"+moveright", "-moveright", "+left", "-left", "+right", "-right", "+speed", "-speed",
++		"+strafe", "-strafe", "+lookup", "-lookup", "+lookdown", "-lookdown", "+moveup", "-moveup",
++		"+movedown", "-movedown", "+klook", "-klook", "+mlook", "-mlook", "+jlook", "-jlook",
++		"+voicerecord", "-voicerecord", "+showscores", "-showscores", "+camin", "-camin", "+camout", "-camout",
++		"thirdperson", "firstperson", "impulse", "invprev", "invnext", "lastinv", "drop", "buy", "rebuy",
++		"autobuy", "buyequip", "buyammo1", "buyammo2", "kill", "inspect",
++		// who you are and how the game feels
++		"name", "sensitivity", "volume", "mp3volume", "brightness", "gamma", "lightgamma", "texgamma",
++		"fps_max", "rate", "ex_interp", "default_fov", "crosshair", "lookspring", "lookstrafe",
++		"topcolor", "bottomcolor", "fakelag", "fakeloss", "sys_ticrate", "violence_hblood", "violence_ablood",
++		"voice_enable", "voice_scale", "voice_loopback", "voice_modenable", "voice_forcemicrecord",
++		"voice_inputfromfile", "voice_recordtofile", "voice_overdrive", "voice_maxgain", "voice_avggain",
++		"motdfile", "motd_write", "writecfg", "writeid", "writeip", "condump", "screenshot",
++		"toggleconsole", "hideconsole", "clear", "_restart", "_setrenderer", "_setvideomode", "_setgamedir",
++		"gl_dump", "envmap", "timerefresh", "pointfile", "removedemo", "swapdemo", "appenddemo",
++	};
++	for( int i = 0; i < ARRAYSIZE( blocked ); i++ )
++		if( !Q_stricmp( name, blocked[i] ))
++			return true;
++	return false;
++}
++
+ static qboolean Cmd_ShouldAllowCommand( cmd_t *cmd, qboolean isPrivileged )
+ {
+ 	const char *prefixes[] = { "cl_", "gl_", "r_", "m_", "hud_", "joy_", "con_", "scr_" };
+@@ -841,7 +880,7 @@ static qboolean Cmd_ShouldAllowCommand( cmd_t *cmd, qboolean isPrivileged )
+ 	if( cl_filterstuffcmd.value <= 0.0f )
+ 		return true;
+ 
+-	if( FBitSet( cmd->flags, CMD_FILTERABLE ))
++	if( FBitSet( cmd->flags, CMD_FILTERABLE ) || Cmd_ServerMayNotRun( cmd->name ))
+ 		return false;
+ 
+ 	for( int i = 0; i < ARRAYSIZE( prefixes ); i++ )
+@@ -932,6 +971,15 @@ static void Cmd_ExecuteStringWithPrivilegeCheck( const char *text, qboolean isPr
+ 	// check functions
+ 	if( cmd && cmd->function )
+ 	{
++#if !XASH_DEDICATED
++		// a server's music / sounds sent while we are still joining (downloads, loading window)
++		if( !isPrivileged && !Host_IsDedicated( ))
++		{
++			qboolean CL_SkipJoinSound( const char *name, const char *args );
++			if( CL_SkipJoinSound( cmd->name, Cmd_Args( )))
++				return;
++		}
++#endif
+ 		if( Cmd_ShouldAllowCommand( cmd, isPrivileged ))
+ 		{
+ 			cmd_currentCommandIsPrivileged = isPrivileged;
+@@ -941,6 +989,13 @@ static void Cmd_ExecuteStringWithPrivilegeCheck( const char *text, qboolean isPr
  		else
  		{
  			Con_Printf( S_WARN "Could not execute privileged command %s\n", cmd->name );
@@ -3118,7 +4804,7 @@ index 62b81df41..8d55a7c82 100644
  		}
  		return;
  	}
-@@ -958,6 +965,13 @@ static void Cmd_ExecuteStringWithPrivilegeCheck( const char *text, qboolean isPr
+@@ -958,6 +1013,13 @@ static void Cmd_ExecuteStringWithPrivilegeCheck( const char *text, qboolean isPr
  	else
  #endif // XASH_DEDICATED
  	{
@@ -3132,8 +4818,38 @@ index 62b81df41..8d55a7c82 100644
  		Con_Printf( S_WARN "Unknown command \"%s\"\n", Cmd_Argv( 0 ) );
  	}
  }
+diff --git a/engine/common/common.c b/engine/common/common.c
+index 50ebab642..82fb7c5f7 100644
+--- a/engine/common/common.c
++++ b/engine/common/common.c
+@@ -809,6 +809,25 @@ qboolean COM_IsSafeFileToDownload( const char *filename )
+ 			return false;
+ 	}
+ 
++	// only what a game server has a reason to send: maps, models, sprites, sounds, pictures,
++	// texture wads, texts (motd, map descriptions), resource lists and bot nav files; and never into
++	// the folders with the game's code or saved games
++	{
++		static const char *const allowed[] = { "bsp", "mdl", "spr", "wav", "mp3", "wad", "tga", "bmp", "png", "jpg", "txt", "res", "nav", "mat" };
++		static const char *const dirs[] = { "bin/", "save/", "cl_dlls/", "dlls/", "addons/" };
++		qboolean ok = false;
++		for( int i = 0; i < ARRAYSIZE( allowed ) && !ok; i++ )
++			ok = !Q_stricmp( ext, allowed[i] );
++		if( !ok )
++			return false;
++		for( int i = 0; i < ARRAYSIZE( dirs ); i++ )
++		{
++			const char *d = Q_strstr( lwrfilename, dirs[i] );
++			if( d && ( d == lwrfilename || d[-1] == '/' ))
++				return false;
++		}
++	}
++
+ 	return true;
+ }
+ 
 diff --git a/engine/common/common.h b/engine/common/common.h
-index ab83ca543..fcc97820e 100644
+index ab83ca543..97206d225 100644
 --- a/engine/common/common.h
 +++ b/engine/common/common.h
 @@ -155,6 +155,12 @@ extern convar_t	host_developer;
@@ -3149,7 +4865,15 @@ index ab83ca543..fcc97820e 100644
  extern convar_t	sys_timescale;
  extern convar_t	cl_filterstuffcmd;
  extern convar_t	rcon_password;
-@@ -594,7 +600,7 @@ void Host_WriteServerConfig( const char *name );
+@@ -466,6 +472,7 @@ void Cbuf_InsertText( const char *text );
+ void Cbuf_ExecStuffCmds( void );
+ void Cbuf_Execute( void );
+ qboolean Cmd_CurrentCommandIsPrivileged( void );
++qboolean Cmd_ServerMayNotRun( const char *name );
+ void Cmd_Init( void );
+ void Cmd_Shutdown( void );
+ void Cmd_Unlink( int group );
+@@ -594,7 +601,7 @@ void Host_WriteServerConfig( const char *name );
  void Host_WriteOpenGLConfig( void );
  void Host_WriteVideoConfig( void );
  void Host_WriteConfig( void );
@@ -3158,7 +4882,15 @@ index ab83ca543..fcc97820e 100644
  void Host_ValidateEngineFeatures( uint32_t mask, uint32_t features );
  void Host_Frame( double time );
  void Host_Credits( void );
-@@ -843,6 +849,7 @@ void GL_FreeImage( const char *name );
+@@ -715,6 +722,7 @@ int CSCR_LoadDefaultCVars( const char *scriptfilename );
+ // hpak.c
+ //
+ const char *COM_ResourceTypeFromIndex( int index );
++qboolean COM_ResourceTypeSupported( int type );
+ const char *COM_DownloadCachePath( char *buf, size_t size, const char *path, qboolean incomplete );
+ void HPAK_Init( void );
+ qboolean HPAK_GetDataPointer( const char *filename, struct resource_s *pRes, byte **buffer, int *size );
+@@ -843,6 +851,7 @@ void GL_FreeImage( const char *name );
  void VID_Init( void );
  void VID_UpdateWindowInsets( void );
  void UI_SetActiveMenu( qboolean fActive );
@@ -3167,24 +4899,30 @@ index ab83ca543..fcc97820e 100644
  void Cmd_Null_f( void );
  void Rcon_Print( host_redirect_t *rd, const char *pMsg );
 diff --git a/engine/common/cvar.c b/engine/common/cvar.c
-index 0084a31fc..cd5f9aa95 100644
+index 0084a31fc..05d9e1b52 100644
 --- a/engine/common/cvar.c
 +++ b/engine/common/cvar.c
-@@ -391,6 +391,13 @@ convar_t *Cvar_Get( const char *name, const char *value, uint32_t flags, const c
+@@ -389,7 +389,18 @@ convar_t *Cvar_Get( const char *name, const char *value, uint32_t flags, const c
+ 	cmd_t *cmd;
+ 	cmdalias_t *alias;
  
- 	ASSERT( name && *name );
- 
+-	ASSERT( name && *name );
++	if( COM_StringEmptyOrNULL( name ))
++	{
++		Con_Printf( S_ERROR "can't register variable with an empty name\n" );
++		return NULL;
++	}
++
 +	// '@' names are reserved for system cvars, so user-created ones can't use them
 +	if( FBitSet( flags, FCVAR_USER_CREATED ) && name[0] == '@' )
 +	{
 +		Con_DPrintf( S_ERROR "can't register variable '%s', name is reserved for system cvars\n", name );
 +		return NULL;
 +	}
-+
+ 
  	BaseCmd_FindAll( name, &cmd, &alias, &var );
  
- 	// check for command coexisting
-@@ -422,6 +429,12 @@ convar_t *Cvar_Get( const char *name, const char *value, uint32_t flags, const c
+@@ -422,6 +433,12 @@ convar_t *Cvar_Get( const char *name, const char *value, uint32_t flags, const c
  				Cvar_Changed( var );
  			}
  		}
@@ -3197,7 +4935,20 @@ index 0084a31fc..cd5f9aa95 100644
  		else
  		{
  			SetBits( var->flags, flags );
-@@ -612,6 +625,49 @@ static void Cvar_SanitizeAndSet( convar_t *var, const char *value )
+@@ -501,7 +518,11 @@ void Cvar_RegisterVariable( convar_t *var )
+ 	cmd_t *cmd;
+ 	cmdalias_t *alias;
+ 
+-	ASSERT( var != NULL );
++	if( !var )
++	{
++		Con_Printf( S_ERROR "%s: NULL cvar\n", __func__ );
++		return;
++	}
+ 
+ 	// first check to see if it has allready been defined
+ 	BaseCmd_FindAll( var->name, &cmd, &alias, &dup );
+@@ -612,6 +633,49 @@ static void Cvar_SanitizeAndSet( convar_t *var, const char *value )
  	Cvar_DirectFullSet( var, fixed_string, var->flags );
  }
  
@@ -3232,7 +4983,7 @@ index 0084a31fc..cd5f9aa95 100644
 +			return true;
 +	}
 +
-+	if( FBitSet( v->flags, FCVAR_FILTERABLE ))
++	if( FBitSet( v->flags, FCVAR_FILTERABLE ) || Cmd_ServerMayNotRun( v->name ))
 +		return false;
 +
 +	for( int i = 0; i < ARRAYSIZE( prefixes ); i++ )
@@ -3247,7 +4998,7 @@ index 0084a31fc..cd5f9aa95 100644
  /*
  ============
  Cvar_Set2
-@@ -633,22 +689,13 @@ static convar_t *Cvar_Set2( const char *var_name, const char *value )
+@@ -633,22 +697,13 @@ static convar_t *Cvar_Set2( const char *var_name, const char *value )
  		// if cvar not found, create it
  		return Cvar_Get( var_name, value, FCVAR_USER_CREATED, NULL );
  	}
@@ -3276,7 +5027,7 @@ index 0084a31fc..cd5f9aa95 100644
  	}
  
  	// use this check to prevent acessing for unexisting fields
-@@ -931,49 +978,6 @@ static void Cvar_SetGL( const char *name, const char *value )
+@@ -931,49 +986,6 @@ static void Cvar_SetGL( const char *name, const char *value )
  	Cvar_FullSet( name, value, FCVAR_GLCONFIG );
  }
  
@@ -3326,7 +5077,47 @@ index 0084a31fc..cd5f9aa95 100644
  /*
  ============
  Cvar_Command
-@@ -1352,5 +1356,51 @@ void Test_RunCvar( void )
+@@ -1037,6 +1049,30 @@ void Cvar_WriteVariables( file_t *f, int group )
+ 	}
+ }
+ 
++/*
++============
++Cvar_HoldToggle_f
++
++bind <key> "+toggle <cvar> <value while held> <value after>": the key's down and up both run it
++(the up half as -toggle, with the same arguments and the key number after them)
++============
++*/
++static void Cvar_HoldToggle_f( void )
++{
++	if( Cmd_Argc() < 4 )
++	{
++		Con_Printf( S_USAGE "+toggle <cvar> <value while held> <value after>\n" );
++		return;
++	}
++	convar_t *v = Cvar_FindVar( Cmd_Argv( 1 ));
++	if( !v )
++	{
++		Con_Printf( "+toggle: no variable %s\n", Cmd_Argv( 1 ));
++		return;
++	}
++	Cvar_DirectSet( v, Cmd_Argv( Cmd_Argv( 0 )[0] == '+' ? 2 : 3 ));
++}
++
+ /*
+ ============
+ Cvar_Toggle_f
+@@ -1280,6 +1316,8 @@ void Cvar_Init( void )
+ 	Cvar_RegisterVariable( &host_developer ); // early registering for dev
+ 	Cvar_RegisterVariable( &cl_filterstuffcmd );
+ 	Cmd_AddRestrictedCommand( "toggle", Cvar_Toggle_f, "toggles a console variable's values (use for more info)" );
++	Cmd_AddRestrictedCommand( "+toggle", Cvar_HoldToggle_f, "+toggle <cvar> <held> <released>: a value while the key is held" );
++	Cmd_AddRestrictedCommand( "-toggle", Cvar_HoldToggle_f, "the other half of +toggle" );
+ 	Cmd_AddRestrictedCommand( "reset", Cvar_Reset_f, "reset any type variable to initial value" );
+ 	Cmd_AddCommand( "set", Cvar_Set_f, "create or change the value of a console variable" );
+ 	Cmd_AddCommand( "cvarlist", Cvar_List_f, "display all console variables beginning with the specified prefix" );
+@@ -1352,5 +1390,51 @@ void Test_RunCvar( void )
  	TASSERT( test_unprivileged->value != 0.0f );
  	TASSERT( hud_filtered->value      == 0.0f );
  	TASSERT( filtered2->value         == 0.0f );
@@ -3405,7 +5196,7 @@ index 4be46bd4e..1408d9406 100644
 +
  #endif // XASH_DEDICATED
 diff --git a/engine/common/host.c b/engine/common/host.c
-index 8b43cfc2e..4155bf82e 100644
+index 8b43cfc2e..36bed2277 100644
 --- a/engine/common/host.c
 +++ b/engine/common/host.c
 @@ -74,7 +74,7 @@ static CVAR_DEFINE_AUTO( host_serverstate, "0", FCVAR_READ_ONLY, "displays curre
@@ -3447,7 +5238,20 @@ index 8b43cfc2e..4155bf82e 100644
  /*
  =================
  Host_ChangeGame_f
-@@ -656,6 +679,71 @@ static qboolean Host_FilterTime( double time )
+@@ -516,10 +539,8 @@ static double Host_CalcFPS( void )
+ 		// ignore it, so never let the game run completely unlimited
+ 		fps = gl_vsync.value ? MAX_FPS_HARD : host_maxfps.value;
+ 	}
+-	else if( !SV_Active() && CL_Protocol() == PROTO_GOLDSRC && cls.state != ca_disconnected && cls.state < ca_validate )
+-	{
+-		return 31.0;
+-	}
++	// no 31 FPS while joining a GoldSrc server, as in Steam's game: joining (and downloads from servers
++	// without a download site) goes as fast as the frames do
+ 	else
+ 	{
+ 		const double max_fps = fps_override.value ? MAX_FPS_HARD : MAX_FPS_SOFT;
+@@ -656,6 +677,71 @@ static qboolean Host_FilterTime( double time )
  Host_Frame
  =================
  */
@@ -3519,7 +5323,7 @@ index 8b43cfc2e..4155bf82e 100644
  void Host_Frame( double time )
  {
  	// decide the simulation time
-@@ -663,17 +751,23 @@ void Host_Frame( double time )
+@@ -663,17 +749,23 @@ void Host_Frame( double time )
  		return;
  
  	double t1 = Platform_DoubleTime();
@@ -3543,7 +5347,7 @@ index 8b43cfc2e..4155bf82e 100644
  
  	host.framecount++;
  	host.pureframetime = Platform_DoubleTime() - t1;
-@@ -697,35 +791,39 @@ void GAME_EXPORT Host_Error( const char *error, ... )
+@@ -697,35 +789,39 @@ void GAME_EXPORT Host_Error( const char *error, ... )
  
  	CL_WriteMessageHistory (); // before Q_error call
  
@@ -3595,7 +5399,7 @@ index 8b43cfc2e..4155bf82e 100644
  	}
  
  	recursive = true;
-@@ -1242,6 +1340,14 @@ int EXPORT Host_Main( int argc, char **argv, const char *progname, int bChangeGa
+@@ -1242,6 +1338,14 @@ int EXPORT Host_Main( int argc, char **argv, const char *progname, int bChangeGa
  	NET_InitMasters();
  	Netchan_Init();
  
@@ -3610,7 +5414,7 @@ index 8b43cfc2e..4155bf82e 100644
  	// allow to change game from the console
  	if( pChangeGame != NULL && Sys_CanRestart( ))
  	{
-@@ -1296,6 +1402,9 @@ int EXPORT Host_Main( int argc, char **argv, const char *progname, int bChangeGa
+@@ -1296,6 +1400,9 @@ int EXPORT Host_Main( int argc, char **argv, const char *progname, int bChangeGa
  
  		if( !host.config_executed )
  		{
@@ -3620,7 +5424,22 @@ index 8b43cfc2e..4155bf82e 100644
  			Cbuf_AddText( "exec config.cfg\n" );
  			Cbuf_Execute();
  		}
-@@ -1312,6 +1421,15 @@ int EXPORT Host_Main( int argc, char **argv, const char *progname, int bChangeGa
+@@ -1303,6 +1410,14 @@ int EXPORT Host_Main( int argc, char **argv, const char *progname, int bChangeGa
+ 		// exec all files from userconfig.d
+ 		Cbuf_AddText( "userconfigd\n" );
+ 		Cbuf_Execute();
++
++		// once (15.12.2026): vertical sync used to be on by default and held the game at the screen's
++		// 60 Hz instead of 100 fps; off like Steam CS. Turned on again in Options, it stays on
++		if( !Cvar_VariableInteger( "cl_vsync_once_off" ))
++		{
++			Cvar_Set( "gl_vsync", "0" );
++			Cvar_Set( "cl_vsync_once_off", "1" );
++		}
+ 		break;
+ 	case HOST_DEDICATED:
+ 		// allways parse commandline in dedicated-mode
+@@ -1312,6 +1427,15 @@ int EXPORT Host_Main( int argc, char **argv, const char *progname, int bChangeGa
  
  	host.change_game = false;	// done
  	Cbuf_ExecStuffCmds();	// execute stuffcmds (commandline)
@@ -3680,8 +5499,51 @@ index a10185a92..109c1bd07 100644
 +
 +	g_inframe = false;
  }
+diff --git a/engine/common/hpak.c b/engine/common/hpak.c
+index a14297692..f966ced87 100644
+--- a/engine/common/hpak.c
++++ b/engine/common/hpak.c
+@@ -42,7 +42,7 @@ const char *COM_ResourceTypeFromIndex( int type )
+ {
+ 	switch( type )
+ 	{
+-	case t_sound: return "decal";
++	case t_sound: return "sound";
+ 	case t_skin: return "skin";
+ 	case t_model: return "model";
+ 	case t_decal: return "decal";
+@@ -53,6 +53,29 @@ const char *COM_ResourceTypeFromIndex( int type )
+ 	return "?";
+ }
+ 
++/*
++=============
++COM_ResourceTypeSupported
++
++types that are valid in a resource received from the network
++=============
++*/
++qboolean COM_ResourceTypeSupported( int type )
++{
++	switch( type )
++	{
++	case t_sound:
++	case t_skin:
++	case t_model:
++	case t_decal:
++	case t_generic:
++	case t_eventscript:
++		return true;
++	default:
++		return false;
++	}
++}
++
+ static inline void HPAK_ResourceToCompat( dresource_t *dest, resource_t *src )
+ {
+ 	memcpy( dest, src, sizeof( *dest ));
 diff --git a/engine/common/http/net_http_xash.c b/engine/common/http/net_http_xash.c
-index b6a4596fc..99b18f255 100644
+index b6a4596fc..bfe86bcf3 100644
 --- a/engine/common/http/net_http_xash.c
 +++ b/engine/common/http/net_http_xash.c
 @@ -120,8 +120,20 @@ typedef struct httpserver_s
@@ -3705,19 +5567,162 @@ index b6a4596fc..99b18f255 100644
  typedef struct httpfile_s httpfile_t;
  typedef int (*http_process_fn_t)( httpfile_t *file );
  
-@@ -164,6 +176,10 @@ typedef struct httpfile_s
+@@ -164,6 +176,13 @@ typedef struct httpfile_s
  
  	char query_backup[1024];
  
 +	int retries;        // tries again from the same site (HTTP_RETRIES)
 +	qboolean not_found; // the site answered 4xx: no use asking it again
 +	qboolean connected; // the connection got through
++	qboolean conn_close; // the site said it closes the connection after this answer
++	qboolean reused;     // sent on a connection kept from the file before (keep-alive)
++	qboolean no_reuse;   // a kept connection failed: this file takes a fresh one
 +
  	// query or response, allocated when socket is created, freed in HTTP_FreeFile
  	char *buf;
  	int header_size, query_length, bytes_sent;
-@@ -266,6 +282,26 @@ static void HTTP_FreeFile( httpfile_t *file, qboolean error )
+@@ -192,6 +211,7 @@ static CVAR_DEFINE_AUTO( http_max_redirects, "5", FCVAR_ARCHIVE | FCVAR_PRIVILEG
+ static int HTTP_FileFree( httpfile_t *file );
+ static int HTTP_FileConnect( httpfile_t *file );
+ static int HTTP_FileCreateSocket( httpfile_t *file );
++static int HTTP_FilePrepareRequest( httpfile_t *file );
+ static int HTTP_FileProcessStream( httpfile_t *file );
+ static int HTTP_FileQueue( httpfile_t *file );
+ static int HTTP_FileResolveNS( httpfile_t *file );
+@@ -208,12 +228,96 @@ HTTP_FreeFile
+ Skip to next server/file
+ ==============
+ */
++/*
++Connections kept open between files from the same site (HTTP/1.1 keep-alive): a map's many small
++files go one after another on the same connection instead of a new one each. Plain HTTP only, only
++after an answer that ended exactly at its size, at most a few seconds idle.
++*/
++#define HTTP_IDLE_MAX 8
++#define HTTP_IDLE_SECONDS 5.0
++static struct { httpserver_t *server; int socket; double time; } http_idle[HTTP_IDLE_MAX];
++
++static void HTTP_IdleCloseAll( void )
++{
++	for( int i = 0; i < HTTP_IDLE_MAX; i++ )
++	{
++		if( http_idle[i].server && http_idle[i].socket != -1 )
++			closesocket( http_idle[i].socket );
++		http_idle[i].server = NULL;
++		http_idle[i].socket = -1;
++	}
++}
++
++static void HTTP_IdleExpire( void )
++{
++	for( int i = 0; i < HTTP_IDLE_MAX; i++ )
++	{
++		if( http_idle[i].server && host.realtime - http_idle[i].time > HTTP_IDLE_SECONDS )
++		{
++			closesocket( http_idle[i].socket );
++			http_idle[i].server = NULL;
++			http_idle[i].socket = -1;
++		}
++	}
++}
++
++static qboolean HTTP_IdleKeep( httpserver_t *server, int sock )
++{
++	for( int i = 0; i < HTTP_IDLE_MAX; i++ )
++	{
++		if( !http_idle[i].server )
++		{
++			http_idle[i].server = server;
++			http_idle[i].socket = sock;
++			http_idle[i].time = host.realtime;
++			return true;
++		}
++	}
++	return false;
++}
++
++// a kept connection to this site that is still open (the site may have closed it meanwhile)
++static int HTTP_IdleTake( httpserver_t *server )
++{
++	for( int i = 0; i < HTTP_IDLE_MAX; i++ )
++	{
++		if( http_idle[i].server != server )
++			continue;
++		int sock = http_idle[i].socket;
++		http_idle[i].server = NULL;
++		http_idle[i].socket = -1;
++		char c;
++		int r = recv( sock, &c, 1, MSG_PEEK );
++		if( r < 0 )
++		{
++			int err = WSAGetLastError();
++			if( err == WSAEWOULDBLOCK || err == WSAEINPROGRESS )
++				return sock; // open, nothing waiting: good
++		}
++		closesocket( sock ); // closed (0), or something unexpected waiting (> 0)
++	}
++	return -1;
++}
++
+ static void HTTP_FreeFile( httpfile_t *file, qboolean error )
+ {
+ 	char incname[MAX_SYSPATH + 64]; // plus ../{gamedir}_downloads/ plus .incomplete
  
+ 	file->blocktime = 0;
+ 
++	// a kept connection the site had closed meanwhile: the same file again on a new one
++	if( error && file->reused && !file->got_response && file->socket != -1 && !file->to_memory )
++	{
++		closesocket( file->socket );
++		http.active_count--;
++		file->socket = -1;
++		file->reused = false;
++		file->no_reuse = true;
++		file->header_size = file->bytes_sent = 0;
++		file->pfn_process = HTTP_FileCreateSocket;
++		return;
++	}
++
+ 	// Allways close file and socket
+ 	if( file->file )
+ 		FS_Close( file->file );
+@@ -228,7 +332,12 @@ static void HTTP_FreeFile( httpfile_t *file, qboolean error )
+ 
+ 	if( file->socket != -1 )
+ 	{
+-		closesocket( file->socket );
++		// a whole answer that ended at its size: the connection can carry the next file
++		// (not after a redirect: that server record is the file's own and is freed with it)
++		qboolean keep = !error && !file->tls && !file->to_memory && !file->conn_close && !file->chunked
++			&& !file->own_server && file->server && file->size > 0 && file->downloaded == file->size;
++		if( !keep || !HTTP_IdleKeep( file->server, file->socket ))
++			closesocket( file->socket );
+ 		http.active_count--;
+ 	}
+ 
+@@ -264,8 +373,47 @@ static void HTTP_FreeFile( httpfile_t *file, qboolean error )
+ 
+ 	COM_DownloadCachePath( incname, sizeof( incname ), file->path, true );
+ 
++	// a web page instead of the file (a site's "protected by" / error page sent as 200 OK): not
++	// kept as a map, model or sound; the file comes from the next site or the game server instead
++	if( !error && !file->compressed && Q_stricmp( COM_FileExtension( file->path ), "txt" ))
++	{
++		char head[256] = { 0 };
++		FS_AllowDirectPaths( true );
++		file_t *f = FS_Open( incname, "rb", true );
++		if( f ) { FS_Read( f, head, sizeof( head ) - 1 ); FS_Close( f ); }
++		FS_AllowDirectPaths( false );
++		const char *h = head;
++		while( *h == ' ' || *h == '\t' || *h == '\r' || *h == '\n' ) h++;
++		if( !Q_strnicmp( h, "<!doctype html", 14 ) || !Q_strnicmp( h, "<html", 5 ) || !Q_strnicmp( h, "<head", 5 ))
++		{
++			Con_Printf( S_WARN "HTTP: %s from %s is a web page, not the file: not used\n", file->path, file->server ? file->server->host : "?" );
++			file->not_found = true;
++			error = true;
++		}
++	}
++
  	if( error )
  	{
 +		if( file->server && !file->connected )
@@ -3743,7 +5748,7 @@ index b6a4596fc..99b18f255 100644
  		// switch to next fastdl server if present
  		if( file->server )
  		{
-@@ -277,6 +313,16 @@ static void HTTP_FreeFile( httpfile_t *file, qboolean error )
+@@ -277,6 +425,16 @@ static void HTTP_FreeFile( httpfile_t *file, qboolean error )
  				file->own_server = false;
  			}
  			file->server = next;
@@ -3760,7 +5765,7 @@ index b6a4596fc..99b18f255 100644
  
  			file->pfn_process = HTTP_FileQueue; // Reset download state, HTTP_Run() will open file again
  			return;
-@@ -332,6 +378,15 @@ static int HTTP_FileQueue( httpfile_t *file )
+@@ -332,6 +490,15 @@ static int HTTP_FileQueue( httpfile_t *file )
  		return 0;
  	}
  
@@ -3776,7 +5781,90 @@ index b6a4596fc..99b18f255 100644
  	file->pfn_process = HTTP_FileResolveNS;
  	file->blocktime = file->downloaded = file->lastchecksize = file->checktime = 0;
  	return 1;
-@@ -502,6 +557,11 @@ static int HTTP_FileWaitConnect( httpfile_t *file )
+@@ -393,6 +560,24 @@ static int HTTP_FileCreateSocket( httpfile_t *file )
+ 	else
+ 		Con_Reportf( "HTTP: Starting download %s from %s:%d\n", file->path, file->server->host, file->server->port );
+ 
++	// a connection kept from the file before, to the same site
++	if( !file->to_memory && !file->no_reuse && !file->own_server && !file->server->secure )
++	{
++		int sock = HTTP_IdleTake( file->server );
++		if( sock != -1 )
++		{
++			file->socket = sock;
++			file->reused = true;
++			file->connected = true;
++			if( !file->buf )
++				file->buf = Mem_Calloc( http_mempool, MAX_HTTP_BUFFER_SIZE + 1 );
++			http.active_count++;
++			file->pfn_process = HTTP_FilePrepareRequest;
++			Con_Reportf( "HTTP: %s on a kept connection\n", file->path );
++			return 1;
++		}
++	}
++
+ 	file->socket = socket( file->addr.ss_family, SOCK_STREAM, IPPROTO_TCP );
+ 
+ 	if( file->socket < 0 )
+@@ -417,8 +602,29 @@ static int HTTP_FileCreateSocket( httpfile_t *file )
+ 	return 1;
+ }
+ 
++// a path in the request line: spaces and other bytes a URL can't hold as %XX ("maps/my map.bsp"
++// would otherwise break the request). The server's own part keeps its %XX; a file name's % is a %
++static void HTTP_EscapePath( char *out, size_t size, const char *in, qboolean is_filename )
++{
++	static const char hex[] = "0123456789ABCDEF";
++	size_t o = 0;
++	for( ; *in && o + 4 < size; in++ )
++	{
++		byte c = (byte)*in;
++		if( c <= ' ' || c >= 0x7F || c == '"' || c == '#' || c == '<' || c == '>' || ( is_filename && ( c == '%' || c == '?' )))
++		{
++			out[o++] = '%';
++			out[o++] = hex[c >> 4];
++			out[o++] = hex[c & 15];
++		}
++		else out[o++] = c;
++	}
++	out[o] = 0;
++}
++
+ static int HTTP_FilePrepareRequest( httpfile_t *file )
+ {
++	char req_base[1024], req_file[1024];
+ 	string useragent;
+ 
+ 	file->blocktime = 0;
+@@ -430,7 +636,8 @@ static int HTTP_FilePrepareRequest( httpfile_t *file )
+ 	}
+ 	else Q_strncpy( useragent, http_useragent.string, sizeof( useragent ));
+ 
+-	const char *path_suffix = file->url_in_server ? "" : file->path;
++	HTTP_EscapePath( req_base, sizeof( req_base ), file->server->path, false );
++	HTTP_EscapePath( req_file, sizeof( req_file ), file->url_in_server ? "" : file->path, true );
+ 
+ 	if( file->to_memory )
+ 	{
+@@ -439,7 +646,7 @@ static int HTTP_FilePrepareRequest( httpfile_t *file )
+ 			"Host: %s:%d\r\n"
+ 			"User-Agent: %s\r\n"
+ 			"Accept: */*\r\n\r\n",
+-			file->server->path, path_suffix,
++			req_base, req_file,
+ 			file->server->host, file->server->port,
+ 			useragent );
+ 	}
+@@ -451,7 +658,7 @@ static int HTTP_FilePrepareRequest( httpfile_t *file )
+ 			"User-Agent: %s\r\n"
+ 			"Accept-Encoding: gzip, deflate\r\n"
+ 			"Accept: */*\r\n\r\n",
+-			file->server->path, path_suffix,
++			req_base, req_file,
+ 			file->server->host, file->server->port,
+ 			useragent );
+ 	}
+@@ -502,6 +709,11 @@ static int HTTP_FileWaitConnect( httpfile_t *file )
  	{
  		file->blocktime += host.frametime;
  		file->blockreason = "connecting";
@@ -3788,7 +5876,7 @@ index b6a4596fc..99b18f255 100644
  		return 0;
  	}
  
-@@ -522,6 +582,8 @@ static int HTTP_FileWaitConnect( httpfile_t *file )
+@@ -522,6 +734,8 @@ static int HTTP_FileWaitConnect( httpfile_t *file )
  		return 0;
  	}
  
@@ -3797,7 +5885,7 @@ index b6a4596fc..99b18f255 100644
  	file->pfn_process = HTTP_FilePrepareRequest;
  	return 1;
  }
-@@ -545,6 +607,8 @@ static int HTTP_FileConnect( httpfile_t *file )
+@@ -545,6 +759,8 @@ static int HTTP_FileConnect( httpfile_t *file )
  		return 1;
  	}
  
@@ -3806,7 +5894,16 @@ index b6a4596fc..99b18f255 100644
  	file->pfn_process = HTTP_FilePrepareRequest;
  	return 1;
  }
-@@ -814,6 +878,23 @@ static void HTTP_AutoClean( void )
+@@ -772,6 +988,8 @@ void HTTP_ClearCustomServers( void )
+ 	if( http.first_file )
+ 		return; // may be referenced
+ 
++	HTTP_IdleCloseAll(); // they point at the servers
++
+ 	while( http.first_server )
+ 	{
+ 		httpserver_t *tmp = http.first_server;
+@@ -814,6 +1032,23 @@ static void HTTP_AutoClean( void )
  		// unlink before running callbacks (in-memory cb may queue another GET, which prepends to first_file)
  		*prev = cur->next;
  
@@ -3830,7 +5927,22 @@ index b6a4596fc..99b18f255 100644
  #if !XASH_DEDICATED
  		if( cur->process )
  		{
-@@ -1055,10 +1136,16 @@ static int HTTP_FileProcessStream( httpfile_t *curfile )
+@@ -1020,6 +1255,14 @@ static int HTTP_FileProcessStream( httpfile_t *curfile )
+ 
+ 				int num = -1;
+ 
++				// HTTP/1.0, or "Connection: close": the connection ends with this answer
++				{
++					const char *c = Q_stristr( curfile->buf, "\nConnection:" );
++					if( c ) c += sizeof( "\nConnection:" ) - 1;
++					while( c && ( *c == ' ' || *c == '\t' )) c++;
++					curfile->conn_close = !Q_strncmp( curfile->buf, "HTTP/1.0", 8 ) || ( c && !Q_strnicmp( c, "close", 5 ));
++				}
++
+ 				// don't assume the response is valid HTTP
+ 				if( !Q_strncmp( curfile->buf, "HTTP/1.", 7 ))
+ 				{
+@@ -1055,10 +1298,16 @@ static int HTTP_FileProcessStream( httpfile_t *curfile )
  					if( !p ) p = Q_strchr( curfile->buf, '\n' );
  					if( p ) *p = 0;
  
@@ -3847,7 +5959,15 @@ index b6a4596fc..99b18f255 100644
  						break;
  					default:
  						Con_Printf( S_ERROR "%s: bad response: %s\n", curfile->path, curfile->buf );
-@@ -1294,24 +1381,24 @@ HTTP_AddDownload
+@@ -1285,6 +1534,7 @@ void HTTP_Run( void )
+ 		Cvar_SetValue( "scr_download", http.progress/http.progress_count * 100 );
+ 
+ 	HTTP_AutoClean();
++	HTTP_IdleExpire();
+ }
+ 
+ /*
+@@ -1294,24 +1544,24 @@ HTTP_AddDownload
  Add new download to end of queue
  ===================
  */
@@ -3877,7 +5997,7 @@ index b6a4596fc..99b18f255 100644
  	}
  
  	httpfile_t *httpfile = Mem_Calloc( http_mempool, sizeof( *httpfile ));
-@@ -1330,6 +1417,7 @@ void HTTP_AddDownload( const char *path, int size, qboolean process, resource_t
+@@ -1330,6 +1580,7 @@ void HTTP_AddDownload( const char *path, int size, qboolean process, resource_t
  
  	httpfile->next = http.first_file;
  	http.first_file = httpfile;
@@ -3885,7 +6005,7 @@ index b6a4596fc..99b18f255 100644
  }
  
  /*
-@@ -1562,24 +1650,26 @@ static qboolean HTTP_FileRedirect( httpfile_t *file, const char *location )
+@@ -1562,24 +1813,26 @@ static qboolean HTTP_FileRedirect( httpfile_t *file, const char *location )
  HTTP_AddCustomServer
  =======================
  */
@@ -3916,7 +6036,7 @@ index b6a4596fc..99b18f255 100644
  }
  
  /*
-@@ -1608,6 +1698,12 @@ Clear all queue
+@@ -1608,6 +1861,12 @@ Clear all queue
  */
  static void HTTP_Clear_f( void )
  {
@@ -3929,8 +6049,16 @@ index b6a4596fc..99b18f255 100644
  	while( http.first_file )
  	{
  		httpfile_t *file = http.first_file;
+@@ -1747,6 +2006,7 @@ HTTP_Shutdown
+ void HTTP_Shutdown( void )
+ {
+ 	HTTP_Clear_f();
++	HTTP_IdleCloseAll();
+ 
+ 	while( http.first_server )
+ 	{
 diff --git a/engine/common/imagelib/img_main.c b/engine/common/imagelib/img_main.c
-index b99a44e48..5819fa46b 100644
+index b99a44e48..23c98b07f 100644
 --- a/engine/common/imagelib/img_main.c
 +++ b/engine/common/imagelib/img_main.c
 @@ -413,7 +413,7 @@ FS_LoadImage
@@ -3942,7 +6070,19 @@ index b99a44e48..5819fa46b 100644
  {
  	const char	*ext = COM_FileExtension( filename );
  	string		loadname;
-@@ -763,3 +763,11 @@ int EXPORT Fuzz_Image_LoadSPR( const uint8_t *Data, size_t Size )
+@@ -701,7 +701,10 @@ void Test_RunImagelib( void )
+ 		// test saving
+ 		qboolean ret = FS_SaveImage( name, &rgb );
+ 		Con_Printf( "Checking if we can save images in '%s' format...\n", extensions[i] );
+-		ASSERT(ret == true);
++		TASSERT( ret == true )
++
++		if( !ret )
++			continue;
+ 
+ 		// test reading
+ 		Con_Printf( "Checking if we can read images in '%s' format...\n", extensions[i] );
+@@ -763,3 +766,11 @@ int EXPORT Fuzz_Image_LoadSPR( const uint8_t *Data, size_t Size )
  }
  
  #endif // XASH_LLVM_LIBFUZZER
@@ -3954,6 +6094,32 @@ index b99a44e48..5819fa46b 100644
 +	Hitch_Note( "image", filename ? filename : "?", Platform_DoubleTime() - t );
 +	return r;
 +}
+diff --git a/engine/common/imagelib/img_wad.c b/engine/common/imagelib/img_wad.c
+index 1adcbfb1f..59af5b033 100644
+--- a/engine/common/imagelib/img_wad.c
++++ b/engine/common/imagelib/img_wad.c
+@@ -196,14 +196,18 @@ Image_LoadMDL
+ qboolean Image_LoadMDL( const char *name, const byte *buffer, fs_offset_t filesize )
+ {
+ 	mstudiotexture_t *pin = (mstudiotexture_t *)buffer;
++	byte *fin = (byte *)g_mdltexdata;
++
++	g_mdltexdata = NULL;
++
++	if( !fin )
++		return false;
++
+ 	int flags = pin->flags;
+ 
+ 	image.width = pin->width;
+ 	image.height = pin->height;
+ 	size_t pixels = image.width * image.height;
+-	byte *fin = (byte *)g_mdltexdata;
+-	ASSERT(fin);
+-	g_mdltexdata = NULL;
+ 
+ 	if( !Image_ValidSize( name ))
+ 		return false;
 diff --git a/engine/common/masterlist.c b/engine/common/masterlist.c
 index a95b57399..7333c29bc 100644
 --- a/engine/common/masterlist.c
@@ -3989,8 +6155,86 @@ index a95b57399..7333c29bc 100644
  		if( adr.port == 0 )
  			adr.port = MSG_BigShort( PORT_SERVER );
  
+diff --git a/engine/common/mod_bmodel.c b/engine/common/mod_bmodel.c
+index d1fe48e26..bf7599073 100644
+--- a/engine/common/mod_bmodel.c
++++ b/engine/common/mod_bmodel.c
+@@ -1116,7 +1116,8 @@ Mod_PointInLeaf
+ */
+ mleaf_t *Mod_PointInLeaf( const vec3_t p, mnode_t *node, model_t *mod )
+ {
+-	Assert( node != NULL );
++	if( !node )
++		return NULL;
+ 
+ 	while( 1 )
+ 	{
+@@ -1139,7 +1140,8 @@ NOTE: can return NULL
+ */
+ byte *Mod_GetPVSForPoint( const vec3_t p )
+ {
+-	ASSERT( worldmodel != NULL );
++	if( !worldmodel )
++		return NULL;
+ 
+ 	mleaf_t	*leaf = Mod_PointInLeaf( p, worldmodel->nodes, worldmodel );
+ 
+@@ -1203,13 +1205,11 @@ within radius pixels of the given point.
+ */
+ int Mod_FatPVS( const vec3_t org, float radius, byte *visbuffer, int visbytes, qboolean merge, qboolean fullvis, qboolean phs )
+ {
+-	ASSERT( worldmodel != NULL );
+-
+-	mleaf_t	*leaf = Mod_PointInLeaf( org, worldmodel->nodes, worldmodel );
++	mleaf_t *leaf = worldmodel ? Mod_PointInLeaf( org, worldmodel->nodes, worldmodel ) : NULL;
+ 	int	bytes = Q_min( world.visbytes, visbytes );
+ 
+ 	// enable full visibility for some reasons
+-	if( fullvis || !worldmodel->visdata || !leaf || leaf->cluster < 0 )
++	if( fullvis || !leaf || leaf->cluster < 0 || !worldmodel->visdata )
+ 	{
+ 		memset( visbuffer, 0xFF, bytes );
+ 		return bytes;
+diff --git a/engine/common/mod_studio.c b/engine/common/mod_studio.c
+index b2f9b734c..4a6d03047 100644
+--- a/engine/common/mod_studio.c
++++ b/engine/common/mod_studio.c
+@@ -1240,18 +1240,28 @@ void Mod_LoadStudioModel( model_t *mod, void *buffer, size_t buffersize, qboolea
+ 
+ 	if( !textures_loaded )
+ 	{
++		// some models' headers state a length shorter than the file, with the last texture after it
++		// (ijail_anime2.mdl: 8098844 stated, 8129708 real). GoldSrc doesn't check: use the real
++		// file size when the textures fit in it (still never past the end of the buffer)
++		size_t copylen = phdr->length;
+ #if !XASH_DEDICATED
+-		if( !Host_IsDedicated( ) && !Mod_StudioValidTextures( phdr, phdr->length ))
++		if( !Host_IsDedicated( ) && !Mod_StudioValidTextures( phdr, copylen ))
+ 		{
+-			Con_Printf( S_ERROR "%s: %s has invalid textures\n", __func__, mod->name );
+-			return;
++			if( buffersize > copylen && Mod_StudioValidTextures( phdr, buffersize ))
++				copylen = buffersize;
++			else
++			{
++				Con_Printf( S_ERROR "%s: %s has invalid textures\n", __func__, mod->name );
++				return;
++			}
+ 		}
+ #endif
+ 
+ 		// NOTE: don't modify source buffer because it's used for CRC computing
+-		mod->cache.data = Mem_Calloc( mod->mempool, phdr->length );
+-		memcpy( mod->cache.data, buffer, phdr->length );
++		mod->cache.data = Mem_Calloc( mod->mempool, copylen );
++		memcpy( mod->cache.data, buffer, copylen );
+ 		phdr = mod->cache.data;
++		phdr->length = copylen;
+ 
+ #if !XASH_DEDICATED
+ 		if( !Host_IsDedicated( ))
 diff --git a/engine/common/model.c b/engine/common/model.c
-index 0ea6c3c9a..7b2f507bf 100644
+index 0ea6c3c9a..5f2d1fda1 100644
 --- a/engine/common/model.c
 +++ b/engine/common/model.c
 @@ -439,7 +439,7 @@ Mod_ForName
@@ -4002,7 +6246,60 @@ index 0ea6c3c9a..7b2f507bf 100644
  {
  	if( COM_StringEmptyOrNULL( name ))
  		return NULL;
-@@ -694,3 +694,11 @@ int EXPORT Fuzz_Mod_LoadModel( const uint8_t *Data, size_t Size )
+@@ -501,14 +501,20 @@ model_t *Mod_LoadWorld( const char *name, qboolean preload )
+ 	// free sequence files on studiomodels
+ 	Mod_PurgeStudioCache();
+ 
++	model_t *pworld = Mod_FindName( name, false );
++
++	// FIXME: probably shouldn't be handled as an error
++	if( pworld != mod_known )
++	{
++		Host_Error( "%s: %s is already loaded as a regular model\n", __func__, name );
++		return NULL;
++	}
++
+ 	// load the newmap
+ 	world.loading = true;
+-	model_t *pworld = Mod_FindName( name, false );
+ 	if( preload ) Mod_LoadModel( pworld, true );
+ 	world.loading = false;
+ 
+-	ASSERT( pworld == mod_known );
+-
+ 	return pworld;
+ }
+ 
+@@ -584,16 +590,25 @@ void GAME_EXPORT Mod_LoadCacheFile( const char *filename, cache_user_t *cu )
+ 	char	modname[MAX_QPATH];
+ 	fs_offset_t	size;
+ 
+-	Assert( cu != NULL );
++	if( !cu || COM_StringEmptyOrNULL( filename ))
++		return;
+ 
+-	if( COM_StringEmptyOrNULL( filename ))
++	if( cu->data )
++	{
++		Host_Error( "%s: already allocated\n", __func__ );
+ 		return;
++	}
+ 
+ 	Q_strncpy( modname, filename, sizeof( modname ));
+ 	COM_FixSlashes( modname );
+ 
+ 	byte *buf = FS_LoadFile( modname, &size, false );
+-	if( !buf || !size ) Host_Error( "LoadCacheFile: ^1can't load %s^7\n", filename );
++	if( !buf || !size )
++	{
++		Host_Error( "%s: ^1can't load %s^7\n", __func__, filename );
++		return;
++	}
++
+ 	cu->data = Mem_Malloc( com_studiocache, size );
+ 	memcpy( cu->data, buf, size );
+ 	Mem_Free( buf );
+@@ -694,3 +709,11 @@ int EXPORT Fuzz_Mod_LoadModel( const uint8_t *Data, size_t Size )
  }
  
  #endif // XASH_LLVM_LIBFUZZER
@@ -4014,6 +6311,265 @@ index 0ea6c3c9a..7b2f507bf 100644
 +	Hitch_Note( "model", name ? name : "?", Platform_DoubleTime() - t );
 +	return m;
 +}
+diff --git a/engine/common/net_buffer.c b/engine/common/net_buffer.c
+index fa061687b..4f2920252 100644
+--- a/engine/common/net_buffer.c
++++ b/engine/common/net_buffer.c
+@@ -309,7 +309,8 @@ void MSG_WriteUBitLong( sizebuf_t *sb, uint curData, int numbits )
+ 	int	iCurBit = sb->iCurBit;
+ 	uint	iDWord = iCurBit >> 5;	// Mask in a dword.
+ 
+-	Assert( numbits >= 1 && numbits <= 32 );
++	if( numbits < 1 || numbits > 32 )
++		return;
+ 
+ 	// bounds checking..
+ 	if( MSG_Overflow( sb, numbits ))
+@@ -351,8 +352,8 @@ sign bit comes first
+ */
+ void MSG_WriteSBitLong( sizebuf_t *sb, int data, int numbits )
+ {
+-	// do we have a valid # of bits to encode with?
+-	Assert( numbits >= 1 && numbits <= 32 );
++	if( numbits < 1 || numbits > 32 )
++		return;
+ 
+ 	if( sb->iAlternateSign )
+ 	{
+@@ -570,6 +571,9 @@ int MSG_ReadOneBit( sizebuf_t *sb )
+ 
+ uint MSG_ReadUBitLong( sizebuf_t *sb, int numbits )
+ {
++	if( numbits < 1 || numbits > 32 )
++		return 0;
++
+ 	if( numbits == 8 )
+ 	{
+ 		int leftBits = MSG_GetNumBitsLeft( sb );
+@@ -584,8 +588,6 @@ uint MSG_ReadUBitLong( sizebuf_t *sb, int numbits )
+ 		return 0;
+ 	}
+ 
+-	Assert( numbits > 0 && numbits <= 32 );
+-
+ 	// Read the current dword.
+ 	int idword1 = sb->iCurBit >> 5;
+ 	uint dword1 = LittleLong(((uint *)sb->pData)[idword1] );
+@@ -671,6 +673,9 @@ int MSG_ReadSBitLong( sizebuf_t *sb, int numbits )
+ {
+ 	int r;
+ 
++	if( numbits < 1 || numbits > 32 )
++		return 0;
++
+ 	if( sb->iAlternateSign )
+ 	{
+ 		int sign = MSG_ReadOneBit( sb );
+@@ -1093,6 +1098,46 @@ static void Test_Buffer_BitAngle( void )
+ 		TASSERT_EQi( MSG_ReadUBitLong( &sb, test_data[i].numbits ), test_data[i].result );
+ }
+ 
++static void Test_Buffer_BadBitCount( void )
++{
++	const int bad[] = { -1, 0, 33 };
++	uint32_t storage[2];
++	sizebuf_t sb;
++
++	for( int i = 0; i < ARRAYSIZE( bad ); i++ )
++	{
++		storage[0] = storage[1] = 0xffffffff;
++
++		MSG_StartWriting( &sb, storage, sizeof( storage ), 5, -1 );
++		MSG_WriteUBitLong( &sb, 0, bad[i] );
++		MSG_WriteSBitLong( &sb, -1, bad[i] );
++		TASSERT_EQi( sb.iCurBit, 5 );
++		TASSERT_EQi( sb.bOverflow, false );
++		TASSERT_EQi( storage[0], 0xffffffff );
++		TASSERT_EQi( storage[1], 0xffffffff );
++
++		MSG_StartReading( &sb, storage, sizeof( storage ), 32, -1 );
++		TASSERT_EQi( MSG_ReadUBitLong( &sb, bad[i] ), 0 );
++		TASSERT_EQi( MSG_ReadSBitLong( &sb, bad[i] ), 0 );
++		TASSERT_EQi( sb.iCurBit, 32 );
++		TASSERT_EQi( sb.bOverflow, false );
++	}
++
++	// a signed 1-bit value is only a sign bit
++	storage[0] = storage[1] = 0;
++	MSG_StartWriting( &sb, storage, sizeof( storage ), 31, -1 );
++	MSG_WriteSBitLong( &sb, -1, 1 );
++	MSG_WriteSBitLong( &sb, 0, 1 );
++	TASSERT_EQi( sb.iCurBit, 33 );
++	TASSERT_EQi( storage[0], LittleLong( 0x80000000 ));
++	TASSERT_EQi( storage[1], 0 );
++
++	MSG_SeekToBit( &sb, 31, SEEK_SET );
++	TASSERT_EQi( MSG_ReadSBitLong( &sb, 1 ), -1 );
++	TASSERT_EQi( MSG_ReadSBitLong( &sb, 1 ), 0 );
++	TASSERT_EQi( sb.iCurBit, 33 );
++}
++
+ void Test_RunBuffer( void )
+ {
+ 	TRUN( Test_Buffer_BitByte( ));
+@@ -1101,6 +1146,7 @@ void Test_RunBuffer( void )
+ 	TRUN( Test_Buffer_ExciseBits( ));
+ 	TRUN( Test_Buffer_NegativeBit( ));
+ 	TRUN( Test_Buffer_BitAngle( ));
++	TRUN( Test_Buffer_BadBitCount( ));
+ }
+ 
+ #endif // XASH_ENGINE_TESTS
+diff --git a/engine/common/net_encode.c b/engine/common/net_encode.c
+index 64bc35e78..d9cf3bd68 100644
+--- a/engine/common/net_encode.c
++++ b/engine/common/net_encode.c
+@@ -36,6 +36,7 @@ GNU General Public License for more details.
+ #define DT_STRING		BIT( 7 )	// A null terminated string, sent as 8 byte chars
+ #define DT_SIGNED		BIT( 8 )	// sign modificator
+ #define DT_SIGNED_GS	BIT( 31 ) // GoldSrc-specific sign modificator
++#define DT_NUMERIC ( DT_BYTE|DT_SHORT|DT_FLOAT|DT_INTEGER|DT_ANGLE|DT_TIMEWINDOW_8|DT_TIMEWINDOW_BIG ) // sent with the field's bit count
+ 
+ // helper macroses
+ #define UCMD_DEF_( name, x )	#name, offsetof( usercmd_t, x ), sizeof( ((usercmd_t *)0)->x )
+@@ -540,6 +541,21 @@ static qboolean Delta_AddField( delta_info_t *dt, const char *pName, int flags,
+ 	delta_t *pField;
+ 	int i;
+ 
++	if( FBitSet( flags, DT_NUMERIC ))
++	{
++		if( bits < 1 || bits > 32 )
++		{
++			Con_Printf( S_ERROR "%s: %s->%s has invalid bit count %d, ignored\n", __func__, dt->pName, pName, bits );
++			return false;
++		}
++
++		if( mul == 0.0f )
++		{
++			Con_Printf( S_WARN "%s: %s->%s has zero multiplier, using 1.0\n", __func__, dt->pName, pName );
++			mul = 1.0f;
++		}
++	}
++
+ 	// check for coexisting field
+ 	for( i = 0, pField = dt->pFields; i < dt->numFields && pField; i++, pField++ )
+ 	{
+@@ -805,26 +821,19 @@ static void Delta_ParseTable( char **delta_script, delta_info_t *dt, const char
+ {
+ 	string token;
+ 
+-	// allocate the delta-structures
+-	if( !dt->pFields ) dt->pFields = (delta_t *)Z_Calloc( dt->maxFields * sizeof( delta_t ));
+-
+-	delta_t *pField = dt->pFields;
+ 	dt->numFields = 0;
+ 
+ 	// assume we have handled '{'
+ 	while(( *delta_script = COM_ParseFile( *delta_script, token, sizeof( token ))) != NULL )
+ 	{
+-		Assert( dt->numFields <= dt->maxFields );
++		qboolean bPost = !Q_strcmp( token, "DEFINE_DELTA_POST" );
+ 
+-		if( !Q_strcmp( token, "DEFINE_DELTA" ))
+-		{
+-			if( Delta_ParseField( delta_script, dt, &pField[dt->numFields], false ))
+-				dt->numFields++;
+-		}
+-		else if( !Q_strcmp( token, "DEFINE_DELTA_POST" ))
++		if( bPost || !Q_strcmp( token, "DEFINE_DELTA" ))
+ 		{
+-			if( Delta_ParseField( delta_script, dt, &pField[dt->numFields], true ))
+-				dt->numFields++;
++			delta_t field;
++
++			if( Delta_ParseField( delta_script, dt, &field, bPost ))
++				Delta_AddField( dt, field.name, field.flags, field.bits, field.multiplier, field.post_multiplier );
+ 		}
+ 		else if( token[0] == '}' )
+ 		{
+@@ -843,12 +852,6 @@ static void Delta_ParseTable( char **delta_script, delta_info_t *dt, const char
+ 	else if( !Q_stricmp( encodeDll, "clientdll" ))
+ 		dt->customEncode = CUSTOM_CLIENT_ENCODE;
+ 
+-	// adjust to fit memory size
+-	if( dt->numFields < dt->maxFields )
+-	{
+-		dt->pFields = Z_Realloc( dt->pFields, dt->numFields * sizeof( delta_t ));
+-	}
+-
+ 	dt->bInitialized = true; // table is ok
+ }
+ 
+@@ -1421,8 +1424,6 @@ static void Delta_ReadField_( sizebuf_t *msg, delta_t *pField, void *to, double
+ 	const char	*pStr;
+ 	char		*pOut;
+ 
+-	Assert( pField->multiplier != 0.0f );
+-
+ 	if( pField->flags & DT_BYTE )
+ 	{
+ 		iValue = MSG_ReadBitLong( msg, pField->bits, bSigned );
+@@ -2119,7 +2120,12 @@ void Delta_ParseTableField_GS( sizebuf_t *msg )
+ 			ClearBits( to.fieldType, DT_SIGNED_GS );
+ 			SetBits( to.fieldType, DT_SIGNED );
+ 		}
+-		Delta_AddField( dt, to.fieldName, to.fieldType, to.significant_bits, to.premultiply, to.postmultiply );
++
++		if( !Delta_AddField( dt, to.fieldName, to.fieldType, to.significant_bits, to.premultiply, to.postmultiply ))
++		{
++			Host_Error( "%s: can't add %s->%s, the server has sent broken delta tables description\n", __func__, dt->pName, to.fieldName );
++			break;
++		}
+ 	}
+ 
+ 	MSG_EndBitWriting( msg );
+@@ -2344,5 +2350,46 @@ void Test_RunDelta( void )
+ 	Con_Printf( "to.dt_byte_signed   = %i\n", to.dt_byte_signed );
+ 	Con_Printf( "from.dt_byte_unsigned = %i\n", from.dt_byte_unsigned );
+ 	Con_Printf( "to.dt_byte_unsigned   = %i\n", to.dt_byte_unsigned );
++
++	// invalid fields must not get into the table
++	int idx = Delta_FindField( dt->pFields, "dt_integer_unsigned" );
++	int numFields = dt->numFields;
++
++	TASSERT( !Delta_AddField( dt, "dt_integer_unsigned", DT_INTEGER, 0, 1.0f, 1.0f ));
++	TASSERT( !Delta_AddField( dt, "dt_integer_unsigned", DT_INTEGER, 33, 1.0f, 1.0f ));
++	TASSERT_EQi( dt->pFields[idx].bits, 24 );
++	TASSERT( Delta_AddField( dt, "dt_integer_unsigned", DT_INTEGER, 16, 0.0f, 1.0f ));
++	TASSERT_EQi( dt->pFields[idx].bits, 16 );
++	TASSERT( dt->pFields[idx].multiplier == 1.0f );
++	TASSERT( Delta_AddField( dt, "dt_string", DT_STRING, 0, 0.0f, 1.0f ));
++	TASSERT_EQi( dt->numFields, numFields );
++
++	// more definitions than the struct has fields
++	char script[4096] = "";
++
++	for( int i = 0; i < dt->maxFields * 3; i++ )
++		Q_snprintf( script + Q_strlen( script ), sizeof( script ) - Q_strlen( script ), "DEFINE_DELTA( %s, DT_INTEGER, %d, 1.0 ),\n", test_fields[i % dt->maxFields].name, 1 + i % 32 );
++	Q_strncat( script, "}\n", sizeof( script ));
++
++	// section is parsed twice, like a struct defined twice in delta.lst
++	for( int i = 0; i < 2; i++ )
++	{
++		char *pscript = script;
++
++		Delta_ParseTable( &pscript, dt, "none", "null" );
++		TASSERT_EQi( dt->numFields, dt->maxFields );
++		TASSERT_EQi( dt->pFields[0].bits, 1 + ( dt->maxFields * 2 ) % 32 );
++	}
++
++	char script2[] = "DEFINE_DELTA( dt_angle, DT_ANGLE, 16, 1.0 ), DEFINE_DELTA( dt_byte_unsigned, DT_BYTE, 40, 1.0 ), DEFINE_DELTA_POST( dt_float_signed, DT_FLOAT | DT_SIGNED, 16, 0.0, 2.0 ), DEFINE_DELTA( dt_angle, DT_ANGLE, 12, 1.0 ) }";
++	char *pscript2 = script2;
++
++	Delta_ParseTable( &pscript2, dt, "none", "null" );
++	TASSERT_EQi( dt->numFields, 2 );
++	TASSERT_STR( dt->pFields[0].name, "dt_angle" );
++	TASSERT_EQi( dt->pFields[0].bits, 12 );
++	TASSERT_STR( dt->pFields[1].name, "dt_float_signed" );
++	TASSERT( dt->pFields[1].multiplier == 1.0f );
++	TASSERT( dt->pFields[1].post_multiplier == 2.0f );
+ }
+ #endif // XASH_ENGINE_TESTS
 diff --git a/engine/common/net_ws.h b/engine/common/net_ws.h
 index d7cbec47d..434096f14 100644
 --- a/engine/common/net_ws.h
@@ -4029,8 +6585,42 @@ index d7cbec47d..434096f14 100644
  void HTTP_ClearCustomServers( void );
  void HTTP_Shutdown( void );
  void HTTP_ResetProcessState( void );
+diff --git a/engine/common/pm_trace.c b/engine/common/pm_trace.c
+index b1e8e57be..15995ada9 100644
+--- a/engine/common/pm_trace.c
++++ b/engine/common/pm_trace.c
+@@ -136,13 +136,13 @@ int GAME_EXPORT PM_HullPointContents( hull_t *hull, int num, const vec3_t p )
+ ==================
+ PM_HullForBsp
+ 
+-assume physent is valid
++returns NULL for a physent without a model
+ ==================
+ */
+ hull_t *PM_HullForBsp( physent_t *pe, playermove_t *pmove, float *offset )
+ {
+-	Assert( pe != NULL );
+-	Assert( pe->model != NULL );
++	if( !pe || !pe->model )
++		return NULL;
+ 
+ 	hull_t *hull;
+ 	switch( pmove->usehull )
+@@ -742,6 +742,12 @@ float PM_TraceModel( playermove_t *pmove, physent_t *pe, float *start, float *en
+ 
+ 	pmove->usehull = old_usehull;
+ 
++	if( !hull )
++	{
++		trace->allsolid = false;
++		return trace->fraction;
++	}
++
+ 	qboolean rotated;
+ 	if( pe->solid == SOLID_BSP && !VectorIsNull( pe->angles ))
+ 		rotated = true;
 diff --git a/engine/common/system.c b/engine/common/system.c
-index 9dd2b41b9..5671be623 100644
+index 9dd2b41b9..f6af57081 100644
 --- a/engine/common/system.c
 +++ b/engine/common/system.c
 @@ -417,6 +417,7 @@ before call this
@@ -4115,6 +6705,23 @@ index 9dd2b41b9..5671be623 100644
  /*
  ================
  Sys_Print
+@@ -704,6 +749,16 @@ void *Sys_GetNativeObject( const char *obj )
+ 		return UI_GetMenuFactory();
+ 
+ #if !XASH_DEDICATED
++	if( !Q_strcmp( obj, "CvarInfoAPI" ))
++	{
++		void *CL_GetCvarInfoAPI( void );
++		return CL_GetCvarInfoAPI();
++	}
++	if( !Q_strcmp( obj, "ModelIndexAPI" ))
++	{
++		void *CL_GetModelIndexAPI( void );
++		return CL_GetModelIndexAPI();
++	}
+ 	if( !Q_strcmp( obj, "ConsoleWindowAPI" ))
+ 	{
+ 		void *Con_GetWindowAPI( void );
 diff --git a/engine/common/system.h b/engine/common/system.h
 index ef6270f09..7e0d01b4b 100644
 --- a/engine/common/system.h
@@ -4436,10 +7043,10 @@ index 000000000..f3d0f6973
 +}
 diff --git a/engine/platform/apple/mac_keys.m b/engine/platform/apple/mac_keys.m
 new file mode 100644
-index 000000000..e6e54240c
+index 000000000..5e1838019
 --- /dev/null
 +++ b/engine/platform/apple/mac_keys.m
-@@ -0,0 +1,451 @@
+@@ -0,0 +1,578 @@
 +/*
 +mac_keys.m - Mac keyboard for playing: the fn (Globe) key as a key of its own, no Mac shortcuts while playing
 +Copyright (C) 2026
@@ -4462,6 +7069,12 @@ index 000000000..e6e54240c
 +- mac_fkeys 1: the top row is F1-F12 whenever the game is in front, menu included (Fn+F1 is not needed, F5 is not dictation): the Mac's
 +  "Use F1, F2, etc. keys as standard function keys" is turned on and put back as it was; with Cmd
 +  held the top row is the Mac's again (Cmd+F10 mutes, Cmd+F11/F12 volume, Cmd+F1/F2 brightness).
++  macOS itself doesn't change the brightness with Cmd held (Cmd+Brightness Down is its display
++  mirroring shortcut), so Cmd+F1/F2 set the brightness here (Mac_CmdBrightness). The music keys are
++  ignored with Cmd too: Cmd+F7/F8/F9 (previous, play/pause, next) go to whatever plays (Spotify,
++  Music, a browser) through the Mac's own media control here (Mac_CmdMedia). The top row's own
++  shortcuts (Mission Control, Spotlight, Dictation, Do Not Disturb...) are on again while Cmd is held
++  (Mac_TopRowShortcuts).
 +Everything is back as soon as the menu, console or chat opens or another app comes to the front.
 +*/
 +#import <AppKit/AppKit.h>
@@ -4611,6 +7224,41 @@ index 000000000..e6e54240c
 +	return ( CGEventSourceFlagsState( kCGEventSourceStateHIDSystemState ) & kCGEventFlagMaskCommand ) != 0;
 +}
 +
++/* Cmd+F1 / Cmd+F2: the built-in screen's brightness a step (1/16) down / up, through the Mac's own
++   DisplayServices (a private framework, opened when needed: without it the keys do nothing) */
++static void Mac_CmdBrightness( int up )
++{
++	static int (*get)( CGDirectDisplayID, float * );
++	static int (*set)( CGDirectDisplayID, float );
++	static int tried;
++	if( !tried )
++	{
++		tried = 1;
++		void *ds = dlopen( "/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", RTLD_LAZY );
++		if( ds )
++		{
++			get = (int (*)( CGDirectDisplayID, float * ))dlsym( ds, "DisplayServicesGetBrightness" );
++			set = (int (*)( CGDirectDisplayID, float ))dlsym( ds, "DisplayServicesSetBrightness" );
++		}
++		if( !get || !set ) Con_Reportf( "Mac keys: no brightness control on this Mac\n" );
++	}
++	if( !get || !set )
++		return;
++	// the screen the game is on, else the main one
++	NSScreen *screen = [NSApp keyWindow].screen ?: [NSScreen mainScreen];
++	CGDirectDisplayID d = [[screen.deviceDescription objectForKey:@"NSScreenNumber"] unsignedIntValue];
++	if( !d ) d = CGMainDisplayID();
++	float b = 0;
++	if( get( d, &b ) != 0 )
++	{
++		Con_Reportf( "Mac keys: this screen's brightness can't be read (an external display?)\n" );
++		return;
++	}
++	float step = 1.0f / 16.0f;
++	b = roundf( b / step ) * step + ( up ? step : -step );
++	set( d, b < 0 ? 0 : b > 1 ? 1 : b );
++}
++
 +// the Mac's F-key mode (kIOHIDFKeyModeKey: 0 = media keys, 1 = F1-F12), changed only while playing
 +static io_connect_t s_hid;
 +static int s_fkeyRestore = -1; // the player's own mode while ours is on
@@ -4655,6 +7303,23 @@ index 000000000..e6e54240c
 +		IOHIDSetParameter( s_hid, CFSTR( kIOHIDFKeyModeKey ), &mode, sizeof( mode ));
 +	}
 +	unlink( Mac_FKeyRestorePath( ));
++}
++
++/* Cmd + the music keys: the Mac's media control (MediaRemote, what the keys and Control Centre use)
++   tells the app that plays: 2 = play/pause, 4 = next, 5 = previous */
++static void Mac_CmdMedia( int command )
++{
++	typedef Boolean (*pfnSendCommand)( int command, CFDictionaryRef options );
++	static pfnSendCommand send;
++	static int tried;
++	if( !tried )
++	{
++		tried = 1;
++		void *lib = dlopen( "/System/Library/PrivateFrameworks/MediaRemote.framework/MediaRemote", RTLD_LAZY );
++		if( lib ) send = (pfnSendCommand)dlsym( lib, "MRMediaRemoteSendCommand" );
++		if( !send ) Con_Reportf( "Mac keys: no media control (MediaRemote): Cmd + music keys do nothing\n" );
++	}
++	if( send ) send( command, NULL );
 +}
 +
 +static void Mac_GameFKeys( int on )
@@ -4804,14 +7469,57 @@ index 000000000..e6e54240c
 +{
 +	Mac_WatchAppSwitch();
 +
-+	NSEventMask mask = NSEventMaskKeyDown | NSEventMaskKeyUp | NSEventMaskFlagsChanged | NSEventMaskScrollWheel;
++	NSEventMask mask = NSEventMaskKeyDown | NSEventMaskKeyUp | NSEventMaskFlagsChanged | NSEventMaskScrollWheel | NSEventMaskSystemDefined;
 +
 +	s_monitor = [NSEvent addLocalMonitorForEventsMatchingMask:mask handler:^NSEvent *( NSEvent *e )
 +	{
 +		if( e.type == NSEventTypeScrollWheel )
 +		{
 +			s_scrollPrecise = e.hasPreciseScrollingDeltas; // trackpad / Magic Mouse, not wheel notches
++			// the glide after the fingers lift belongs to the list they scrolled: once the pointer
++			// has moved on (to the scrollbar, another list), it must not scroll that one
++			static NSPoint lifted;
++			NSPoint at = [NSEvent mouseLocation];
++			if( e.momentumPhase == NSEventPhaseNone )
++				lifted = at;
++			else if( fabs( at.x - lifted.x ) > 8 || fabs( at.y - lifted.y ) > 8 )
++				return nil;
 +			return e;
++		}
++		// Cmd + the brightness keys (the top row is the Mac's while Cmd is held): macOS leaves them alone
++		// with Cmd, so the brightness is changed here. Media keys come as system-defined events, subtype 8:
++		// data1 = key << 16 | state << 8 (0xA down); 2 = brightness up, 3 = brightness down
++		if( e.type == NSEventTypeSystemDefined )
++		{
++			if( e.subtype == 8 && ( e.modifierFlags & NSEventModifierFlagCommand ))
++			{
++				const int key = ( e.data1 & 0xFFFF0000 ) >> 16, down = (( e.data1 & 0xFF00 ) >> 8 ) == 0xA;
++				if( key == 2 || key == 3 )
++				{
++					if( down ) Mac_CmdBrightness( key == 2 );
++					return nil;
++				}
++				// 16 play, 17 next, 18 previous, 19 fast, 20 rewind (F7/F9 send either, by keyboard)
++				if( key >= 16 && key <= 20 )
++				{
++					if( down ) Mac_CmdMedia( key == 16 ? 2 : ( key == 17 || key == 19 ) ? 4 : 5 );
++					return nil;
++				}
++			}
++			return e;
++		}
++		// the same when the top row is still F1-F12 (another keyboard, or Cmd pressed a moment ago)
++		if( e.type == NSEventTypeKeyDown && ( e.modifierFlags & NSEventModifierFlagCommand ) &&
++			( e.keyCode == 122 || e.keyCode == 120 )) // kVK_F1, kVK_F2
++		{
++			Mac_CmdBrightness( e.keyCode == 120 );
++			return nil;
++		}
++		if( e.type == NSEventTypeKeyDown && ( e.modifierFlags & NSEventModifierFlagCommand ) &&
++			( e.keyCode == 98 || e.keyCode == 100 || e.keyCode == 101 )) // kVK_F7, kVK_F8, kVK_F9
++		{
++			if( !e.isARepeat ) Mac_CmdMedia( e.keyCode == 100 ? 2 : e.keyCode == 101 ? 4 : 5 );
++			return nil;
 +		}
 +		if( e.type == NSEventTypeFlagsChanged )
 +		{
@@ -4855,6 +7563,31 @@ index 000000000..e6e54240c
 +	atexit( Mac_RestoreHotKeys );
 +}
 +
++/* while Cmd is held, the shortcuts of the top row's own keys are on again: Mission Control (160),
++   Launchpad (131), Dictation (176), Spotlight (177), Do Not Disturb (178), the globe key (179), and
++   the others on those keys (brightness 144/145, 129/130). With Cmd held the top row sends these keys
++   (Mac_GameFKeys), so Cmd + a top row key does what it does on the Mac. Without Cmd they stay off (the
++   game's F3-F6). (These keys aren't held down before the shortcut like Cmd is, so turning them on as Cmd
++   goes down is in time; Cmd+Tab's problem in Mac_BlockShortcuts doesn't apply to them) */
++static int Mac_IsTopRowKey( unsigned short vk )
++{
++	return vk == 129 || vk == 130 || vk == 131 || vk == 144 || vk == 145 || vk == 160 || ( vk >= 176 && vk <= 179 );
++}
++static void Mac_TopRowShortcuts( int on )
++{
++	static int s_on;
++	if( s_numSymOff < 0 ) { s_on = 0; return; } // none are off (Mac_BlockShortcuts put them all back)
++	if( on == s_on ) return;
++	s_on = on;
++	for( int i = 0; i < s_numSymOff; i++ )
++	{
++		unsigned short ke = 0, vk = 0;
++		unsigned int mods = 0;
++		if( s_symValue( s_symOff[i], &ke, &vk, &mods ) == 0 && Mac_IsTopRowKey( vk ))
++			s_symSetEnabled( s_symOff[i], on );
++	}
++}
++
 +// every frame, after the window's events: does the game have the keyboard now?
 +void Mac_KeysFrame( int gameHasKeys, int fkeys );
 +void Mac_KeysFrame( int gameHasKeys, int fkeys )
@@ -4872,6 +7605,7 @@ index 000000000..e6e54240c
 +	Mac_GameFKeys( active && fkeys && !cmd );
 +	Mac_GameFnKey( gameHasKeys );
 +	Mac_BlockShortcuts( gameHasKeys );
++	Mac_TopRowShortcuts( gameHasKeys && cmd );
 +	if( gameHasKeys == s_gameKeys )
 +		return;
 +
@@ -4892,7 +7626,7 @@ index 000000000..e6e54240c
 +	return ( [NSEvent modifierFlags] & NSEventModifierFlagCommand ) != 0;
 +}
 diff --git a/engine/platform/sdl2/host_sdl2.c b/engine/platform/sdl2/host_sdl2.c
-index 8cd373949..777fa6257 100644
+index 8cd373949..dbc019a9a 100644
 --- a/engine/platform/sdl2/host_sdl2.c
 +++ b/engine/platform/sdl2/host_sdl2.c
 @@ -30,6 +30,10 @@ SDLash_KeyEvent
@@ -4929,7 +7663,20 @@ index 8cd373949..777fa6257 100644
  	if( host.textmode && down )
  	{
  		// this is how engine understands ctrl+c, ctrl+v and other hotkeys
-@@ -253,7 +273,13 @@ static void SDLash_ActiveEvent( int gain )
+@@ -54,7 +74,11 @@ static void SDLash_KeyEvent( SDL_KeyboardEvent key )
+ 				CL_CharEvent( keynum );
+ 			}
+ 
+-			return;
++			// Cmd / Ctrl themselves still go to the engine: the menu's text boxes ask whether Cmd is
++			// held (Cmd+A selects all, Cmd+C copies) and that was never known while typing
++			if( keynum != SDL_SCANCODE_LGUI && keynum != SDL_SCANCODE_RGUI &&
++				keynum != SDL_SCANCODE_LCTRL && keynum != SDL_SCANCODE_RCTRL )
++				return;
+ 		}
+ 
+ 		// the console key closes the console regardless of the layout, everywhere else it's a character
+@@ -253,7 +277,13 @@ static void SDLash_ActiveEvent( int gain )
  			IN_ActivateMouse( );
  
  		host.force_draw_version_time = host.realtime + FORCE_DRAW_VERSION_TIME;
@@ -4944,7 +7691,7 @@ index 8cd373949..777fa6257 100644
  			VID_SetMode();
  	}
  	else
-@@ -302,8 +328,42 @@ static void SDLash_EventHandler( SDL_Event *event )
+@@ -302,8 +332,51 @@ static void SDLash_EventHandler( SDL_Event *event )
  		CL_RequestQuit( "caught SDL_QUIT" );
  		break;
  	case SDL_MOUSEWHEEL:
@@ -4967,11 +7714,20 @@ index 8cd373949..777fa6257 100644
 +		{
 +			if(( acc > 0 && y < 0 ) || ( acc < 0 && y > 0 ))
 +				acc = 0;
-+			acc += y / 5.0f;
++			// menus: the same speed in steps of one row (a third of a notch, see wheel_fine), so the
++			// list follows the fingers instead of standing still and then jumping three rows
++			const qboolean fine = cls.key_dest == key_menu;
++			if( fine != ( wheel_fine.value != 0.0f ))
++			{
++				Cvar_DirectSet( &wheel_fine, fine ? "1" : "0" );
++				acc = 0;
++			}
++			acc += fine ? y / 1.6f : y / 5.0f;
 +			while( acc >= 1.0f ) { IN_MWheelEvent( 1 ); acc -= 1.0f; }
 +			while( acc <= -1.0f ) { IN_MWheelEvent( -1 ); acc += 1.0f; }
 +			break;
 +		}
++		if( wheel_fine.value ) Cvar_DirectSet( &wheel_fine, "0" );
 +		if( y == (float)(int)y )
 +		{
 +			acc = 0;
@@ -4988,7 +7744,26 @@ index 8cd373949..777fa6257 100644
  
  	/* Touch events */
  	case SDL_FINGERDOWN:
-@@ -420,6 +480,12 @@ static void SDLash_EventHandler( SDL_Event *event )
+@@ -364,6 +437,18 @@ static void SDLash_EventHandler( SDL_Event *event )
+ 	}
+ 
+ 	/* IME */
++#if !XASH_DEDICATED
++	// a join link clicked in a browser (cs16://, the app's Info.plist): SDL hands
++	// macOS' "open this URL" over as a dropped file
++	case SDL_DROPFILE:
++		if( event->drop.file )
++		{
++			void CL_JoinLink( const char *url );
++			CL_JoinLink( event->drop.file );
++			SDL_free( event->drop.file );
++		}
++		break;
++#endif
+ 	case SDL_TEXTINPUT:
+ 		SDLash_InputEvent( event->text );
+ 		break;
+@@ -420,6 +505,12 @@ static void SDLash_EventHandler( SDL_Event *event )
  			SDLash_ActiveEvent( false );
  			break;
  		case SDL_WINDOWEVENT_RESIZED:
@@ -5001,7 +7776,7 @@ index 8cd373949..777fa6257 100644
  			VID_SaveWindowSize( event->window.data1, event->window.data2 );
  			break;
  		case SDL_WINDOWEVENT_MAXIMIZED:
-@@ -444,6 +510,23 @@ void Platform_RunEvents( void )
+@@ -444,6 +535,23 @@ void Platform_RunEvents( void )
  	while( host.status != HOST_CRASHED && !host.shutdown_issued && SDL_PollEvent( &event ) )
  		SDLash_EventHandler( &event );
  
@@ -5307,6 +8082,21 @@ index e42f0d8e4..da6e558bd 100644
  	void  (*COM_SetRandomSeed)( int lSeed );
  	float (*COM_RandomFloat)( float rmin, float rmax );
  	int   (*COM_RandomLong)( int rmin, int rmax );
+diff --git a/engine/server/sv_client.c b/engine/server/sv_client.c
+index c95ce9a74..b9a891478 100644
+--- a/engine/server/sv_client.c
++++ b/engine/server/sv_client.c
+@@ -3508,8 +3508,9 @@ static void SV_ParseResourceList( sv_client_t *cl, sizebuf_t *msg )
+ 		if( FBitSet( resource->ucFlags, RES_CUSTOM ))
+ 			MSG_ReadBytes( msg, resource->rgucMD5_hash, sizeof( resource->rgucMD5_hash ), 16 );
+ 
+-		if( resource->type > t_world || resource->nDownloadSize > 1024 * 1024 * 1024 )
++		if( !COM_ResourceTypeSupported( resource->type ) || resource->nDownloadSize > 1024 * 1024 * 1024 )
+ 		{
++			Mem_Free( resource );
+ 			SV_ClearResourceList( &cl->resourcesneeded );
+ 			SV_ClearResourceList( &cl->resourcesonhand );
+ 			return;
 diff --git a/engine/server/sv_cmds.c b/engine/server/sv_cmds.c
 index 3ef023f92..5266a4419 100644
 --- a/engine/server/sv_cmds.c
@@ -5320,6 +8110,146 @@ index 3ef023f92..5266a4419 100644
  	Cmd_AddCommand( "clientinfo", SV_ClientInfo_f, "print user infostring (player num required)" );
  	Cmd_AddCommand( "clientuseragent", SV_ClientUserAgent_f, "print user agent (player num required)" );
  	Cmd_AddCommand( "playersonly", SV_PlayersOnly_f, "freezes time, except for players" );
+diff --git a/engine/server/sv_game.c b/engine/server/sv_game.c
+index 37e79df85..32da725eb 100644
+--- a/engine/server/sv_game.c
++++ b/engine/server/sv_game.c
+@@ -2927,7 +2927,11 @@ pfnPvAllocEntPrivateData
+ */
+ static void *GAME_EXPORT pfnPvAllocEntPrivateData( edict_t *pEdict, long cb )
+ {
+-	Assert( pEdict != NULL );
++	if( !pEdict )
++	{
++		Con_Printf( S_ERROR "%s: NULL entity\n", __func__ );
++		return NULL;
++	}
+ 
+ 	SV_FreePrivateData( pEdict );
+ 
+diff --git a/engine/server/sv_init.c b/engine/server/sv_init.c
+index 3df187a89..79364ba45 100644
+--- a/engine/server/sv_init.c
++++ b/engine/server/sv_init.c
+@@ -1034,6 +1034,10 @@ qboolean SV_SpawnServer( const char *mapname, const char *startspot, qboolean ba
+ 	Q_snprintf( sv.model_precache[WORLD_INDEX], sizeof( sv.model_precache[0] ), "maps/%s.bsp", sv.name );
+ 	SetBits( sv.model_precache_flags[WORLD_INDEX], RES_FATALIFMISSING );
+ 	sv.worldmodel = sv.models[WORLD_INDEX] = Mod_LoadWorld( sv.model_precache[WORLD_INDEX], true );
++
++	if( !sv.worldmodel )
++		return false;
++
+ 	CRC32_MapFile( &sv.worldmapCRC, sv.model_precache[WORLD_INDEX], svs.maxclients > 1 );
+ 
+ 	if( FBitSet( host.features, ENGINE_QUAKE_COMPATIBLE ) && FS_FileExists( "progs.dat", false ))
+diff --git a/engine/server/sv_save.c b/engine/server/sv_save.c
+index 54975d66b..68347b244 100644
+--- a/engine/server/sv_save.c
++++ b/engine/server/sv_save.c
+@@ -816,10 +816,13 @@ static void BuildHashTable( SAVERESTOREDATA *pSaveData, file_t *pFile )
+ 	// Parse the symbol table
+ 	if( pSaveData->tokenSize > 0 )
+ 	{
++		char *pszEnd = pszTokenList + pSaveData->tokenSize;
++
+ 		FS_Read( pFile, pszTokenList, pSaveData->tokenSize );
++		pszEnd[-1] = '\0';
+ 
+ 		// make sure the token strings pointed to by the pToken hashtable.
+-		for( int i = 0; i < pSaveData->tokenCount; i++ )
++		for( int i = 0; i < pSaveData->tokenCount && pszTokenList < pszEnd; i++ )
+ 		{
+ 			pSaveData->pTokens[i] = *pszTokenList ? pszTokenList : NULL;
+ 			while( *pszTokenList++ );	// Find next token (after next null)
+@@ -831,6 +834,20 @@ static void BuildHashTable( SAVERESTOREDATA *pSaveData, file_t *pFile )
+ 	pSaveData->pCurrentData = pSaveData->pBaseData;
+ }
+ 
++/*
++=============
++SaveSizesValid
++
++=============
++*/
++static qboolean SaveSizesValid( file_t *pFile, int size, int tokenCount, int tokenSize )
++{
++	if( size < 0 || tokenSize < 0 || tokenCount < 1 || tokenCount > SAVE_HASHSTRINGS )
++		return false;
++
++	return (int64_t)size + tokenSize <= FS_FileLength( pFile );
++}
++
+ /*
+ =============
+ GetClientDataSize
+@@ -868,8 +885,12 @@ static int GetClientDataSize( const char *level )
+ 	FS_Read( pFile, &size, sizeof( int ));
+ 	FS_Read( pFile, &tokenCount, sizeof( int ));
+ 	FS_Read( pFile, &tokenSize, sizeof( int ));
++	qboolean valid = SaveSizesValid( pFile, size, tokenCount, tokenSize );
+ 	FS_Close( pFile );
+ 
++	if( !valid )
++		return 0;
++
+ 	return ( size + tokenSize );
+ }
+ 
+@@ -918,6 +939,13 @@ static SAVERESTOREDATA *LoadSaveData( const char *level )
+ 	FS_Read( pFile, &tokenCount, sizeof( int ));	// num hash tokens to prepare token table
+ 	FS_Read( pFile, &tokenSize, sizeof( int ));	// total size of hash tokens
+ 
++	if( tableCount < 0 || tableCount > size || !SaveSizesValid( pFile, size, tokenCount, tokenSize ))
++	{
++		Con_Printf( S_ERROR "%s: %s is corrupted\n", __func__, name );
++		FS_Close( pFile );
++		return NULL;
++	}
++
+ 	// determine highest size of seve-restore buffer
+ 	// because it's used twice: for HL1 and HL2 restore
+ 	clientSize = GetClientDataSize( level );
+@@ -1312,8 +1340,12 @@ static void LoadClientState( SAVERESTOREDATA *pSaveData, const char *level, qboo
+ 	FS_Read( pFile, &tokenCount, sizeof( int ));
+ 	FS_Read( pFile, &tokenSize, sizeof( int ));
+ 
+-	// sanity check
+-	ASSERT( pSaveData->bufferSize >= ( size + tokenSize ));
++	if( !SaveSizesValid( pFile, size, tokenCount, tokenSize ) || tokenCount > pSaveData->tokenCount || (int64_t)size + tokenSize > pSaveData->bufferSize )
++	{
++		Con_Printf( S_ERROR "%s: %s is corrupted\n", __func__, name );
++		FS_Close( pFile );
++		return;
++	}
+ 
+ 	// clearing the restore buffer to reuse
+ 	SaveClear( pSaveData );
+@@ -1775,22 +1807,19 @@ static int SaveReadHeader( file_t *pFile, GAME_HEADER *pHeader )
+ 
+ 	FS_Read( pFile, &id, sizeof( id ));
+ 	if( id != SAVEGAME_HEADER )
+-	{
+-		FS_Close( pFile );
+ 		return 0;
+-	}
+ 
+ 	FS_Read( pFile, &version, sizeof( version ));
+ 	if( version != SAVEGAME_VERSION )
+-	{
+-		FS_Close( pFile );
+ 		return 0;
+-	}
+ 
+ 	FS_Read( pFile, &size, sizeof( int ));
+ 	FS_Read( pFile, &tokenCount, sizeof( int ));
+ 	FS_Read( pFile, &tokenSize, sizeof( int ));
+ 
++	if( !SaveSizesValid( pFile, size, tokenCount, tokenSize ))
++		return 0;
++
+ 	pSaveData = SaveInit( size + tokenSize, tokenCount );
+ 	pSaveData->tokenCount = tokenCount;
+ 	pSaveData->tokenSize = tokenSize;
 diff --git a/engine/wscript b/engine/wscript
 index dafbf490b..6120891c3 100644
 --- a/engine/wscript
@@ -5516,6 +8446,38 @@ index d89c08967..c4bfbb290 100644
  	// dedicated server
  	if( !glw_state.initialized )
  		return true;
+diff --git a/ref/gl/gl_local.h b/ref/gl/gl_local.h
+index 1a9b4392e..88f1117c6 100644
+--- a/ref/gl/gl_local.h
++++ b/ref/gl/gl_local.h
+@@ -816,6 +816,7 @@ extern convar_t r_ripple_updatetime;
+ extern convar_t r_ripple_spawntime;
+ extern convar_t r_large_lightmaps;
+ extern convar_t r_scene_scale;
++extern convar_t viewmodel_fov;
+ 
+ //
+ // engine shared convars
+diff --git a/ref/gl/gl_opengl.c b/ref/gl/gl_opengl.c
+index 916318230..b3f6e5604 100644
+--- a/ref/gl/gl_opengl.c
++++ b/ref/gl/gl_opengl.c
+@@ -11,6 +11,7 @@ CVAR_DEFINE_AUTO( gl_texture_lodbias, "0.0", FCVAR_GLCONFIG, "LOD bias for mipma
+ CVAR_DEFINE_AUTO( gl_texture_nearest, "0", FCVAR_GLCONFIG, "disable texture filter" );
+ CVAR_DEFINE_AUTO( gl_lightmap_nearest, "0", FCVAR_GLCONFIG, "disable lightmap filter" );
+ CVAR_DEFINE_AUTO( gl_fbo_nearest, "0", FCVAR_GLCONFIG, "disable filter when upscaling the scene rendered with r_scene_scale" );
++CVAR_DEFINE_AUTO( viewmodel_fov, "90", FCVAR_ARCHIVE, "how wide the weapon in your hands is drawn (54-120): less = bigger and closer, more = smaller and further away" );
+ CVAR_DEFINE_AUTO( gl_keeptjunctions, "1", FCVAR_GLCONFIG, "removing tjuncs causes blinking pixels" );
+ CVAR_DEFINE_AUTO( gl_check_errors, "1", FCVAR_GLCONFIG, "ignore video engine errors" );
+ CVAR_DEFINE_AUTO( gl_polyoffset, "2", FCVAR_GLCONFIG, "polygon offset for decals" );
+@@ -1252,6 +1253,7 @@ static void GL_InitCommands( void )
+ 	gEngfuncs.Cvar_RegisterVariable( &r_vbo_detail );
+ 	gEngfuncs.Cvar_RegisterVariable( &r_large_lightmaps );
+ 	gEngfuncs.Cvar_RegisterVariable( &r_scene_scale );
++	gEngfuncs.Cvar_RegisterVariable( &viewmodel_fov );
+ 
+ 	gEngfuncs.Cvar_RegisterVariable( &gl_extensions );
+ 	gEngfuncs.Cvar_RegisterVariable( &gl_texture_nearest );
 diff --git a/ref/gl/gl_rmain.c b/ref/gl/gl_rmain.c
 index 93b2f55f4..1f403b3d5 100644
 --- a/ref/gl/gl_rmain.c
@@ -5541,3 +8503,92 @@ index 93b2f55f4..1f403b3d5 100644
  #if XASH_PS4
  	GNM_ShimEndFrame();
  #endif
+diff --git a/ref/gl/gl_studio.c b/ref/gl/gl_studio.c
+index 39873fb4b..926686420 100644
+--- a/ref/gl/gl_studio.c
++++ b/ref/gl/gl_studio.c
+@@ -3193,6 +3193,24 @@ static int R_StudioDrawModel( int flags )
+ 		R_StudioSetRemapColors( g_nTopColor, g_nBottomColor );
+ 
+ 		R_StudioRenderModel();
++
++		// a menu's model (the class menu) with a gun in its hands: the gun's bones follow the hands
++		model_t *pweaponmodel;
++		if( !FBitSet( RI.rvp.flags, RF_DRAW_WORLD ) && RI.currententity->curstate.weaponmodel
++			&& ( pweaponmodel = CL_ModelHandle( RI.currententity->curstate.weaponmodel )) && pweaponmodel->type == mod_studio )
++		{
++			cl_entity_t saveent = *RI.currententity;
++			studiohdr_t *savehdr = m_pStudioHeader;
++			m_pStudioHeader = (studiohdr_t *)gEngfuncs.Mod_Extradata( mod_studio, pweaponmodel );
++			if( m_pStudioHeader )
++			{
++				R_StudioMergeBones( RI.currententity, pweaponmodel );
++				R_StudioSetupLighting( &lighting );
++				R_StudioRenderModel();
++			}
++			m_pStudioHeader = savehdr;
++			*RI.currententity = saveent;
++		}
+ 	}
+ 
+ 	return 1;
+@@ -3314,6 +3332,37 @@ void R_RunViewmodelEvents( void )
+ 	R_StudioDrawModelInternal( RI.currententity, STUDIO_EVENTS );
+ }
+ 
++/*
++=================
++R_ViewModelProjection
++
++viewmodel_fov: the weapon drawn with its own field of view. It is a share of the world's (90 = the
++same), so widescreen and the scope of the AUG / SG 552 keep working as before
++=================
++*/
++static qboolean R_ViewModelProjection( void )
++{
++	float	fov = bound( 54.0f, viewmodel_fov.value, 120.0f );
++	matrix4x4	m;
++
++	if( fov == 90.0f || FBitSet( RI.rvp.flags, RF_DRAW_OVERVIEW ))
++		return false;
++
++	float k = 1.0f / tan( fov * M_PI_F / 360.0f );
++
++	Matrix4x4_Copy( m, RI.projectionMatrix );
++	for( int i = 0; i < 4; i++ )
++	{
++		m[0][i] *= k;
++		m[1][i] *= k;
++	}
++
++	pglMatrixMode( GL_PROJECTION );
++	GL_LoadMatrix( m );
++	pglMatrixMode( GL_MODELVIEW );
++	return true;
++}
++
+ /*
+ =================
+ R_DrawViewModel
+@@ -3347,6 +3396,7 @@ void R_DrawViewModel( void )
+ 	// adjust the depth range to prevent view model from poking into walls
+ 	pglDepthRange( gldepthmin, gldepthmin + VIEWMODEL_DEPTH_RANGE * ( gldepthmax - gldepthmin ));
+ 	RI.currentmodel = RI.currententity->model;
++	qboolean ownfov = R_ViewModelProjection();
+ 
+ 	switch( RI.currententity->model->type )
+ 	{
+@@ -3359,6 +3409,13 @@ void R_DrawViewModel( void )
+ 		break;
+ 	}
+ 
++	if( ownfov )
++	{
++		pglMatrixMode( GL_PROJECTION );
++		GL_LoadMatrix( RI.projectionMatrix );
++		pglMatrixMode( GL_MODELVIEW );
++	}
++
+ 	// restore depth range
+ 	pglDepthRange( gldepthmin, gldepthmax );
+ }

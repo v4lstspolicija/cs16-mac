@@ -28,7 +28,7 @@ Also here:
   builder without fake servers (`server_list.c`, `steam-list.py`). The Steam Web API key is read
   from a file at run time; none is included.
 - `make-dist.sh`, `make-installer.sh`: build the app and the .dmg
-- `art/mac.png`: the picture shown in the setup window and in the game's Options > Custom
+- `art/mac.png`: the picture shown in the setup window and in the game's Options > Extras
 
 Not included: Valve's game files (you need your own copy) and the setup music.
 

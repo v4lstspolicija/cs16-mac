@@ -6,7 +6,7 @@
 #                                       put it where installer/content_url.txt points (Download button)
 # The app's first start opens the setup window (installer/cs16_setup.m): game files + this
 # version's own files (Resources/overlay), with music (installer/music) and the picture
-# (~/drbs/mac.png, also shown in the game's Options > Custom).
+# (~/drbs/mac.png, also shown in the game's Options > Extras).
 set -e
 R=${0:A:h}
 ST="$HOME/Library/Application Support/Steam/steamapps/common/Half-Life"
@@ -82,7 +82,7 @@ make_dmg() { # $1: name, $2: folder with the app
 	rm -f "$2/Applications"
 }
 
-# the picture: the game's Options > Custom shows it too
+# the picture: the game's Options > Extras shows it too
 [ -f "$ART" ] && cp "$ART" "${SRC_DATA:-$HOME/Library/Application Support/Xash3D}/cstrike/resource/mac.png"
 
 "$R/make-dist.sh"
@@ -100,11 +100,28 @@ mkdir -p "$APP/Contents/Resources/music" "$APP/Contents/Resources/setup"
 cp "$R/installer/music/"*(N) "$APP/Contents/Resources/music/" 2>/dev/null || true
 [ -f "$ART" ] && cp "$ART" "$APP/Contents/Resources/setup/mac.png"
 cp "$R/installer/content_url.txt"(N) "$APP/Contents/Resources/setup/" 2>/dev/null || true
+# the setup window's texts in the game's languages (lang/make_setup.py)
+mkdir -p "$APP/Contents/Resources/setup/lang"
+cp "$R/lang/out/setup/"*.txt "$APP/Contents/Resources/setup/lang/"
 
 # the name and the sharp icon (redrawn from the game's 32 px one: installer/art/icon1024.png)
 P="$APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleName $NAME" "$P" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :CFBundleName string $NAME" "$P"
 /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName $NAME" "$P" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string $NAME" "$P"
+# join links from websites: cs16://connect/host:port[/password] (engine CL_JoinLink)
+/usr/libexec/PlistBuddy -c "Delete :CFBundleURLTypes" "$P" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" -c "Add :CFBundleURLTypes:0 dict" \
+	-c "Add :CFBundleURLTypes:0:CFBundleURLName string 'Counter-Strike server link'" \
+	-c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" \
+	-c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string cs16" "$P"
+# demos: double-clicking a .dem plays it (engine CL_PlayDroppedDemo)
+/usr/libexec/PlistBuddy -c "Delete :CFBundleDocumentTypes" "$P" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Add :CFBundleDocumentTypes array" -c "Add :CFBundleDocumentTypes:0 dict" \
+	-c "Add :CFBundleDocumentTypes:0:CFBundleTypeName string 'Counter-Strike demo'" \
+	-c "Add :CFBundleDocumentTypes:0:CFBundleTypeRole string Viewer" \
+	-c "Add :CFBundleDocumentTypes:0:LSHandlerRank string Default" \
+	-c "Add :CFBundleDocumentTypes:0:CFBundleTypeExtensions array" \
+	-c "Add :CFBundleDocumentTypes:0:CFBundleTypeExtensions:0 string dem" "$P"
 IS="$STAGE/icon.iconset"; mkdir -p "$IS"
 for s in 16 32 128 256 512; do
 	sips -z $s $s "$R/installer/art/icon1024.png" --out "$IS/icon_${s}x${s}.png" >/dev/null

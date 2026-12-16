@@ -74,7 +74,7 @@ Mission Control. Everything goes back to normal when you open the menu or switch
 ## Playing on Steam servers
 
 Some servers only let in players logged in with Steam. For those, keep Steam open and logged in,
-and turn on **Options > Custom > Log in to servers with my Steam account**.
+and turn on **Options > Extras > Log in to servers with my Steam account**.
 
 ## Remove
 
@@ -158,7 +158,7 @@ The filters can hide servers with bots and Russian and Romanian servers.
 
 ### Steam-only servers
 
-Some servers only let in players with a real Steam login. With **Options > Custom > Log in to
+Some servers only let in players with a real Steam login. With **Options > Extras > Log in to
 servers with my Steam account** turned on:
 
 1. `steam_broker` starts next to the game. It uses the Steam app that's already on your Mac,
