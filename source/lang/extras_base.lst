@@ -633,5 +633,40 @@ This step %d s, joining %d s
 The Internet tab lists real Counter-Strike 1.6 servers.\n\nSteam's own list is full of fakes - servers that pretend to have players, or the same server copied under many names. So this game uses a cleaned-up list instead. The "Server list from" setting picks how you get it:\n\n1. Automatic (recommended): if you have set a Steam key (below), your Mac builds the list itself; if not, it downloads our ready-made list. If the key ever fails, it falls back to the ready-made list.\n\n2. Ready-made list: always download our list - kept updated with the fakes removed and published on our server, with a GitHub mirror as backup. Nothing to set up.\n\n3. Build my own: your Mac asks Steam directly and strips the fakes itself, once a day. Needs a free Steam Web API key - click "Get a key", sign in with Steam, type any name (for example localhost), agree, and paste the key here.\n\n4. Tsarvar's master: the list of the classic master server ms.tsarvar.com, fetched at every start, with the servers that show fake signs hidden.\n\n5. From a web address: any list on the web - one ip:port per line, or a JSON list with an "address" (ip:port) for each server. Type the address in "List web address".\n\nWhile you browse, the game also probes servers and hides any that still look fake. The ticks below the list can also hide bot servers and the countries you choose.\n\nIf a download fails - our server and the GitHub mirror both unreachable, or no internet - the game keeps the last list it had, so the Internet tab is never empty. A brand-new install that has no list yet uses a built-in list that ships with the game. Servers that stop answering for two weeks drop off.
 (every server with this in its name)
 How to spot a fake server
-Fake servers make the list look busy and pull you in with made-up players. Signs to watch for:\n\n- A generic name full of flashy symbols, or a mod's name instead of a real server name.\n\n- The list shows players, but when you join it says the server is full, or sends you to another server.\n\n- Nobody chats or talks on voice. Chat messages are generic, and nobody answers your questions.\n\n- Every enemy plays the same way, with the same skill: bots made to look like people.\n\n- Player names are random or generic, or the same names show up on many servers.\n\nThis game already hides many fakes. Found another one? Right-click it in the list and choose "Add server to blacklist": it goes to the Blacklist tab, where you can also take it out again.
+A fake server is one that lies in the server list: it shows players who aren't really there, copies another server's name, or only exists to send you somewhere else. Fakes make the list look busy and pull you in.\n\n- A generic name full of flashy symbols, or a mod's name instead of a real server name.\n\n- The list shows players, but when you join it says the server is full, or sends you to another server.\n\n- Nobody chats or talks on voice. Chat messages are generic, and nobody answers your questions.\n\n- Every enemy plays the same way, with the same skill: bots made to look like people.\n\n- Player names are random or generic, or the same names show up on many servers.\n\nFakes are rarely a single server. Usually one owner rents dozens of servers from cheap hosting companies in many countries and runs copies under different names, so you see the same thing wherever you look. The Country column shows where a server is rented, not where its owner lives.\n\nIn this game's own checks (December 2026), most of the fakes it caught were hosted in Turkey, Russia and Ukraine, then the USA, China, the UK, Spain, Poland and Bulgaria. Real servers run in all of these countries too, so the country alone proves nothing. The big hosting countries, like Germany, the Netherlands and France, have fakes too, just fewer of them.\n\n- Big fake farms, with dozens or hundreds of copies on one address or one block of addresses, are already removed from the server list this game downloads, so they never reach your list. Known fakes and servers that stopped answering are left out too.\n\n- Players with the very same connection time, or times in whole seconds: made-up players.\n\n- 10 or more players who all "joined" within the same minute and a half: a made-up crowd.\n\n- 3 or more servers on one address with the same map and the same player count: one server copied under other names.\n\n- A server that answers with another server's name a few seconds later.\n\n- More players than slots, or a name made only of blank characters.\n\n- Servers on the built-in blacklist, including whole spam networks found by a word in their name, and servers that tried to change your keys.\n\nServers it catches stay hidden for 14 days. Found another fake? Right-click it in the list and choose "Add server to blacklist": it goes to the Blacklist tab, where you can also take it out again.
 How to spot a fake server?
+Signs to watch for
+How to block them
+Where the Internet tab's server list comes from. The ? button explains each choice.
+Discord shows your map, server and its address, so friends can join you. Needs an App ID (the ? button says how).
+The Application ID of your Discord application. The ? button says how to get one.
+About this game
+Counter-Strike for macOS
+Version
+Apple Silicon and Intel
+Made for the Mac by v4lstspolicija
+GitHub page
+Thanks to
+Valve: Counter-Strike 1.6 and the GoldSrc engine
+Xash3D FWGS: the open-source engine this game runs on
+cs16-client: the open-source game code for Xash3D
+ReGameDLL_CS: servers and bots in New Game
+Everyone who tested the game and reported bugs
+Display and graphics
+Brightness and gamma
+Voice and volume
+Microphone test
+Language and HUD
+Top row keys are F1-F12 (volume etc. need fn)
+Log in with my Steam account (Steam must run)
+Steam API key
+The "Server list from" choices
+Hidden servers and no internet
+About
+Copy code
+Paste code
+How to set it up
+What your friends see
+Client version
+Where fakes come from
+What this game checks for you

@@ -53,11 +53,13 @@ EX=(
 	--exclude 'avatars' --exclude 'buffer.dat' --exclude 'downloadurls.lst' --exclude 'motd_last.html'
 	--exclude 'fake_servers_found.txt' --exclude 'friends_servers.txt' --exclude 'history_servers.lst'
 	--exclude 'steam_servers.txt' --exclude 'steam_only_servers.txt' --exclude 'steam_servers_seen.txt'
-	--exclude 'steam_list_refresh' --exclude 'steam_list.lock' --exclude 'maps.lst'
+	--exclude 'steam_list_refresh' --exclude 'steam_list.lock' --exclude 'maps.lst' --exclude 'xash_servers.txt'
 	# touch screens (phones)
 	--exclude 'touch_profiles'
 	# Windows, Linux and 32-bit Mac (Steam) libraries: Xash3D uses the *_arm64 / *_amd64 ones
 	--exclude '*.dll' --exclude '*.so' --exclude '/cstrike/cl_dlls/client.dylib' --exclude '/cstrike/dlls/cs.dylib'
+	# YaPB bots: never loaded (New game's bots are ReGameDLL's), so not shipped
+	--exclude '/cstrike/dlls/yapb_*' --exclude '/cstrike/addons/yapb'
 	# Microsoft fonts: every Mac has them, the menu reads them from macOS
 	--exclude '/cstrike/gfx/fonts/tahoma.ttf' --exclude '/cstrike/gfx/fonts/trebucbd.ttf'
 	# Valve's VGUI layout files (not ours to ship; the menu has its own layouts)
@@ -87,7 +89,7 @@ for f in "$OUT/Counter-Strike.app/Contents/MacOS/"{xash3d,*.dylib,steam_broker,s
 	lipo -archs "$f" | grep -q 'x86_64 arm64' || { echo "NOT UNIVERSAL: $f"; bad=1; }
 done
 for n in client menu; do for a in arm64 amd64; do [ -f "$OUT/Xash3D/cstrike/cl_dlls/${n}_$a.dylib" ] || { echo "MISSING ${n}_$a"; bad=1; }; done; done
-for n in cs yapb; do for a in arm64 amd64; do [ -f "$OUT/Xash3D/cstrike/dlls/${n}_$a.dylib" ] || { echo "MISSING ${n}_$a"; bad=1; }; done; done
+for n in cs; do for a in arm64 amd64; do [ -f "$OUT/Xash3D/cstrike/dlls/${n}_$a.dylib" ] || { echo "MISSING ${n}_$a"; bad=1; }; done; done
 
 du -sh "$OUT/Counter-Strike.app" "$OUT/Xash3D"
 [ $bad = 0 ] && echo "dist OK: $OUT" || { echo "dist has problems"; exit 1; }

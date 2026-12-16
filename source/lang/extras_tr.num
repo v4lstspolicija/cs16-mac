@@ -509,5 +509,40 @@
 633	İnternet sekmesi gerçek Counter-Strike 1.6 sunucularını listeler.\n\nSteam'in kendi listesi sahtelerle dolu: oyuncusu varmış gibi görünen sunucular ya da birçok adla kopyalanmış aynı sunucu. Bu yüzden bu oyun temizlenmiş bir liste kullanır. "Sunucu listesi kaynağı" ayarı listeyi nasıl alacağını seçer:\n\n1. Otomatik (önerilir): bir Steam anahtarı girdiysen (aşağıda) Mac listeyi kendisi oluşturur; girmediysen hazır listemizi indirir. Anahtar çalışmazsa hazır listeye döner.\n\n2. Hazır liste: her zaman listemizi indir; sahteleri ayıklanarak güncel tutulur, sunucumuzda yayınlanır, yedek olarak GitHub'da bir kopyası vardır. Ayarlanacak bir şey yok.\n\n3. Kendim oluşturayım: Mac doğrudan Steam'e sorar ve sahteleri kendisi ayıklar, günde bir kez. Ücretsiz bir Steam Web API anahtarı gerekir: "Anahtar al"a tıkla, Steam ile giriş yap, herhangi bir ad yaz (örneğin localhost), kabul et ve anahtarı buraya yapıştır.\n\n4. Tsarvar'ın ana sunucusu: klasik ana sunucu ms.tsarvar.com'un listesi, her açılışta alınır; sahte belirtisi gösteren sunucular gizlenir.\n\n5. Bir web adresinden: web'deki herhangi bir liste; her satırda bir ip:port ya da her sunucu için bir "address" (ip:port) içeren bir JSON listesi. Adresi "Liste web adresi"ne yaz.\n\nSen gezinirken oyun sunucuları ayrıca yoklar ve hâlâ sahte görünenleri gizler. Listenin altındaki kutular bot sunucularını ve seçtiğin ülkeleri de gizleyebilir.\n\nBir indirme başarısız olursa (sunucumuza ve GitHub kopyasına ulaşılamıyorsa ya da internet yoksa) oyun elindeki son listeyi tutar, yani İnternet sekmesi asla boş kalmaz. Henüz listesi olmayan yeni bir kurulum, oyunla gelen yerleşik listeyi kullanır. İki hafta yanıt vermeyen sunucular listeden düşer.
 634	(adında bu geçen her sunucu)
 635	Sahte sunucu nasıl anlaşılır
-636	Sahte sunucular listeyi kalabalık gösterir ve seni uydurma oyuncularla içeri çeker. Dikkat edilecek işaretler:\n\n- Gösterişli sembollerle dolu sıradan bir ad ya da gerçek bir sunucu adı yerine bir modun adı.\n\n- Listede oyuncular görünür ama katılınca sunucunun dolu olduğu söylenir ya da başka bir sunucuya gönderilirsin.\n\n- Kimse yazmaz, sesli konuşmaz. Sohbet mesajları sıradandır ve kimse sorularına cevap vermez.\n\n- Bütün düşmanlar aynı şekilde, aynı beceriyle oynar: insan gibi gösterilen botlar.\n\n- Oyuncu adları rastgele ya da sıradandır veya aynı adlar birçok sunucuda görünür.\n\nBu oyun zaten birçok sahte sunucuyu gizler. Bir tane daha mı buldun? Listede ona sağ tıkla ve "Sunucuyu kara listeye ekle"yi seç: Kara liste sekmesine gider, oradan geri de alabilirsin.
 637	Sahte sunucu nasıl anlaşılır?
+638	Dikkat edilecek işaretler
+639	Nasıl engellenir
+640	İnternet sekmesindeki sunucu listesinin nereden geldiği. ? düğmesi her seçeneği açıklar.
+641	Discord haritanı, sunucunu ve adresini gösterir, böylece arkadaşların sana katılabilir. Bir App ID gerekir (? düğmesi nasıl olduğunu anlatır).
+642	Discord uygulamanın Application ID'si. ? düğmesi nasıl alınacağını anlatır.
+643	Bu oyun hakkında
+644	macOS için Counter-Strike
+645	Sürüm
+646	Apple Silicon ve Intel
+647	Mac'e uyarlayan: v4lstspolicija
+648	GitHub sayfası
+649	Teşekkürler
+650	Valve: Counter-Strike 1.6 ve GoldSrc motoru
+651	Xash3D FWGS: bu oyunun çalıştığı açık kaynak motor
+652	cs16-client: Xash3D için açık kaynak oyun kodu
+653	ReGameDLL_CS: Yeni Oyun'daki sunucular ve botlar
+654	Oyunu test eden ve hata bildiren herkese
+655	Ekran ve grafik
+656	Parlaklık ve gama
+657	Sesli sohbet ve ses düzeyi
+658	Mikrofon testi
+659	Dil ve HUD
+660	Üst sıra tuşları F1-F12'dir (ses vb. fn ister)
+661	Steam hesabımla giriş yap (Steam çalışmalı)
+662	Steam API anahtarı
+663	"Sunucu listesi kaynağı" seçenekleri
+664	Gizli sunucular ve internetsiz kullanım
+665	Hakkında
+666	Kodu kopyala
+667	Kodu yapıştır
+668	Nasıl kurulur
+669	Arkadaşlarının gördükleri
+670	İstemci sürümü
+636	Sahte sunucu, sunucu listesinde yalan söyleyen sunucudur: orada olmayan oyuncular gösterir, başka bir sunucunun adını kopyalar ya da sadece seni başka bir yere göndermek için vardır. Sahte sunucular listeyi kalabalık gösterip seni çekmeye çalışır.\n\n- Gösterişli sembollerle dolu sıradan bir ad ya da gerçek sunucu adı yerine bir mod adı.\n\n- Liste oyuncu gösteriyor ama girince sunucunun dolu olduğunu söylüyor ya da seni başka sunucuya gönderiyor.\n\n- Kimse yazmıyor ya da sesli konuşmuyor. Mesajlar sıradan ve kimse sorularına cevap vermiyor.\n\n- Bütün rakipler aynı şekilde, aynı seviyede oynuyor: insan gibi gösterilen botlar.\n\n- Oyuncu adları rastgele ya da sıradan, veya aynı adlar birçok sunucuda görünüyor.\n\nSahte sunucu nadiren tek bir sunucudur. Genelde tek bir sahip, birçok ülkede ucuz barındırma firmalarından onlarca sunucu kiralar ve farklı adlarla kopyalarını çalıştırır; bu yüzden nereye baksan aynı şeyi görürsün. Ülke sütunu sunucunun nerede kiralandığını gösterir, sahibinin nerede yaşadığını değil.\n\nBu oyunun kendi kontrollerinde (Aralık 2026) yakalanan sahte sunucuların çoğu Türkiye, Rusya ve Ukrayna'da, ardından ABD, Çin, Birleşik Krallık, İspanya, Polonya ve Bulgaristan'da barındırılıyordu. Bu ülkelerin hepsinde gerçek sunucular da var, yani ülke tek başına hiçbir şey kanıtlamaz. Almanya, Hollanda ve Fransa gibi büyük barındırma ülkelerinde de sahte sunucular var, sadece daha az.\n\n- Tek adreste ya da tek adres bloğunda onlarca, yüzlerce kopyası olan büyük sahte sunucu çiftlikleri, bu oyunun indirdiği listeden zaten çıkarılır; senin listene hiç ulaşmazlar. Bilinen sahte sunucular ve artık cevap vermeyen sunucular da dışarıda kalır.\n\n- Bağlantı süresi tamamen aynı olan ya da süreleri tam saniye olan oyuncular: uydurma oyuncular.\n\n- Hepsi aynı bir buçuk dakika içinde "giren" 10 veya daha fazla oyuncu: uydurma bir kalabalık.\n\n- Aynı adreste aynı harita ve aynı oyuncu sayısıyla 3 veya daha fazla sunucu: başka adlarla kopyalanmış tek bir sunucu.\n\n- Birkaç saniye sonra başka bir sunucunun adıyla cevap veren sunucu.\n\n- Yuvadan fazla oyuncu ya da sadece boş karakterlerden oluşan bir ad.\n\n- Yerleşik kara listedeki sunucular; adlarındaki bir kelimeyle bulunan bütün spam ağları ve tuşlarını değiştirmeye çalışan sunucular dahil.\n\nYakalanan sunucular 14 gün gizli kalır. Başka bir sahte sunucu mu buldun? Listede ona sağ tıkla ve "Sunucuyu kara listeye ekle"yi seç: Kara liste sekmesine gider, oradan geri de çıkarabilirsin.
+671	Sahte sunucular nereden geliyor
+672	Oyunun senin için kontrol ettikleri

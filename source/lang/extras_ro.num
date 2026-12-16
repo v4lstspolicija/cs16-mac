@@ -509,5 +509,40 @@
 633	Fila Internet arată servere reale de Counter-Strike 1.6.\n\nLista Steam e plină de falsuri: servere care se prefac că au jucători sau același server copiat sub multe nume. De aceea jocul folosește o listă curățată. Setarea „Lista de servere din” alege cum o obții:\n\n1. Automat (recomandat): dacă ai pus o cheie Steam (mai jos), Mac-ul face singur lista; altfel descarcă lista noastră gata făcută. Dacă cheia nu mai merge, revine la lista gata făcută.\n\n2. Listă gata făcută: descarcă mereu lista noastră, ținută la zi fără falsuri și publicată pe serverul nostru, cu o copie pe GitHub de rezervă. Nimic de configurat.\n\n3. Făcută de mine: Mac-ul întreabă direct Steam și scoate singur falsurile, o dată pe zi. E nevoie de o cheie Steam Web API gratuită: apasă „Obține cheie”, conectează-te cu Steam, scrie orice nume (de exemplu localhost), acceptă și lipește cheia aici.\n\n4. Master-ul Tsarvar: lista master serverului clasic ms.tsarvar.com, preluată la fiecare pornire, fără serverele care par false.\n\n5. De la o adresă web: orice listă de pe web, câte un ip:port pe rând, sau o listă JSON cu un „address” (ip:port) pentru fiecare server. Scrie adresa la „Adresa web a listei”.\n\nCât timp navighezi, jocul verifică și serverele și le ascunde pe cele care încă par false. Căsuțele de sub listă pot ascunde și serverele cu boți și țările alese de tine.\n\nDacă o descărcare eșuează (serverul nostru și copia de pe GitHub sunt indisponibile sau nu ai internet), jocul păstrează ultima listă, deci fila Internet nu e niciodată goală. O instalare nouă fără listă folosește o listă inclusă în joc. Serverele care nu mai răspund două săptămâni sunt scoase.
 634	(orice server care are asta în nume)
 635	Cum recunoști un server fals
-636	Serverele false fac lista să pară plină și te atrag cu jucători inventați. Semne la care să fii atent:\n\n- Un nume generic plin de simboluri țipătoare, sau numele unui mod în loc de un nume de server adevărat.\n\n- Lista arată jucători, dar când intri spune că serverul e plin sau te trimite pe alt server.\n\n- Nimeni nu scrie și nu vorbește pe voice. Mesajele din chat sunt generice și nimeni nu-ți răspunde la întrebări.\n\n- Toți inamicii joacă la fel, cu același nivel: boți deghizați în oameni.\n\n- Numele jucătorilor sunt aleatorii sau generice, sau aceleași nume apar pe multe servere.\n\nJocul ascunde deja multe servere false. Ai găsit altul? Dă clic dreapta pe el în listă și alege „Pune serverul pe lista neagră”: ajunge în fila Lista neagră, de unde îl poți și scoate.
 637	Cum recunoști un server fals?
+638	Semne de urmărit
+639	Cum le blochezi
+640	De unde vine lista de servere din fila Internet. Butonul ? explică fiecare opțiune.
+641	Discord arată harta, serverul și adresa lui, ca prietenii să intre la tine. Are nevoie de un App ID (butonul ? arată cum).
+642	Application ID-ul aplicației tale Discord. Butonul ? arată cum îl obții.
+643	Despre acest joc
+644	Counter-Strike pentru macOS
+645	Versiunea
+646	Apple Silicon și Intel
+647	Adaptat pentru Mac de v4lstspolicija
+648	Pagina GitHub
+649	Mulțumiri
+650	Valve: Counter-Strike 1.6 și motorul GoldSrc
+651	Xash3D FWGS: motorul open-source pe care rulează jocul
+652	cs16-client: codul open-source al jocului pentru Xash3D
+653	ReGameDLL_CS: serverele și boții din Joc nou
+654	Tuturor celor care au testat jocul și au raportat erori
+655	Afișaj și grafică
+656	Luminozitate și gamma
+657	Voce și volum
+658	Test microfon
+659	Limbă și HUD
+660	Rândul de sus e F1-F12 (volum etc. cu fn)
+661	Intră cu contul meu Steam (Steam trebuie să ruleze)
+662	Cheie Steam API
+663	Opțiunile „Lista de servere din”
+664	Servere ascunse și fără internet
+665	Despre
+666	Copiază codul
+667	Lipește codul
+668	Cum îl configurezi
+669	Ce văd prietenii
+670	Versiunea clientului
+636	Un server fals este unul care minte în lista de servere: arată jucători care nu sunt acolo, copiază numele altui server sau există doar ca să te trimită în altă parte. Serverele false fac lista să pară plină ca să te atragă.\n\n- Un nume generic plin de simboluri țipătoare sau numele unui mod în loc de un nume real de server.\n\n- Lista arată jucători, dar când intri spune că serverul e plin sau te trimite pe alt server.\n\n- Nimeni nu scrie și nu vorbește pe voce. Mesajele sunt generice și nimeni nu răspunde la întrebări.\n\n- Toți inamicii joacă la fel, cu același nivel: boți deghizați în oameni.\n\n- Numele jucătorilor sunt aleatorii sau generice, ori aceleași nume apar pe multe servere.\n\nUn server fals e rar unul singur. De obicei, același proprietar închiriază zeci de servere la firme de găzduire ieftine din multe țări și pornește copii cu alte nume, așa că vezi același lucru oriunde te uiți. Coloana Țară arată unde e închiriat serverul, nu unde locuiește proprietarul.\n\nÎn verificările acestui joc (decembrie 2026), majoritatea serverelor false prinse erau găzduite în Turcia, Rusia și Ucraina, apoi în SUA, China, Marea Britanie, Spania, Polonia și Bulgaria. În toate aceste țări există și servere reale, deci țara singură nu dovedește nimic. Marile țări de găzduire, ca Germania, Țările de Jos și Franța, au și ele servere false, doar mai puține.\n\n- Fermele mari de servere false, cu zeci sau sute de copii pe o adresă sau un bloc de adrese, sunt scoase deja din lista pe care o descarcă jocul, așa că nu ajung niciodată în lista ta. Serverele false cunoscute și cele care nu mai răspund sunt lăsate deoparte și ele.\n\n- Jucători cu exact același timp de conectare sau cu timpi în secunde rotunde: jucători inventați.\n\n- 10 sau mai mulți jucători care „au intrat” toți în același minut și jumătate: o mulțime inventată.\n\n- 3 sau mai multe servere pe aceeași adresă cu aceeași hartă și același număr de jucători: un server copiat sub alte nume.\n\n- Un server care răspunde cu numele altui server câteva secunde mai târziu.\n\n- Mai mulți jucători decât locuri sau un nume făcut doar din caractere goale.\n\n- Serverele din lista neagră inclusă, inclusiv rețele întregi de spam găsite după un cuvânt din nume, și serverele care au încercat să-ți schimbe tastele.\n\nServerele prinse rămân ascunse 14 zile. Ai găsit alt server fals? Dă clic dreapta pe el în listă și alege „Pune serverul pe lista neagră”: ajunge în fila Lista neagră, de unde îl poți și scoate.
+671	De unde vin serverele false
+672	Ce verifică jocul pentru tine

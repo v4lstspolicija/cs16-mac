@@ -509,5 +509,40 @@
 633	L'onglet Internet liste de vrais serveurs Counter-Strike 1.6.\n\nLa liste de Steam est pleine de faux : des serveurs qui font croire qu'ils ont des joueurs, ou le même serveur copié sous plusieurs noms. Ce jeu utilise donc une liste nettoyée. Le réglage « Liste des serveurs » choisit comment l'obtenir :\n\n1. Automatique (recommandé) : si vous avez saisi une clé Steam (ci-dessous), votre Mac crée la liste lui-même ; sinon, il télécharge notre liste prête. Si la clé ne marche plus, il revient à la liste prête.\n\n2. Liste prête : toujours télécharger notre liste, tenue à jour sans les faux et publiée sur notre serveur, avec un miroir GitHub en secours. Rien à configurer.\n\n3. Créer la mienne : votre Mac interroge Steam directement et retire les faux lui-même, une fois par jour. Il faut une clé Steam Web API gratuite : cliquez sur « Obtenir une clé », connectez-vous avec Steam, tapez un nom quelconque (par exemple localhost), acceptez et collez la clé ici.\n\n4. Master de Tsarvar : la liste du master server classique ms.tsarvar.com, récupérée à chaque démarrage, sans les serveurs qui montrent des signes de faux.\n\n5. Depuis une adresse web : n'importe quelle liste sur le web, une adresse ip:port par ligne, ou une liste JSON avec une « address » (ip:port) par serveur. Tapez l'adresse dans « Adresse web de la liste ».\n\nPendant que vous parcourez la liste, le jeu teste aussi les serveurs et cache ceux qui semblent encore faux. Les cases sous la liste peuvent aussi cacher les serveurs à bots et les pays de votre choix.\n\nSi un téléchargement échoue (notre serveur et le miroir GitHub injoignables, ou pas d'internet), le jeu garde la dernière liste qu'il avait : l'onglet Internet n'est donc jamais vide. Une toute nouvelle installation sans liste utilise une liste intégrée fournie avec le jeu. Les serveurs qui ne répondent plus pendant deux semaines sont retirés.
 634	(tout serveur qui a ceci dans son nom)
 635	Comment repérer un faux serveur
-636	Les faux serveurs donnent l'impression d'une liste animée et vous attirent avec des joueurs inventés. Signes à surveiller :\n\n- Un nom générique plein de symboles tape-à-l'œil, ou le nom d'un mod au lieu d'un vrai nom de serveur.\n\n- La liste montre des joueurs, mais en rejoignant on vous dit que le serveur est plein, ou on vous envoie sur un autre serveur.\n\n- Personne n'écrit ni ne parle au micro. Les messages du chat sont génériques et personne ne répond à vos questions.\n\n- Tous les ennemis jouent de la même façon, avec le même niveau : des bots déguisés en joueurs.\n\n- Les noms des joueurs sont aléatoires ou génériques, ou les mêmes noms apparaissent sur beaucoup de serveurs.\n\nCe jeu cache déjà beaucoup de faux serveurs. Vous en trouvez un autre ? Faites un clic droit dessus dans la liste et choisissez « Ajouter le serveur à la liste noire » : il passe dans l'onglet Liste noire, d'où vous pouvez aussi le retirer.
 637	Comment repérer un faux serveur ?
+638	Signes à surveiller
+639	Comment les bloquer
+640	D'où vient la liste des serveurs de l'onglet Internet. Le bouton ? explique chaque choix.
+641	Discord affiche votre carte, votre serveur et son adresse, pour que vos amis vous rejoignent. Il faut un App ID (le bouton ? explique comment).
+642	L'Application ID de votre application Discord. Le bouton ? explique comment l'obtenir.
+643	À propos de ce jeu
+644	Counter-Strike pour macOS
+645	Version
+646	Apple Silicon et Intel
+647	Adapté pour Mac par v4lstspolicija
+648	Page GitHub
+649	Merci à
+650	Valve : Counter-Strike 1.6 et le moteur GoldSrc
+651	Xash3D FWGS : le moteur open source qui fait tourner ce jeu
+652	cs16-client : le code open source du jeu pour Xash3D
+653	ReGameDLL_CS : les serveurs et les bots de Nouvelle partie
+654	Tous ceux qui ont testé le jeu et signalé des bugs
+655	Affichage et graphismes
+656	Luminosité et gamma
+657	Voix et volume
+658	Test du micro
+659	Langue et HUD
+660	La rangée du haut est F1-F12 (volume etc. avec fn)
+661	Me connecter avec mon compte Steam (Steam doit être lancé)
+662	Clé Steam API
+663	Les choix de « Liste des serveurs »
+664	Serveurs cachés et sans internet
+665	À propos
+666	Copier le code
+667	Coller le code
+668	Comment le configurer
+669	Ce que voient vos amis
+670	Version du client
+636	Un faux serveur ment dans la liste des serveurs : il affiche des joueurs qui n'existent pas, copie le nom d'un autre serveur, ou ne sert qu'à vous envoyer ailleurs. Les faux font paraître la liste animée pour vous attirer.\n\n- Un nom générique plein de symboles tape-à-l'œil, ou le nom d'un mod au lieu d'un vrai nom de serveur.\n\n- La liste affiche des joueurs, mais en rejoignant, le serveur se dit plein ou vous envoie vers un autre serveur.\n\n- Personne n'écrit ni ne parle au micro. Les messages sont génériques et personne ne répond à vos questions.\n\n- Tous les ennemis jouent pareil, avec le même niveau : des bots déguisés en joueurs.\n\n- Les pseudos sont aléatoires ou génériques, ou les mêmes pseudos apparaissent sur beaucoup de serveurs.\n\nUn faux est rarement un seul serveur. En général, un même propriétaire loue des dizaines de serveurs chez des hébergeurs bon marché dans de nombreux pays et y lance des copies sous d'autres noms : vous voyez la même chose partout. La colonne Pays indique où le serveur est loué, pas où vit son propriétaire.\n\nDans les vérifications de ce jeu (décembre 2026), la plupart des faux détectés étaient hébergés en Turquie, en Russie et en Ukraine, puis aux États-Unis, en Chine, au Royaume-Uni, en Espagne, en Pologne et en Bulgarie. De vrais serveurs tournent aussi dans tous ces pays : le pays seul ne prouve rien. Les grands pays d'hébergement, comme l'Allemagne, les Pays-Bas et la France, ont aussi des faux, seulement moins.\n\n- Les grosses fermes de faux, avec des dizaines ou des centaines de copies sur une adresse ou un bloc d'adresses, sont déjà retirées de la liste que ce jeu télécharge : elles n'arrivent jamais dans votre liste. Les faux connus et les serveurs qui ne répondent plus sont aussi écartés.\n\n- Des joueurs avec exactement le même temps de connexion, ou des temps en secondes rondes : des joueurs inventés.\n\n- 10 joueurs ou plus « arrivés » tous dans la même minute et demie : une foule inventée.\n\n- 3 serveurs ou plus sur une même adresse avec la même carte et le même nombre de joueurs : un serveur copié sous d'autres noms.\n\n- Un serveur qui répond avec le nom d'un autre serveur quelques secondes plus tard.\n\n- Plus de joueurs que de places, ou un nom fait uniquement de caractères vides.\n\n- Les serveurs de la liste noire intégrée, y compris des réseaux de spam entiers repérés par un mot de leur nom, et les serveurs qui ont tenté de modifier vos touches.\n\nLes serveurs détectés restent masqués 14 jours. Vous en trouvez un autre ? Faites un clic droit dessus dans la liste et choisissez « Ajouter le serveur à la liste noire » : il va dans l'onglet Liste noire, où vous pouvez aussi le retirer.
+671	D'où viennent les faux
+672	Ce que le jeu vérifie pour vous

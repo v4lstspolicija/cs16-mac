@@ -206,7 +206,6 @@ This game stands on the work of many people. Thank you:
 - **[ReGameDLL_CS](https://github.com/rehlds/ReGameDLL_CS)**: the game rules for playing offline
   and hosting, by the ReHLDS team, in the
   [version prepared for CS16Client](https://github.com/Vladislav4KZ/ReGameDLL_CS).
-- **[YaPB](https://github.com/yapb/yapb)**: the bots, by jeefo and the YaPB team.
 - **[SDL](https://www.libsdl.org/)**, **[FreeType](https://freetype.org/)** and
   **[ANGLE](https://chromium.googlesource.com/angle/angle)**: windows, input, fonts and graphics.
 - **[DB-IP](https://db-ip.com/)**: the country database for the server filters

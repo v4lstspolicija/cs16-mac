@@ -197,6 +197,7 @@ Delete this saved game?
 Disconnect from server.
 View Readme
 Previews
+Servers
 Trebuchet MS Bold
 Save\Load Game
 Internet game
@@ -219,6 +220,7 @@ Password:
 Invalid protocol while generating dummy info string
 Today %H:%M
 Yesterday %H:%M
+%s (Xash)
 name:
 (no name)
 Add to favorites
@@ -234,7 +236,6 @@ The Steam helper isn't answering: you join without Steam. Servers marked S (Stea
 Logged in with Steam%s%s.
  as 
 Steam isn't running or logged in: you join without it. Servers marked S (Steam only) will refuse you.
-Servers
 Players
 Valve's server list isn't available yet (it needs the Steam Web API key on the kit server, or steam_api_key.txt).
 servers/DialogServerBrowser.res
@@ -519,7 +520,6 @@ Zimbabwe
 Anti-cheat
 Secure
 Not secure
-All
 Server not full
 Has users playing
 Is not password protected
@@ -528,13 +528,20 @@ Hide countries
 RU RO BY
 Has associated Steam account
 Direct
+How to spot a fake server?
 How to spot a fake server
-Fake servers make the list look busy and pull you in with made-up players. Signs to watch for:\n\n- A generic name full of flashy symbols, or a mod's name instead of a real server name.\n\n- The list shows players, but when you join it says the server is full, or sends you to another server.\n\n- Nobody chats or talks on voice. Chat messages are generic, and nobody answers your questions.\n\n- Every enemy plays the same way, with the same skill: bots made to look like people.\n\n- Player names are random or generic, or the same names show up on many servers.\n\nThis game already hides many fakes. Found another one? Right-click it in the list and choose "Add server to blacklist": it goes to the Blacklist tab, where you can also take it out again.
+Signs to watch for
+Where fakes come from
+What this game checks for you
+How to block them
+A fake server is one that lies in the server list: it shows players who aren't really there, copies another server's name, or only exists to send you somewhere else. Fakes make the list look busy and pull you in.\n\n- A generic name full of flashy symbols, or a mod's name instead of a real server name.\n\n- The list shows players, but when you join it says the server is full, or sends you to another server.\n\n- Nobody chats or talks on voice. Chat messages are generic, and nobody answers your questions.\n\n- Every enemy plays the same way, with the same skill: bots made to look like people.\n\n- Player names are random or generic, or the same names show up on many servers.\n\nFakes are rarely a single server. Usually one owner rents dozens of servers from cheap hosting companies in many countries and runs copies under different names, so you see the same thing wherever you look. The Country column shows where a server is rented, not where its owner lives.\n\nIn this game's own checks (December 2026), most of the fakes it caught were hosted in Turkey, Russia and Ukraine, then the USA, China, the UK, Spain, Poland and Bulgaria. Real servers run in all of these countries too, so the country alone proves nothing. The big hosting countries, like Germany, the Netherlands and France, have fakes too, just fewer of them.\n\n- Big fake farms, with dozens or hundreds of copies on one address or one block of addresses, are already removed from the server list this game downloads, so they never reach your list. Known fakes and servers that stopped answering are left out too.\n\n- Players with the very same connection time, or times in whole seconds: made-up players.\n\n- 10 or more players who all "joined" within the same minute and a half: a made-up crowd.\n\n- 3 or more servers on one address with the same map and the same player count: one server copied under other names.\n\n- A server that answers with another server's name a few seconds later.\n\n- More players than slots, or a name made only of blank characters.\n\n- Servers on the built-in blacklist, including whole spam networks found by a word in their name, and servers that tried to change your keys.\n\nServers it catches stay hidden for 14 days. Found another fake? Right-click it in the list and choose "Add server to blacklist": it goes to the Blacklist tab, where you can also take it out again.
 Join a network game will exit any current game, OK to exit?
 Server Requires Password
 Add server
 Enter the IP address of the server you wish to add.
 Examples:  66.189.0.100:27015   or   play.myserver.com
+ (Xash)
+, no Xash
 has Steam account; 
 no bot servers; 
 %d countries hidden; 
@@ -671,7 +678,7 @@ Chat in the console shows team colors and green like in the game.
 The buy menu shows each weapon in 3D. Drag it with the mouse to turn it.
 A small panel under the radar with FPS, the slowest frame, ping and packet loss.
 Servers see your real Steam ID. Steam must be running. At your own risk: see the warning.
-Where the Internet tab's server list comes from. See "How it works".
+Where the Internet tab's server list comes from. The ? button explains each choice.
 How many kill messages show at once.
 Your own kills and deaths get a dark bar so you spot them.
 Shows who helped with a kill, when the server sends it.
@@ -680,10 +687,21 @@ What the radar shows under the dots: nothing, the map's overview picture, or a m
 Teammates' names next to their dots.
 A small health bar under each teammate's dot, when the server sends it.
 An X where a teammate died.
-Discord shows your map, server and its address, so friends can join you. Needs an App ID (see How?).
-The Application ID of your Discord application. See How?
+Discord shows your map, server and its address, so friends can join you. Needs an App ID (the ? button says how).
+The Application ID of your Discord application. The ? button says how to get one.
 Loads custom content from the cstrike_addon folder.
 The HD models (cstrike_hd) or the original ones.
+About this game
+Counter-Strike for macOS
+Client version
+Made for the Mac by v4lstspolicija
+GitHub page
+Thanks to
+Valve: Counter-Strike 1.6 and the GoldSrc engine
+Xash3D FWGS: the open-source engine this game runs on
+cs16-client: the open-source game code for Xash3D
+ReHLDS project (ReGameDLL_CS)
+Everyone who tested the game and reported bugs
 Lock
 Extras
 Content lock
@@ -715,6 +733,7 @@ Press a key or button to bind to this action.
 (100 frames/s like Steam CS; off = old 72)
 Mac tip: with Raw input on, the Mac's pointer speed and acceleration don't change your aim: set it here only. For the same feel in the menus too, turn off acceleration: System Settings > Mouse > Advanced > Pointer acceleration (trackpad: System Settings > Trackpad > Tracking speed).
 Mute radio messages
+Display and graphics
 Metal (ANGLE, testing)
 Smoothing
 Off
@@ -723,6 +742,7 @@ Widescreen (16:9)
 Widescreen (16:10)
 Wait for vertical sync
 High quality picture (uses more GPU)
+Brightness and gamma
 In the game
 Weather (rain, snow)
 Bodies stay
@@ -738,8 +758,10 @@ Counter-T.
 GSG-9
 SEAL Team 6
 Spetsnaz (CZ)
+Voice and volume
+Microphone test
 Turn the game down while someone talks
-HUD and menus
+Language and HUD
 HUD size
 Like Windows (auto)
 Small (screen pixels)
@@ -747,12 +769,12 @@ HUD color
 HUD text size
 Darken the game behind the menu
 While playing
-While playing, top row keys are F1-F12 (volume etc. need fn)
+Top row keys are F1-F12 (volume etc. need fn)
 Chat in the console in its colors (team, green)
 Buy menu: the weapons in 3D (drag to turn them)
 FPS and ping (small, under the radar)
 Servers and Steam
-Log in to servers with my Steam account (Steam must be running)
+Log in with my Steam account (Steam must run)
 Steam login: at your own risk
 This logs you in to servers with your real Steam account, so they see your own Steam ID.\n\nThis game is not made or supported by Valve. Steam can see your account playing Counter-Strike with a game that isn't Valve's, and that could get the account a VAC ban - on every VAC-secured game it owns, for good. We know of no such ban, but nobody can promise it won't happen.\n\nIf your Steam account matters to you, leave this off: most servers let you in without it.
 Turn it on
@@ -762,12 +784,14 @@ Ready-made list (our server / GitHub)
 Build my own (needs a key)
 Tsarvar's master (ms.tsarvar.com)
 From a web address (below)
-Steam Web API key
+Steam API key
 Get a key
-How it works
 List web address
 Server list
+The "Server list from" choices
+Hidden servers and no internet
 The Internet tab lists real Counter-Strike 1.6 servers.\n\nSteam's own list is full of fakes - servers that pretend to have players, or the same server copied under many names. So this game uses a cleaned-up list instead. The "Server list from" setting picks how you get it:\n\n1. Automatic (recommended): if you have set a Steam key (below), your Mac builds the list itself; if not, it downloads our ready-made list. If the key ever fails, it falls back to the ready-made list.\n\n2. Ready-made list: always download our list - kept updated with the fakes removed and published on our server, with a GitHub mirror as backup. Nothing to set up.\n\n3. Build my own: your Mac asks Steam directly and strips the fakes itself, once a day. Needs a free Steam Web API key - click "Get a key", sign in with Steam, type any name (for example localhost), agree, and paste the key here.\n\n4. Tsarvar's master: the list of the classic master server ms.tsarvar.com, fetched at every start, with the servers that show fake signs hidden.\n\n5. From a web address: any list on the web - one ip:port per line, or a JSON list with an "address" (ip:port) for each server. Type the address in "List web address".\n\nWhile you browse, the game also probes servers and hides any that still look fake. The ticks below the list can also hide bot servers and the countries you choose.\n\nIf a download fails - our server and the GitHub mirror both unreachable, or no internet - the game keeps the last list it had, so the Internet tab is never empty. A brand-new install that has no list yet uses a built-in list that ships with the game. Servers that stop answering for two weeks drop off.
+About
 Weapon in your hands
 Near / far
 Left / right
@@ -786,8 +810,8 @@ At once (original)
 Smooth (AUG, SG 552)
 As original
 Share these settings
-Copy my code
-Paste a code
+Copy code
+Paste code
 My own shape:
 Length
 T shape
@@ -810,8 +834,9 @@ Health
 X fallen
 Show my game in Discord
 App ID
-How?
 Your game in Discord
+How to set it up
+What your friends see
 Discord shows a game only through an "application" made on its website. None comes with this game: you make your own. It is free and takes a minute.\n\n1. Open discord.com/developers/applications and log in.\n2. Click "New Application" and name it Counter-Strike (your friends see "Playing Counter-Strike").\n3. Copy its Application ID (a long number) and paste it in the App ID box here.\n4. Tick "Show my game in Discord" and press Apply. The Discord app must be running.\n\nDiscord then shows the server's name, the map, the server's address (a friend types connect and the address in the console to join you), how many play and for how long. The ID is not secret: it only names the game.
 Copied. Send it to a friend: they paste it here.
 CS16-

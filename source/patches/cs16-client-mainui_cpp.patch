@@ -327,7 +327,7 @@ index 78b428c..7730d77 100644
  }
  
 diff --git a/MenuStrings.cpp b/MenuStrings.cpp
-index 69fbe2d..a0d1793 100644
+index 69fbe2d..4e34733 100644
 --- a/MenuStrings.cpp
 +++ b/MenuStrings.cpp
 @@ -30,7 +30,15 @@ GNU General Public License for more details.
@@ -363,7 +363,7 @@ index 69fbe2d..a0d1793 100644
 +	while( *p && !(( *p >= 'A' && *p <= 'Z' ) || ( *p >= 'a' && *p <= 'z' ))) p++;
 +	if( !*p )
 +		return szStr;
-+	char key[2048];
++	char key[8192]; // long help texts (the fake-server tips are over 2000 characters)
 +	key[0] = '@';
 +	Q_strncpy( key + 1, szStr, sizeof( key ) - 1 );
 +	int i = hashed_cmds.Find( key );
@@ -385,7 +385,7 @@ index 69fbe2d..a0d1793 100644
  const char *L( const char *szStr ) // L means Localize!
  {
  	if( szStr )
-@@ -313,7 +352,8 @@ static void ByteSwapUTF16File( uint16_t *head, size_t len )
+@@ -313,9 +352,10 @@ static void ByteSwapUTF16File( uint16_t *head, size_t len )
  		head[i] = Swap16( head[i] );
  }
  
@@ -393,8 +393,11 @@ index 69fbe2d..a0d1793 100644
 +// optional: a file the game may not have (mainui_, serverbrowser_, extras_): no message when missing
 +static void Localize_AddToDictionary( const char *name, const char *lang, bool optional = false )
  {
- 	char filename[64], token[4096];
+-	char filename[64], token[4096];
++	char filename[64], token[8192];
  	char *pfile, *afile = nullptr, *pFileBuf;
+ 	int i = 0, buflen, charlen;
+ 	bool isUtf16 = false;
 @@ -326,7 +366,8 @@ static void Localize_AddToDictionary( const char *name, const char *lang )
  
  	if( !pFileBuf )
@@ -405,6 +408,15 @@ index 69fbe2d..a0d1793 100644
  		return;
  	}
  
+@@ -430,7 +471,7 @@ static void Localize_AddToDictionary( const char *name, const char *lang )
+ 		if( !strcmp( token, "}" ))
+ 			break;
+ 
+-		char szLocString[4096];
++		char szLocString[8192];
+ 		pfile = EngFuncs::COM_ParseFile( pfile, szLocString, sizeof( szLocString ));
+ 
+ 		if( !strcmp( szLocString, "}" ))
 @@ -465,12 +506,20 @@ static void Localize_InitLanguage( const char *language )
  	if( strcmp( gamedir, "valve" ))
  		Localize_AddToDictionary( "valve",  language );
@@ -1301,10 +1313,10 @@ index 0000000..4867a04
 +#endif // STEAMRES_H
 diff --git a/controls/SteamUI.cpp b/controls/SteamUI.cpp
 new file mode 100644
-index 0000000..ba08d12
+index 0000000..f610e89
 --- /dev/null
 +++ b/controls/SteamUI.cpp
-@@ -0,0 +1,2299 @@
+@@ -0,0 +1,2443 @@
 +/*
 +SteamUI.cpp -- VGUI2 (Steam GoldSrc GameUI) look-alike widgets for mainui
 +
@@ -1319,6 +1331,7 @@ index 0000000..ba08d12
 +#include "Utils.h"
 +#include "keydefs.h"
 +#include "Scissor.h"
++#include "utflib.h"
 +
 +CSteamPopup *g_pSteamPopup = NULL;
 +
@@ -2003,6 +2016,131 @@ index 0000000..ba08d12
 +	const char *t = bWrap ? szName : FitText( bSmall ? SmallFont() : Font(), szName, m_scSize.w, fit, sizeof( fit ));
 +	Text( bSmall ? SmallFont() : Font(), m_scPos.x, m_scPos.y, m_scSize.w, m_scSize.h, t, color,
 +		bWrap ? ( justify | QM_TOP ) : justify, bWrap );
++}
++
++// ---------------------------------------------------------------------
++// CSteamCard
++
++void CSteamCard::Draw()
++{
++	UI_FillRect( m_scPos.x, m_scPos.y, m_scSize.w, m_scSize.h, 0x16000000 );
++	Bevel( m_scPos.x, m_scPos.y, m_scSize.w, m_scSize.h, false );
++}
++
++// ---------------------------------------------------------------------
++// CSteamRichText
++
++void CSteamRichText::Draw()
++{
++	if( !numSections ) { CSteamLabel::Draw(); return; }
++	Layout( m_scPos.x, m_scPos.y, m_scSize.w, true );
++}
++
++// how many lines UI_DrawString makes of a text this wide (its word wrap, line breaks included)
++static int WrapLines( HFont f, const char *s, int tall, int w )
++{
++	int lines = 0, i = 0;
++	while( s[i] )
++	{
++		lines++;
++		int j = i, wide = 0, space = -1;
++		utfstate_t state;
++		while( s[j] )
++		{
++			if( s[j] == '\n' ) { j++; break; }
++			uint32_t ch = state.Decode((uint8_t)s[j] );
++			if( !ch ) { j++; continue; }
++			int cw = g_FontMgr->GetCharacterWidthScaled( f, ch, tall );
++			if( wide + cw > w )
++			{
++				if( space > i ) j = space + 1;
++				break;
++			}
++			if( ch == ' ' ) space = j;
++			wide += cw;
++			j++;
++		}
++		if( j == i ) j++; // a letter wider than the box: never stuck
++		i = j;
++	}
++	return lines;
++}
++
++int CSteamRichText::Layout( int x, int y, int w, bool draw )
++{
++	const char *all = T( szName );
++	if( !all || !*all ) return 0;
++	// the paragraphs
++	enum { MAXP = 32 };
++	const char *ps[MAXP]; int pl[MAXP], n = 0;
++	for( const char *p = all; *p && n < MAXP; )
++	{
++		const char *e = strstr( p, "\n\n" );
++		ps[n] = p; pl[n] = e ? (int)( e - p ) : (int)strlen( p ); n++;
++		if( !e ) break;
++		p = e + 2;
++	}
++	HFont f = Font(), hf = Font();
++	int tall = TallOf( f ), gap = S( 8 ), pad = S( 10 ), top = y;
++	char buf[2048];
++	auto para = [&]( int i, int px, int pw, bool trim ) -> int
++	{
++		int len = Q_min( pl[i], (int)sizeof( buf ) - 1 );
++		memcpy( buf, ps[i], len ); buf[len] = 0;
++		while( len > 0 && ( buf[len - 1] == ' ' || buf[len - 1] == '\n' )) buf[--len] = 0;
++		if( trim && len > 0 && ( buf[len - 1] == ':' || ( len >= 3 && !strcmp( buf + len - 3, "\xef\xbc\x9a" ))))
++		{
++			// cut back to the end of the sentence before (". " "! " "? " or a CJK full stop)
++			int cut = 0;
++			for( int k = len - 2; k > 0; k-- )
++			{
++				if(( buf[k] == '.' || buf[k] == '!' || buf[k] == '?' ) && buf[k + 1] == ' ' ) { cut = k + 1; break; }
++				if( k >= 2 && !memcmp( buf + k - 2, "\xe3\x80\x82", 3 )) { cut = k + 1; break; }
++			}
++			buf[cut] = 0;
++			len = cut;
++		}
++		if( !len ) return 0;
++		int h = WrapLines( f, buf, tall, pw ) * tall;
++		if( draw ) UI_DrawString( f, px, y, pw, h + tall, buf, BaseText, tall, QM_LEFT | QM_TOP, ETF_FORCECOL );
++		return h;
++	};
++	for( int i = 0; i < n; )
++	{
++		const SteamSection *sec = NULL;
++		for( int k = 0; k < numSections; k++ )
++			if( sections[k].first == i ) sec = &sections[k];
++		if( !sec )
++		{
++			bool before = false; // just before a box
++			for( int k = 0; k < numSections; k++ ) if( sections[k].first == i + 1 ) before = true;
++			int h = para( i, x, w, before );
++			if( h ) y += h + gap;
++			i++;
++			continue;
++		}
++		int y0 = y, last = Q_min( sec->last, n - 1 );
++		// the box's height first, then the box under the text
++		int saveY = y;
++		bool saveDraw = draw;
++		draw = false;
++		y += pad + TallOf( hf ) + S( 6 );
++		for( int k = i; k <= last; k++ ) { int h = para( k, x + pad, w - pad * 2, false ); if( h ) y += h + S( 6 ); }
++		int boxH = y - y0 + pad - S( 6 );
++		draw = saveDraw;
++		y = saveY;
++		if( draw )
++		{
++			UI_FillRect( x, y0, w, boxH, 0x16000000 );
++			Bevel( x, y0, w, boxH, false );
++			Text( hf, x + pad, y0 + pad, w - pad * 2, TallOf( hf ), sec->title, BrightControl );
++		}
++		y += pad + TallOf( hf ) + S( 6 );
++		for( int k = i; k <= last; k++ ) { int h = para( k, x + pad, w - pad * 2, false ); if( h ) y += h + S( 6 ); }
++		y = y0 + boxH + gap;
++		i = last + 1;
++	}
++	return y - top - gap;
 +}
 +
 +// ---------------------------------------------------------------------
@@ -3575,6 +3713,24 @@ index 0000000..ba08d12
 +
 +void CSteamMessageBox::_VidInit()
 +{
++	if( message.numSections )
++	{
++		// as tall as the text needs (it differs by language), at most the screen's height
++		VidInitFonts();
++		int unit = Q_max( 1, S( 1000 ));
++		int w, need;
++		// text too tall for the screen in this language: make the box wider instead of letting the
++		// text run under the buttons
++		for( ;; )
++		{
++			w = m_iW - 40;
++			need = (int)((long long)message.Layout( 0, 0, S( w ), false ) * 1000 / unit ) + 8;
++			if( 40 + need + 52 <= 740 || m_iW >= 980 ) break;
++			m_iW = Q_min( 980, m_iW + 60 );
++		}
++		m_iH = Q_min( 40 + need + 52, 740 );
++		message.SetRect( 20, 40, w, m_iH - 92 );
++	}
 +	BaseClass::_VidInit();
 +	int bw = Q_max( 72, TextWide( Font(), ok.szName ) / Q_max( 1.0f, uiStatic.scaleY ) + 24 );
 +	int cw = Q_max( 72, TextWide( Font(), cancel.szName ) / Q_max( 1.0f, uiStatic.scaleY ) + 24 );
@@ -3606,10 +3762,10 @@ index 0000000..ba08d12
 +}
 diff --git a/controls/SteamUI.h b/controls/SteamUI.h
 new file mode 100644
-index 0000000..e89e6df
+index 0000000..aa34a56
 --- /dev/null
 +++ b/controls/SteamUI.h
-@@ -0,0 +1,527 @@
+@@ -0,0 +1,552 @@
 +/*
 +SteamUI.h -- VGUI2 (Steam GoldSrc GameUI) look-alike widgets for mainui
 +Colors and fonts come from valve/resource/TrackerScheme.res of the Steam build.
@@ -4044,6 +4200,29 @@ index 0000000..e89e6df
 +	float m_flResizeStart[MAX_TABLE_COLUMNS];
 +};
 +
++// a box behind a group of settings (a sunken frame, a little darker); added before its
++// settings so they draw on top; clicks go through it
++class CSteamCard : public CMenuBaseItem
++{
++public:
++	CSteamCard() { iFlags |= QMF_INACTIVE; }
++	void Draw() override;
++};
++
++// a help text in boxes: the paragraphs (split at blank lines, after translation) first .. last
++// go into a box under a title; the others stay plain. A plain paragraph just before a box loses
++// its last sentence if that ends in ':' (it would only repeat the box's title)
++struct SteamSection { const char *title; int first, last; };
++class CSteamRichText : public CSteamLabel
++{
++public:
++	CSteamRichText() : sections( NULL ), numSections( 0 ) {}
++	void Draw() override;
++	int Layout( int x, int y, int w, bool draw ); // the height it needs, in screen pixels
++	const SteamSection *sections;
++	int numSections;
++};
++
 +// VGUI message box ("Quit game?" etc.)
 +class CSteamMessageBox : public CSteamFrame
 +{
@@ -4051,6 +4230,8 @@ index 0000000..e89e6df
 +	typedef CSteamFrame BaseClass;
 +	CSteamMessageBox();
 +	void SetMessage( const char *msg ) { message.szName = msg; }
++	// the message in boxes; the window's height then follows the text (in any language)
++	void SetSections( const SteamSection *s, int n ) { message.sections = s; message.numSections = n; }
 +	void SetButtons( const char *ok, const char *cancel ); // cancel == NULL: one button
 +	CEventCallback onPositive;
 +	CEventCallback onNegative;
@@ -4059,7 +4240,7 @@ index 0000000..e89e6df
 +protected:
 +	void _Init() override;
 +	void _VidInit() override;
-+	CSteamLabel message;
++	CSteamRichText message;
 +	CSteamButton ok, cancel;
 +	bool m_bOneButton;
 +};
@@ -4416,7 +4597,7 @@ index ff53fa9..fe11858 100644
  
  	char m_szTextureName[256];
 diff --git a/font/FontManager.cpp b/font/FontManager.cpp
-index 971cab5..64a0a97 100644
+index 971cab5..b7ba0b8 100644
 --- a/font/FontManager.cpp
 +++ b/font/FontManager.cpp
 @@ -1,3 +1,5 @@
@@ -4452,7 +4633,7 @@ index 971cab5..64a0a97 100644
  	CBaseFont *pFont = GetIFontFromHandle( font );
  	if( pFont )
  	{
-@@ -540,7 +546,13 @@ HFont CFontBuilder::Create()
+@@ -540,11 +546,22 @@ HFont CFontBuilder::Create()
  
  bool CFontManager::FindFontDataFile( const char *name, int tall, int weight, int flags, char *dataFile, size_t dataFileChars )
  {
@@ -4467,7 +4648,16 @@ index 971cab5..64a0a97 100644
  	{
  		Q_strncpy( dataFile, "gfx/fonts/FiraSans-Regular.ttf", dataFileChars );
  		return true;
-@@ -565,13 +577,37 @@ byte *CFontManager::LoadFontDataFile( const char *vfspath, int *plen )
+ 	}
++	else if( !strcmp( name, "Tahoma Bold" ))
++	{
++		Q_strncpy( dataFile, "gfx/fonts/tahomabd.ttf", dataFileChars );
++		return true;
++	}
+ 	else if( !strcmp( name, "Tahoma" ))
+ 	{
+ 		Q_strncpy( dataFile, "gfx/fonts/tahoma.ttf", dataFileChars );
+@@ -565,13 +582,38 @@ byte *CFontManager::LoadFontDataFile( const char *vfspath, int *plen )
  		return m_FontFiles[i].data;
  	}
  	int len = 0;
@@ -4479,6 +4669,7 @@ index 971cab5..64a0a97 100644
 +	static const struct { const char *vfs, *mac[2]; } macFonts[] = {
 +		{ "gfx/fonts/tahoma.ttf", { "/System/Library/Fonts/Supplemental/Tahoma.ttf", "/Library/Fonts/Tahoma.ttf" } },
 +		{ "gfx/fonts/trebucbd.ttf", { "/System/Library/Fonts/Supplemental/Trebuchet MS Bold.ttf", "/Library/Fonts/Trebuchet MS Bold.ttf" } },
++		{ "gfx/fonts/tahomabd.ttf", { "/System/Library/Fonts/Supplemental/Tahoma Bold.ttf", "/Library/Fonts/Tahoma Bold.ttf" } },
 +	};
 +	for( size_t f = 0; !p && f < sizeof( macFonts ) / sizeof( macFonts[0] ); f++ )
 +	{
@@ -5775,7 +5966,7 @@ index 237a633..f7b6c30 100644
 +void UI_CreateGame_Menu( void ) { UI_SteamCreateServer_Menu(); }
 +ADD_COMMAND( menu_creategame, UI_CreateGame_Menu );
 diff --git a/menus/Main.cpp b/menus/Main.cpp
-index 254f4d8..91cd182 100644
+index 254f4d8..d210c12 100644
 --- a/menus/Main.cpp
 +++ b/menus/Main.cpp
 @@ -30,6 +30,15 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
@@ -5949,7 +6140,7 @@ index 254f4d8..91cd182 100644
 +	SteamStyle( stServers, T( "Servers" ));
 +	stServers.eTextAlignment = QM_RIGHT;
 +	stServers.iFlags = 0; // no shadow; grey, white under the mouse, like the Steam mark's pictures
-+	stServers.colorBase = PackRGBA( 190, 190, 190, 255 );
++	stServers.colorBase = PackRGBA( 148, 148, 148, 255 ); // the Steam mark's own grey
 +	stServers.colorFocus = PackRGBA( 255, 255, 255, 255 );
 +	stServers.onReleased = UI_InternetGames_Menu;
 +	AddItem( stServers );
@@ -5962,7 +6153,7 @@ index 254f4d8..91cd182 100644
  }
  
  /*
-@@ -379,6 +438,59 @@ void CMenuMain::VidInit( bool connected )
+@@ -379,6 +438,60 @@ void CMenuMain::VidInit( bool connected )
  	console.SetCoord( hoffset, yoffset );
  	yoffset -= ygap;
  
@@ -5977,7 +6168,7 @@ index 254f4d8..91cd182 100644
 +		if( !stFont || tall != stTall || stGen != g_FontMgr->m_iGeneration )
 +		{
 +			stFont = CFontBuilder( "Trebuchet MS Bold", 24 * uiStatic.scaleY, 1000 ).Create();
-+			svFont = CFontBuilder( "Tahoma", 13 * uiStatic.scaleY, 700 ).Create();
++			svFont = CFontBuilder( "Tahoma Bold", 12 * uiStatic.scaleY, 700 ).Create(); // the real bold face (plain "Tahoma" drew thin)
 +			stTall = tall;
 +			stGen = g_FontMgr->m_iGeneration;
 +		}
@@ -6012,18 +6203,19 @@ index 254f4d8..91cd182 100644
 +	stLogo.SetRect( sx - 3, 730, 207, 32 );
 +	// in the corner, as small as the Windows build's (measured from its screenshot: 90x15, 21 from the
 +	// right and bottom edges, "Servers" in small bold letters just above it)
-+	stSteam.SetRect( uiStatic.width - 90 - 21, 768 - 21 - 15, 90, 15 );
++	// (the picture is 196x32 with its left 74 px empty: drawn 137x22, the mark itself is 85 wide, as in the Windows build)
++	stSteam.SetRect( uiStatic.width - 137 - 21, 768 - 21 - 22, 137, 22 );
 +	// right-aligned with the Steam mark, one row above it
 +	// (as wide as the longest translation, "Servidores": no click area far left of the word)
-+	stServers.SetRect( uiStatic.width - 180 - 21, 768 - 21 - 15 - 20, 180, 16 );
++	stServers.SetRect( uiStatic.width - 180 - 21, 768 - 21 - 22 - 20, 180, 16 );
 +	stServers.font = svFont;
-+	stServers.charSize = 13;
++	stServers.charSize = 12;
 +
  	// now figure out what's visible
  	resumeGame.SetVisibility( connected );
  	disconnect.SetVisibility( connected && !single );
 diff --git a/menus/ServerBrowser.cpp b/menus/ServerBrowser.cpp
-index 9656eb7..761cff6 100644
+index 9656eb7..3dde88b 100644
 --- a/menus/ServerBrowser.cpp
 +++ b/menus/ServerBrowser.cpp
 @@ -29,16 +29,113 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
@@ -6141,7 +6333,7 @@ index 9656eb7..761cff6 100644
  class CMenuServerBrowser;
  
  enum
-@@ -50,6 +147,12 @@ enum
+@@ -50,6 +147,13 @@ enum
  	COLUMN_PLAYERS,
  	COLUMN_PING,
  	COLUMN_IP,
@@ -6151,10 +6343,11 @@ index 9656eb7..761cff6 100644
 +	COLUMN_LASTPLAYED, // History: when the player last joined it
 +	COLUMN_FRIENDS,    // Friends: the Steam friends playing there
 +	COLUMN_STEAMONLY,  // "#steam" when the server lets in only players logged in with Steam
++	COLUMN_GAME,       // the game; "(Xash)" after it for Xash3D servers (their own protocol)
  	COLUMN_LAST
  };
  
-@@ -69,6 +172,12 @@ struct server_t
+@@ -69,6 +173,12 @@ struct server_t
  	bool havePassword;
  	bool isGoldSrc;
  	bool pending_info;
@@ -6167,7 +6360,7 @@ index 9656eb7..761cff6 100644
  
  	float prevPing;
  	float pingChangedTime;
-@@ -108,6 +217,19 @@ struct server_t
+@@ -108,6 +218,19 @@ struct server_t
  		return 0;
  	}
  
@@ -6187,7 +6380,7 @@ index 9656eb7..761cff6 100644
  	int PingCmp( const server_t &other ) const
  	{
  		if( ping > other.ping ) return 1;
-@@ -120,28 +242,50 @@ struct server_t
+@@ -120,28 +243,51 @@ struct server_t
  		return numcl == 0;
  	}
  
@@ -6250,6 +6443,7 @@ index 9656eb7..761cff6 100644
 +	case COLUMN_PASSWORD: r = (int)b.havePassword - (int)a.havePassword; break;
 +	case COLUMN_BOTS: r = ( b.bots > 0 ) - ( a.bots > 0 ); break;
 +	case COLUMN_STEAMONLY: r = ( b.steamOnly != 0 ) - ( a.steamOnly != 0 ); break;
++	case COLUMN_GAME: r = (int)a.isGoldSrc - (int)b.isGoldSrc; break;
 +	}
 +	return asc ? r : -r;
 +}
@@ -6257,7 +6451,7 @@ index 9656eb7..761cff6 100644
  
  struct favlist_entry_t
  {
-@@ -150,6 +294,7 @@ struct favlist_entry_t
+@@ -150,6 +296,7 @@ struct favlist_entry_t
  		Q_strncpy( this->sadr, sadr, sizeof( this->sadr ));
  		Q_strncpy( this->prot, prot, sizeof( this->prot ));
  		this->favorited = favorited;
@@ -6265,7 +6459,7 @@ index 9656eb7..761cff6 100644
  	}
  
  	void GenerateDummyInfoString( CUtlString &info ) const
-@@ -174,14 +319,65 @@ struct favlist_entry_t
+@@ -174,14 +321,65 @@ struct favlist_entry_t
  
  	void QueryServer( void ) const
  	{
@@ -6332,7 +6526,7 @@ index 9656eb7..761cff6 100644
  struct filterMap_t
  {
  	char name[64];
-@@ -257,6 +453,150 @@ public:
+@@ -257,6 +455,150 @@ public:
  		filterEmpty = 0;
  		filterFull = 0;
  		filterProtocol = 0;
@@ -6483,7 +6677,7 @@ index 9656eb7..761cff6 100644
  	}
  
  	void Update() override;
-@@ -280,6 +620,8 @@ public:
+@@ -280,6 +622,8 @@ public:
  
  	const char *GetCellText( int line, int column ) override
  	{
@@ -6492,7 +6686,7 @@ index 9656eb7..761cff6 100644
  		switch( column )
  		{
  		case COLUMN_PASSWORD: return servers[line].havePassword ? ART_BANNER_LOCK : NULL;
-@@ -289,12 +631,20 @@ public:
+@@ -289,12 +633,27 @@ public:
  		case COLUMN_PLAYERS: return servers[line].clientsstr;
  		case COLUMN_PING: return servers[line].pingstr;
  		case COLUMN_IP: return servers[line].ipstr;
@@ -6502,6 +6696,13 @@ index 9656eb7..761cff6 100644
 +		case COLUMN_LASTPLAYED: return LastPlayedText( HistoryWhen( EngFuncs::NET_AdrToString( servers[line].adr )));
 +		case COLUMN_FRIENDS: return FriendNames( EngFuncs::NET_AdrToString( servers[line].adr ));
 +		case COLUMN_STEAMONLY: return servers[line].steamOnly ? "#steam" : NULL;
++		case COLUMN_GAME:
++		{
++			static char xash[96];
++			if( servers[line].isGoldSrc ) return gMenu.m_gameinfo.title;
++			snprintf( xash, sizeof( xash ), "%s (Xash)", gMenu.m_gameinfo.title );
++			return xash;
++		}
  		default: return NULL;
  		}
  	}
@@ -6513,7 +6714,7 @@ index 9656eb7..761cff6 100644
  		const server_t &s = servers[line];
  		const float fadeTime = 1.5f;
  		const uint green = PackRGB( 64, 255, 64 );
-@@ -339,17 +689,170 @@ public:
+@@ -339,17 +698,170 @@ public:
  	{
  		filterMaps.RemoveAll();
  		servers.RemoveAll();
@@ -6557,7 +6758,7 @@ index 9656eb7..761cff6 100644
 +	{
 +		return col == COLUMN_NAME || col == COLUMN_MAP || col == COLUMN_PLAYERS || col == COLUMN_PING || col == COLUMN_IP ||
 +			col == COLUMN_COUNTRY || col == COLUMN_LASTPLAYED || col == COLUMN_SECURE || col == COLUMN_PASSWORD ||
-+			col == COLUMN_BOTS || col == COLUMN_STEAMONLY;
++			col == COLUMN_BOTS || col == COLUMN_STEAMONLY || col == COLUMN_GAME;
 +	}
 +	// Shift+click on a second header: sorted by the first, and by this one where the first is equal
 +	int m_iSecondCol = -1;
@@ -6685,7 +6886,7 @@ index 9656eb7..761cff6 100644
  
  	void SetFilterMap( const char *mapname )
  	{
-@@ -362,6 +865,10 @@ public:
+@@ -362,6 +874,10 @@ public:
  	char filterFull;
  	char filterProtocol;
  	CUtlVector<server_t> servers;
@@ -6696,7 +6897,7 @@ index 9656eb7..761cff6 100644
  
  	filterMap_t filterMap;
  	CUtlVector<filterMap_t> filterMaps;
-@@ -372,13 +879,20 @@ private:
+@@ -372,13 +888,20 @@ private:
  	bool m_bAscend;
  };
  
@@ -6719,7 +6920,7 @@ index 9656eb7..761cff6 100644
  	bool KeyUp( int key ) override;
  
  	void SetLANOnly( bool lanOnly )
-@@ -388,6 +902,16 @@ public:
+@@ -388,6 +911,16 @@ public:
  	void GetGamesList( void );
  	void ClearList( void );
  	void RefreshList( void );
@@ -6736,7 +6937,7 @@ index 9656eb7..761cff6 100644
  	void JoinGame( void );
  	void ResetPing( void )
  	{
-@@ -399,6 +923,14 @@ public:
+@@ -399,6 +932,14 @@ public:
  	void ParseServerListFromFile( const char *filename, CUtlVector<favlist_entry_t> &list );
  	void SaveServerListToFile( const char *filename, const CUtlVector<favlist_entry_t> &list );
  	void QueryServerList( const CUtlVector<favlist_entry_t> &list );
@@ -6751,7 +6952,7 @@ index 9656eb7..761cff6 100644
  	void FavoriteServer( void );
  	void MaybeEnableFavoriteButton( void );
  	void ToggleFavoriteButton( bool en );
-@@ -413,31 +945,87 @@ public:
+@@ -413,31 +954,87 @@ public:
  
  	static void Connect( server_t &server );
  
@@ -6861,7 +7062,7 @@ index 9656eb7..761cff6 100644
  
  	int	  refreshTime;
  	int   refreshTime2;
-@@ -448,6 +1036,17 @@ public:
+@@ -448,6 +1045,17 @@ public:
  	CUtlVector<favlist_entry_t> historyList;
  	int m_iLastRefreshTab;
  	CUtlVector<server_t> m_InternetServers[INTERNET_TAB_COUNT];
@@ -6879,7 +7080,7 @@ index 9656eb7..761cff6 100644
  	CUtlVector<server_t> m_LanServers;
  private:
  	void _Init() override;
-@@ -455,256 +1054,1953 @@ private:
+@@ -455,256 +1063,1986 @@ private:
  };
  
  static server_t staticServerSelect( netadr_t(), "", false );
@@ -6950,9 +7151,8 @@ index 9656eb7..761cff6 100644
  	}
 -
 -	menu_internetgames->Show();
-+	return -1;
- }
- 
+-}
+-
 -void UI_InternetGames_Menu( void )
 -{
 -	menu_internetgames->SetLANOnly( false );
@@ -6985,8 +7185,9 @@ index 9656eb7..761cff6 100644
 -	snprintf( clientsstr, sizeof( clientsstr ), "%d\\%d", numcl, maxcl );
 -	havePassword = !strcmp( Info_ValueForKey( info, "password" ), "1" );
 -	isGoldSrc = !strcmp( Info_ValueForKey( info, "gs" ), "1" );
--}
--
++	return -1;
+ }
+ 
 -void server_t::SetPing( float ping )
 +#if !defined( _WIN32 )
 +#include <sys/socket.h>
@@ -7302,9 +7503,7 @@ index 9656eb7..761cff6 100644
 +				close( s_iPingSocks[i] );
 +				s_iPingSocks[i] = -1;
 +				continue;
- 			}
--			if( oldMap[0] && stricmp( servers[pos].mapname, oldMap ) != 0 )
--				servers[pos].mapChangedTime = now;
++			}
 +			pf[np].fd = s_iPingSocks[i]; pf[np].events = POLLIN; pf[np].revents = 0; np++;
 +		}
 +		pthread_mutex_unlock( &s_PingLock );
@@ -8058,6 +8257,39 @@ index 9656eb7..761cff6 100644
 +		s_SteamList.AddToTail( favlist_entry_t( addrs[i].String(), "gs", false ));
 +	}
 +	Con_DPrintf( "Steam server list: %d servers, %d hidden as spam\n", s_SteamList.Count(), s_iSteamHidden );
++}
++
++// Xash3D servers (their own protocol 49): the engine's "xash_serverlist" saves the Xash3D list of
++// this game (xash.su) to xash_servers.txt; its "ip" rows join the Internet tab's queue with
++// protocol 49 (asked by the engine, with the same blocklist and fake checks). Its "gs" rows are
++// GoldSrc servers that Steam's list already has or left out: not used.
++static bool s_bXashWaiting; // asked for the list during this refresh, none on disk yet
++static double s_flXashFetched, s_flXashPoll;
++static int AddXashList( CUtlVector<favlist_entry_t> &out )
++{
++	int len = 0, added = 0;
++	char *data = (char *)EngFuncs::COM_LoadFile( "xash_servers.txt", &len );
++	if( !data ) return -1;
++	char *p = data;
++	while( p && *p )
++	{
++		char *e = strchr( p, '\n' );
++		if( e ) *e = 0;
++		char kind[8], sadr[128];
++		if( p[0] != '#' && sscanf( p, "%7s %127s", kind, sadr ) == 2 && !stricmp( kind, "ip" ))
++		{
++			bool have = false;
++			FOR_EACH_VEC( out, i ) if( !strcmp( out[i].sadr, sadr )) { have = true; break; }
++			if( !have && !IsFoundFake( sadr ) && !IsBlockedAddr( sadr ))
++			{
++				out.InsertBefore( 0, favlist_entry_t( sadr, "49", false ));
++				added++;
++			}
++		}
++		p = e ? e + 1 : NULL;
++	}
++	EngFuncs::COM_FreeFile( data );
++	return added;
 +}
 +
 +// joining a server (contacting it, its info and files, the map): the list's own queries wait. The
@@ -8849,9 +9081,9 @@ index 9656eb7..761cff6 100644
 +			{
 +				servers[pos].prevNumcl = oldNumcl;
 +				servers[pos].playersChangedTime = now;
-+			}
-+			if( oldMap[0] && stricmp( servers[pos].mapname, oldMap ) != 0 )
-+				servers[pos].mapChangedTime = now;
+ 			}
+ 			if( oldMap[0] && stricmp( servers[pos].mapname, oldMap ) != 0 )
+ 				servers[pos].mapChangedTime = now;
  		}
  
 -		if( m_iSortingColumn != -1 )
@@ -9028,7 +9260,7 @@ index 9656eb7..761cff6 100644
  	// prevent refresh during connect
  	menu_internetgames->refreshTime = uiStatic.realTime + 999999;
  
-@@ -719,6 +3015,7 @@ void CMenuServerBrowser::Connect( server_t &server )
+@@ -719,6 +3057,7 @@ void CMenuServerBrowser::Connect( server_t &server )
  			staticWaitingPassword = true;
  
  			// show password request window
@@ -9036,7 +9268,7 @@ index 9656eb7..761cff6 100644
  			menu_internetgames->askPassword.Show();
  
  			return;
-@@ -735,33 +3032,17 @@ void CMenuServerBrowser::Connect( server_t &server )
+@@ -735,33 +3074,17 @@ void CMenuServerBrowser::Connect( server_t &server )
  	const char *sadr = EngFuncs::NET_AdrToString( server.adr );
  	const char *prot = server.ToProtocol();
  
@@ -9077,7 +9309,7 @@ index 9656eb7..761cff6 100644
  }
  
  /*
-@@ -771,7 +3052,15 @@ CMenuServerBrowser::JoinGame
+@@ -771,7 +3094,15 @@ CMenuServerBrowser::JoinGame
  */
  void CMenuServerBrowser::JoinGame()
  {
@@ -9094,7 +9326,7 @@ index 9656eb7..761cff6 100644
  }
  
  void CMenuServerBrowser::FavoriteServer()
-@@ -782,7 +3071,8 @@ void CMenuServerBrowser::FavoriteServer()
+@@ -782,7 +3113,8 @@ void CMenuServerBrowser::FavoriteServer()
  		return;
  
  	server_t &serv = gameListModel.servers[i];
@@ -9104,7 +9336,7 @@ index 9656eb7..761cff6 100644
  
  	serv.favorite = !serv.favorite;
  
-@@ -795,15 +3085,27 @@ void CMenuServerBrowser::FavoriteServer()
+@@ -795,15 +3127,27 @@ void CMenuServerBrowser::FavoriteServer()
  	}
  	else
  	{
@@ -9138,7 +9370,7 @@ index 9656eb7..761cff6 100644
  }
  
  void CMenuServerBrowser::MaybeEnableFavoriteButton( void )
-@@ -817,26 +3119,20 @@ void CMenuServerBrowser::ToggleFavoriteButton( bool en )
+@@ -817,26 +3161,20 @@ void CMenuServerBrowser::ToggleFavoriteButton( bool en )
  {
  	if( en )
  	{
@@ -9168,7 +9400,7 @@ index 9656eb7..761cff6 100644
  	joinGame->SetGrayed( true );
  	viewGameInfo->SetGrayed( true );
  	favorite->SetGrayed( true );
-@@ -847,17 +3143,20 @@ void CMenuServerBrowser::ParseServerListFromFile( const char *filename, CUtlVect
+@@ -847,17 +3185,20 @@ void CMenuServerBrowser::ParseServerListFromFile( const char *filename, CUtlVect
  	byte *pfile = EngFuncs::COM_LoadFile( filename );
  	char *afile = (char *)pfile;
  
@@ -9198,7 +9430,7 @@ index 9656eb7..761cff6 100644
  
  		// ignore legacy protocol
  		if( !strcmp( entry.prot, "48" ))
-@@ -884,7 +3183,10 @@ void CMenuServerBrowser::SaveServerListToFile( const char *filename, const CUtlV
+@@ -884,7 +3225,10 @@ void CMenuServerBrowser::SaveServerListToFile( const char *filename, const CUtlV
  		if( !list[i].favorited )
  			continue;
  
@@ -9210,7 +9442,7 @@ index 9656eb7..761cff6 100644
  	}
  
  	EngFuncs::COM_SaveFile( filename, s.Get( ), s.Length( ));
-@@ -914,7 +3216,9 @@ void CMenuServerBrowser::QueryServerList( const CUtlVector<favlist_entry_t> &lis
+@@ -914,7 +3258,9 @@ void CMenuServerBrowser::QueryServerList( const CUtlVector<favlist_entry_t> &lis
  			}
  		}
  
@@ -9221,7 +9453,7 @@ index 9656eb7..761cff6 100644
  		{
  			CUtlString fakeInfoString;
  			list[i].GenerateDummyInfoString( fakeInfoString );
-@@ -935,7 +3239,7 @@ void CMenuServerBrowser::QueryServerList( const CUtlVector<favlist_entry_t> &lis
+@@ -935,7 +3281,7 @@ void CMenuServerBrowser::QueryServerList( const CUtlVector<favlist_entry_t> &lis
  			}
  		}
  
@@ -9230,7 +9462,7 @@ index 9656eb7..761cff6 100644
  	}
  
  	UI_MenuResetPing_f();
-@@ -944,6 +3248,8 @@ void CMenuServerBrowser::QueryServerList( const CUtlVector<favlist_entry_t> &lis
+@@ -944,6 +3290,8 @@ void CMenuServerBrowser::QueryServerList( const CUtlVector<favlist_entry_t> &lis
  void CMenuServerBrowser::RefreshList()
  {
  	gameListModel.serversRefreshTime = EngFuncs::DoubleTime();
@@ -9239,7 +9471,7 @@ index 9656eb7..761cff6 100644
  
  	if( m_bLanOnly )
  	{
-@@ -954,47 +3260,309 @@ void CMenuServerBrowser::RefreshList()
+@@ -954,47 +3302,334 @@ void CMenuServerBrowser::RefreshList()
  	{
  		m_iLastRefreshTab = tabSwitch.GetState();
  		if( m_iLastRefreshTab >= 0 && m_iLastRefreshTab < INTERNET_TAB_COUNT )
@@ -9263,6 +9495,17 @@ index 9656eb7..761cff6 100644
 +			LoadSteamList();
 +			UpdateCountryCounts();
 +		}
++		if( tabSwitch.GetState() == 0 )
++		{
++			// the Xash3D servers too: the saved list now, a fresh one for later (every 10 minutes)
++			s_bXashWaiting = AddXashList( s_SteamList ) < 0;
++			double now = EngFuncs::DoubleTime();
++			if( !s_flXashFetched || now - s_flXashFetched > 600 )
++			{
++				s_flXashFetched = now;
++				EngFuncs::ClientCmd( false, "xash_serverlist\n" );
++			}
++		}
 +		if( tabSwitch.GetState() == 0 && s_SteamList.Count())
 +		{
 +			QueryServerList( s_SteamList );
@@ -9275,8 +9518,7 @@ index 9656eb7..761cff6 100644
 -		else
 +		else if( tabSwitch.GetState() == 1 )
 +			AskFriends(); // the servers are queried when Steam's answer is in
-+		// Internet: only Valve's list (steam_servers.txt). The Xash3D community masters
-+		// (xash.su etc.) are not used: they aren't the official list.
++		// Internet: Valve's list (steam_servers.txt) and the Xash3D servers (xash_servers.txt)
 +
 +
 +		refreshTime2 = uiStatic.realTime + (EngFuncs::GetCvarFloat("cl_nat") ? 4000:1000);
@@ -9298,6 +9540,24 @@ index 9656eb7..761cff6 100644
 +		m_flFinalSort = 0;
 +		if( !gameListModel.Anchored())
 +			gameListModel.Sort( gameListModel.SortColumn(), gameListModel.SortAscend());
++	}
++	// the first Xash3D list arrived while this refresh runs: its servers are asked now
++	if( s_bXashWaiting && tabSwitch.GetState() == 0 && EngFuncs::DoubleTime() > s_flXashPoll )
++	{
++		s_flXashPoll = EngFuncs::DoubleTime() + 1.0;
++		CUtlVector<favlist_entry_t> fresh;
++		FOR_EACH_VEC( s_SteamList, i ) fresh.AddToTail( s_SteamList[i] );
++		int n = AddXashList( fresh );
++		if( n >= 0 )
+ 		{
+-			char filter[128] = "";
+-			char *buf = filter;
+-			int remaining = sizeof(filter);
++			s_bXashWaiting = false;
++			CUtlVector<favlist_entry_t> add;
++			for( int i = 0; i < n; i++ ) { s_SteamList.AddToTail( fresh[i] ); add.AddToTail( fresh[i] ); }
++			if( add.Count()) { QueryServerList( add ); s_bSteamActive = true; }
++		}
 +	}
 +	if( m_bRetried || !s_bSteamActive || tabSwitch.GetState() != 0 )
 +		return;
@@ -9321,7 +9581,13 @@ index 9656eb7..761cff6 100644
 +	m_flFinalSort = now + 6.0;
 +	Con_DPrintf( "Server browser: asking %d servers again\n", again.Count());
 +}
-+
+ 
+-			if( filterEmpty.GetItem( ) )
+-			{
+-				int n = snprintf(buf, remaining, "\\empty\\%c", (char) filterEmpty.GetItem( ) );
+-				remaining -= n;
+-				buf += n;
+-			}
 +// Calm pings: once the queries are out, every server that answered is pinged again, 120 a second
 +// (rows on screen first), in 3 rounds; the best one counts. The first round trips are taken while
 +// hundreds of queries a second and their answers fill the line, and they stayed in the list.
@@ -9355,7 +9621,13 @@ index 9656eb7..761cff6 100644
 +	if( s_QueryQueue.Count() || JoinInProgress()) { quiet = last = now; budget = 0; return; }
 +	if( now - quiet < 1.5 )
 +		return; // the last answers are still coming in
-+
+ 
+-			if( filterFull.GetItem( ) )
+-			{
+-				int n = snprintf(buf, remaining, "\\full\\%c", (char) filterFull.GetItem( ) );
+-				remaining -= n;
+-				buf += n;
+-			}
 +	CUtlVector<server_t> &buf = m_InternetServers[cur];
 +	if( !list.Count())
 +	{
@@ -9389,10 +9661,7 @@ index 9656eb7..761cff6 100644
 +	round++;
 +	if( gameListModel.filterPing < MAX_PING )
 +		for( int i = 0; i < buf.Count(); i++ )
- 		{
--			char filter[128] = "";
--			char *buf = filter;
--			int remaining = sizeof(filter);
++		{
 +			float r = PingMeasured( EngFuncs::NET_AdrToString( buf[i].adr ));
 +			if( r > 0 && r <= gameListModel.filterPing && gameListModel.FindAdr( buf[i].adr ) < 0 )
 +				gameListModel.AddServerToList( buf[i].adr, buf[i].info, buf[i].favorite );
@@ -9402,9 +9671,9 @@ index 9656eb7..761cff6 100644
 +	Con_DPrintf( "Server browser: ping round %d done\n", round );
 +}
  
--			if( filterEmpty.GetItem( ) )
+-			if( filterMap.GetItem( )[0] )
 -			{
--				int n = snprintf(buf, remaining, "\\empty\\%c", (char) filterEmpty.GetItem( ) );
+-				int n = snprintf(buf, remaining, "\\map\\%s", filterMap.GetItem( ) );
 -				remaining -= n;
 -				buf += n;
 -			}
@@ -9428,13 +9697,7 @@ index 9656eb7..761cff6 100644
 +		gameListModel.anchorSel = -1; // nothing picked: the view stays at its place, not with a row
 +	gameListModel.Sort( gameListModel.SortColumn(), gameListModel.SortAscend());
 +}
- 
--			if( filterFull.GetItem( ) )
--			{
--				int n = snprintf(buf, remaining, "\\full\\%c", (char) filterFull.GetItem( ) );
--				remaining -= n;
--				buf += n;
--			}
++
 +// Steam's "Refresh all": empty the list and fill it again from scratch, sorted as the
 +// servers answer. ("Quick refresh" keeps the rows and updates them in place.)
 +void CMenuServerBrowser::RefreshAll()
@@ -9448,13 +9711,7 @@ index 9656eb7..761cff6 100644
 +	}
 +	RefreshList();
 +}
- 
--			if( filterMap.GetItem( )[0] )
--			{
--				int n = snprintf(buf, remaining, "\\map\\%s", filterMap.GetItem( ) );
--				remaining -= n;
--				buf += n;
--			}
++
 +void CMenuServerBrowser::ShowBlacklist( void )
 +{
 +	ClearList();
@@ -9577,7 +9834,7 @@ index 9656eb7..761cff6 100644
  }
  
  void CMenuServerBrowser::ViewGameInfo()
-@@ -1004,7 +3572,55 @@ void CMenuServerBrowser::ViewGameInfo()
+@@ -1004,29 +3639,98 @@ void CMenuServerBrowser::ViewGameInfo()
  	if( idx < 0 || idx >= gameListModel.GetRows( ))
  		return;
  
@@ -9634,9 +9891,23 @@ index 9656eb7..761cff6 100644
  }
  
  void CMenuServerBrowser::OnTabSwitch()
-@@ -1022,11 +3638,38 @@ void CMenuServerBrowser::OnTabSwitch()
- 		break;
- 	}
+ {
+ 	int idx = tabSwitch.GetState();
+ 
+-	switch( idx )
+-	{
+-	case 0: // Direct
+-	case 1: // NAT
+-		EngFuncs::CvarSetValue( "cl_nat", idx );
+-		break;
+-	default: // Favorites and History
+-		EngFuncs::CvarSetValue( "cl_nat", 0.0f );
+-		break;
+-	}
++	// slot 1 is Friends now (it was "NAT"): never turn on the engine's NAT mode from a tab
++	// (it greyed "Add to favorites" and slowed refresh after a visit to Friends)
++	(void)idx;
++	if( EngFuncs::GetCvarFloat( "cl_nat" ) != 0.0f ) EngFuncs::CvarSetValue( "cl_nat", 0.0f );
  
 +	SaveTabView();
  	ClearList();
@@ -9673,7 +9944,7 @@ index 9656eb7..761cff6 100644
  	for( int i = 0; i < m_InternetServers[newTab].Count(); ++i )
  	{
  		// re-add entries via model to apply filters and update UI controls
-@@ -1038,11 +3681,12 @@ void CMenuServerBrowser::OnTabSwitch()
+@@ -1038,11 +3742,12 @@ void CMenuServerBrowser::OnTabSwitch()
  void CMenuServerBrowser::OnChangeSelectedServer( void )
  {
  	int i = gameList.GetCurrentIndex();
@@ -9688,7 +9959,7 @@ index 9656eb7..761cff6 100644
  
  	if( !selected )
  	{
-@@ -1065,27 +3709,27 @@ void CMenuServerBrowser::AddServer( void )
+@@ -1065,27 +3770,27 @@ void CMenuServerBrowser::AddServer( void )
  {
  	netadr_t adr;
  
@@ -9730,24 +10001,19 @@ index 9656eb7..761cff6 100644
  	// FIXME: for now we can only show custom servers at favorites tab
  
  	// Check for duplicates in favorites list
-@@ -1098,56 +3742,188 @@ void CMenuServerBrowser::AddServer( void )
- 			return;
+@@ -1099,55 +3804,187 @@ void CMenuServerBrowser::AddServer( void )
  		}
  	}
--
+ 
 -	favlist_entry_t entry( addressField.GetBuffer(), proto, false );
--	favoritesList.AddToTail( entry );
--
--	int previousTab = tabSwitch.GetState();
--	if( previousTab != 2 )
-+
 +	// a favorite like the ones added from the list (was "false": shown, but never saved)
 +	favlist_entry_t entry( addressField.GetBuffer(), proto, true );
-+	favoritesList.AddToTail( entry );
-+
-+	int previousTab = tabSwitch.GetState();
-+	if( previousTab != 2 )
-+	{
+ 	favoritesList.AddToTail( entry );
+ 
+ 	int previousTab = tabSwitch.GetState();
+ 	if( previousTab != 2 )
+ 	{
+-		tabSwitch.SetState( 2 );
 +		tabSwitch.SetState( 2 );
 +	}
 +
@@ -9875,8 +10141,7 @@ index 9656eb7..761cff6 100644
 +	gameListModel.SortIfDirty();
 +	// the highlight follows the picked server wherever its row went
 +	if( gameListModel.haveSelAdr )
- 	{
--		tabSwitch.SetState( 2 );
++	{
 +		int k = gameListModel.FindAdr( gameListModel.selAdr );
 +		if( k >= 0 && k != gameList.GetCurrentIndex( ))
 +			gameList.SetCurrentIndexNoScroll( k );
@@ -9950,7 +10215,7 @@ index 9656eb7..761cff6 100644
  	{
  		gameList.SetColumnWidth( COLUMN_IP, 300, true );
  
-@@ -1155,7 +3931,7 @@ bool CMenuServerBrowser::KeyUp( int key )
+@@ -1155,7 +3992,7 @@ bool CMenuServerBrowser::KeyUp( int key )
  		gameListModel.Update();
  	}
  
@@ -9959,7 +10224,7 @@ index 9656eb7..761cff6 100644
  }
  
  /*
-@@ -1165,262 +3941,1060 @@ CMenuServerBrowser::Init
+@@ -1165,262 +4002,1095 @@ CMenuServerBrowser::Init
  */
  void CMenuServerBrowser::_Init( void )
  {
@@ -10073,7 +10338,8 @@ index 9656eb7..761cff6 100644
 +	gameList.SetDisplayColumn( 3, COLUMN_STEAMONLY, "#steam", 20.0f, true );
 +	gameList.SetDisplayColumn( 4, COLUMN_PLAYERS, m_szPlayersHeader, 100.0f, true ); // wide enough for "Players (13829)", a sort number and arrow
 +	gameList.SetDisplayColumn( 5, COLUMN_NAME, m_szServersHeader, 1.0f, false );
-+	gameList.SetDisplayColumn( 6, -1, LF( "ServerBrowser_Game", "Game" ), 119.0f, true, gMenu.m_gameinfo.title );
++	gameList.SetupColumn( COLUMN_GAME, "", 0, true );
++	gameList.SetDisplayColumn( 6, COLUMN_GAME, LF( "ServerBrowser_Game", "Game" ), 150.0f, true );
 +	gameList.SetDisplayColumn( 7, COLUMN_MAP, LF( "ServerBrowser_Map", "Map" ), 96.0f, true );
 +	gameList.SetupColumn( COLUMN_COUNTRY, "", 0, true );
 +	gameList.SetDisplayColumn( 8, COLUMN_COUNTRY, "Country", 52.0f, true );
@@ -10160,6 +10426,7 @@ index 9656eb7..761cff6 100644
 +	tFilterGame.szName = gMenu.m_gameinfo.title;
 +	PlaceOnPage( tFilterGame, "GameFilter", 68, 222, 164, 24, true );
 +	tFilterGame.SetTextState( 1 );
++	PlaceOnPage( filterProtocol, "GameFilterCombo", 68, 222, 164, 24, true );
 +	filterMapText.iMaxLength = 31;
 +	filterMapText.bAllowColorstrings = false;
 +	filterMapText.onChanged = VoidCb( &CMenuServerBrowser::FilterChanged );
@@ -10479,9 +10746,17 @@ index 9656eb7..761cff6 100644
 +		Q_strncpy( gameListModel.filterCountry, filterCountryList.GetValue(), sizeof( gameListModel.filterCountry ));
 +	}
 +	filterSecure.onChanged = VoidCb( &CMenuServerBrowser::FilterChanged );
-+	// protocol isn't a Steam filter: kept internal (always all)
-+	filterProtocol.AddItem( LF( "ServerBrowser_All", "All" ), 0 );
-+	filterProtocol.SelectLast( false );
++	// Game: all, normal (GoldSrc) servers only, or Xash3D servers only (shown in the Game box)
++	{
++		static char xash[96];
++		snprintf( xash, sizeof( xash ), "%s (Xash)", gMenu.m_gameinfo.title );
++		filterProtocol.AddItem( LF( "ServerBrowser_All", "<All>" ), 0 );
++		filterProtocol.AddItem( gMenu.m_gameinfo.title, '2' );
++		filterProtocol.AddItem( xash, '1' );
++		EngFuncs::CvarRegister( "ui_sb_game", "0", FCVAR_ARCHIVE ); // remembered
++		filterProtocol.Select( bound( 0, (int)EngFuncs::GetCvarFloat( "ui_sb_game" ), 2 ), false );
++		filterProtocol.onChanged = VoidCb( &CMenuServerBrowser::FilterChanged );
++	}
 +	chkNotFull.szName = LF( "ServerBrowser_ServerNotFull", "Server not full" );
 +	PlaceOnPage( chkNotFull, "ServerFullFilterCheck", 444, 218, 184, 24, true );
 +	chkNotFull.onChanged = VoidCb( &CMenuServerBrowser::FilterChanged );
@@ -10540,6 +10815,7 @@ index 9656eb7..761cff6 100644
 +	filterFull.SelectLast( false );
 +	AddItem( lFilterGame );
 +	AddItem( tFilterGame );
++	AddItem( filterProtocol );
 +	AddItem( lFilterMap );
 +	AddItem( filterMapText );
 +	AddItem( lFilterName );
@@ -10569,16 +10845,26 @@ index 9656eb7..761cff6 100644
 +	fakeTipsLink.onReleased = VoidCb( &CMenuServerBrowser::ShowFakeTips );
 +	AddItem( fakeTipsLink );
 +	fakeTipsBox.szTitle = "How to spot a fake server";
-+	fakeTipsBox.SetDialogSize( 540, 430 );
++	fakeTipsBox.SetDialogSize( 760, 600 ); // grows wider by itself where a language needs it
++	static const SteamSection fakeParts[] = { { "Signs to watch for", 1, 5 }, { "Where fakes come from", 6, 7 }, { "What this game checks for you", 8, 14 }, { "How to block them", 15, 15 } };
++	fakeTipsBox.SetSections( fakeParts, 4 );
 +	fakeTipsBox.SetMessage(
-+		"Fake servers make the list look busy and pull you in with made-up players. Signs to watch for:\n\n"
++		"A fake server is one that lies in the server list: it shows players who aren't really there, copies another server's name, or only exists to send you somewhere else. Fakes make the list look busy and pull you in.\n\n"
 +		"- A generic name full of flashy symbols, or a mod's name instead of a real server name.\n\n"
 +		"- The list shows players, but when you join it says the server is full, or sends you to another server.\n\n"
 +		"- Nobody chats or talks on voice. Chat messages are generic, and nobody answers your questions.\n\n"
 +		"- Every enemy plays the same way, with the same skill: bots made to look like people.\n\n"
 +		"- Player names are random or generic, or the same names show up on many servers.\n\n"
-+		"This game already hides many fakes. Found another one? Right-click it in the list and choose "
-+		"\"Add server to blacklist\": it goes to the Blacklist tab, where you can also take it out again." );
++		"Fakes are rarely a single server. Usually one owner rents dozens of servers from cheap hosting companies in many countries and runs copies under different names, so you see the same thing wherever you look. The Country column shows where a server is rented, not where its owner lives.\n\n"
++		"In this game's own checks (December 2026), most of the fakes it caught were hosted in Turkey, Russia and Ukraine, then the USA, China, the UK, Spain, Poland and Bulgaria. Real servers run in all of these countries too, so the country alone proves nothing. The big hosting countries, like Germany, the Netherlands and France, have fakes too, just fewer of them.\n\n"
++		"- Big fake farms, with dozens or hundreds of copies on one address or one block of addresses, are already removed from the server list this game downloads, so they never reach your list. Known fakes and servers that stopped answering are left out too.\n\n"
++		"- Players with the very same connection time, or times in whole seconds: made-up players.\n\n"
++		"- 10 or more players who all \"joined\" within the same minute and a half: a made-up crowd.\n\n"
++		"- 3 or more servers on one address with the same map and the same player count: one server copied under other names.\n\n"
++		"- A server that answers with another server's name a few seconds later.\n\n"
++		"- More players than slots, or a name made only of blank characters.\n\n"
++		"- Servers on the built-in blacklist, including whole spam networks found by a word in their name, and servers that tried to change your keys.\n\n"
++		"Servers it catches stay hidden for 14 days. Found another fake? Right-click it in the list and choose \"Add server to blacklist\": it goes to the Blacklist tab, where you can also take it out again." );
 +	fakeTipsBox.SetButtons( L( "GameUI_OK" ), NULL );
 +	fakeTipsBox.Link( this );
 +	msgBox.szTitle = LF( "ServerBrowser_Servers", "Servers" );
@@ -10646,10 +10932,10 @@ index 9656eb7..761cff6 100644
 +	addServerBox.AddItem( addressField );
 +	addServerBox.AddItem( addServerExample );
 +	addServerBox.onPositive = VoidCb( &CMenuServerBrowser::AddServer );
-+
-+	m_bFiltersShown = false;
  
 -	static const char *protlist[] =
++	m_bFiltersShown = false;
++
 +	// Valve's layout as the base for a bigger window
 +	m_iBaseW = m_iW; m_iBaseH = m_iH;
 +	m_iBasePageW = m_iPageW; m_iBasePageH = m_iPageH;
@@ -10687,7 +10973,8 @@ index 9656eb7..761cff6 100644
 +	gameListModel.filterPing = filterPing.GetItem() / 1000.0f;
 +	gameListModel.filterFull = filterFull.GetItem();
 +	gameListModel.filterEmpty = filterEmpty.GetItem();
-+	gameListModel.filterProtocol = 0;
++	gameListModel.filterProtocol = filterProtocol.GetItem();
++	EngFuncs::CvarSetValue( "ui_sb_game", (float)filterProtocol.GetSelected());
 +	gameListModel.filterSecure = filterSecure.GetItem();
 +	gameListModel.filterNoPassword = chkNoPassword.bChecked;
 +	gameListModel.filterHideBots = chkHideBots.bChecked && m_iSteamTab == 0;
@@ -10833,6 +11120,8 @@ index 9656eb7..761cff6 100644
 +	static char buf[256];
 +	// Steam shows the game filter first ("Counter-Strike; ...")
 +	Q_strncpy( buf, gMenu.m_gameinfo.title, sizeof( buf ));
++	if( filterProtocol.GetItem() == '1' ) V_strncat( buf, " (Xash)", sizeof( buf ));
++	else if( filterProtocol.GetItem() == '2' ) V_strncat( buf, ", no Xash", sizeof( buf ));
 +	V_strncat( buf, "; ", sizeof( buf ));
 +	if( chkNotFull.bChecked ) V_strncat( buf, "not full; ", sizeof( buf ));
 +	if( chkNotEmpty.bChecked ) V_strncat( buf, "not empty; ", sizeof( buf ));
@@ -10945,6 +11234,8 @@ index 9656eb7..761cff6 100644
 +		lab[i]->pos.x -= over;
 +		fld[i]->size.w = Q_max( 60, Q_min( fld[i]->size.w, lab[i]->pos.x - 8 - fld[i]->pos.x ));
 +	}
++	filterProtocol.pos = tFilterGame.pos;
++	filterProtocol.size = tFilterGame.size;
 +}
  
 -	AddItem( gameList );
@@ -10979,11 +11270,11 @@ index 9656eb7..761cff6 100644
 +	gameListModel.filterHideCountries = chkHideCountries.bChecked;
 +	Q_strncpy( gameListModel.hideCountries, hideCountryList.Marks(), sizeof( gameListModel.hideCountries ));
 +	chkHideBots.SetGrayed( m_iSteamTab != 0 ); // only the Internet list
-+	CMenuBaseItem *f[] = { &chkHideCountries, &hideCountryList, &chkHideBots, &chkSteamAccount, &lFilterGame, &tFilterGame, &lFilterMap, &filterMapText, &lFilterName, &filterNameText, &lFilterCountry, &filterCountryList, &lFilterLatency, &filterPing, &lFilterSecure, &filterSecure, &chkNotFull, &chkNotEmpty, &chkNoPassword };
++	CMenuBaseItem *f[] = { &chkHideCountries, &hideCountryList, &chkHideBots, &chkSteamAccount, &lFilterGame, &filterProtocol, &lFilterMap, &filterMapText, &lFilterName, &filterNameText, &lFilterCountry, &filterCountryList, &lFilterLatency, &filterPing, &lFilterSecure, &filterSecure, &chkNotFull, &chkNotEmpty, &chkNoPassword };
 +	for( size_t i = 0; i < V_ARRAYSIZE( f ); i++ )
 +		f[i]->SetVisibility( show );
 +	lFilterProto.SetVisibility( false );
-+	filterProtocol.SetVisibility( false );
++	tFilterGame.SetVisibility( false ); // the Game dropdown sits in its place
 +
 +	bool favTab = m_iSteamTab == 1;
 +	btnAddServer.SetVisibility( favTab );
@@ -11110,7 +11401,7 @@ index 9656eb7..761cff6 100644
 +	bool lan = m_iSteamTab == 4;
 +	bool wasLan = m_bLanOnly;
 +	m_bLanOnly = lan;
-+	gameListModel.filterProtocol = 0;
++	gameListModel.filterProtocol = filterProtocol.GetItem();
 +
 +	int state = 0;
 +	if( m_iSteamTab == 1 ) state = 2;
@@ -11124,7 +11415,7 @@ index 9656eb7..761cff6 100644
 +		// (in the Game column's place: it only ever says Counter-Strike)
 +		if( hist ) gameList.SetDisplayColumn( 6, COLUMN_LASTPLAYED, LF( "ServerBrowser_LastPlayed", "Last played" ), 119.0f, true );
 +		else if( m_iSteamTab == 5 ) gameList.SetDisplayColumn( 6, COLUMN_FRIENDS, LF( "ServerBrowser_FriendsTab", "Friends" ), 119.0f, true );
-+		else gameList.SetDisplayColumn( 6, -1, LF( "ServerBrowser_Game", "Game" ), 119.0f, true, gMenu.m_gameinfo.title );
++		else gameList.SetDisplayColumn( 6, COLUMN_GAME, LF( "ServerBrowser_Game", "Game" ), 150.0f, true );
 +		if( hist && savedCol == -2 )
 +		{
 +			savedCol = gameList.GetSortingColumn(); savedAsc = gameList.IsAscend();
@@ -11139,6 +11430,15 @@ index 9656eb7..761cff6 100644
 +		}
 +	}
 +	LayoutList();
++
++	// leaving an Internet / Favorites / History / Friends list for LAN, Spectate or Blacklist: keep
++	// that list now, and don't let the page shown next be saved as it later (the Blacklist rows
++	// showed up under Internet)
++	if( lan || m_bNoQuery )
++	{
++		SaveTabView();
++		m_iShownTab = -1;
++	}
 +
 +	if( lan )
 +	{
@@ -11228,7 +11528,7 @@ index 9656eb7..761cff6 100644
  }
  
  bool CMenuServerBrowser::IsAddressInTab( int tab, const netadr_t &adr ) const
-@@ -1439,64 +5013,52 @@ bool CMenuServerBrowser::IsAddressInTab( int tab, const netadr_t &adr ) const
+@@ -1439,64 +5109,52 @@ bool CMenuServerBrowser::IsAddressInTab( int tab, const netadr_t &adr ) const
  
  void CMenuServerBrowser::Show()
  {
@@ -11329,7 +11629,7 @@ index 9656eb7..761cff6 100644
  }
  
  void CMenuServerBrowser::SaveLists()
-@@ -1506,9 +5068,6 @@ void CMenuServerBrowser::SaveLists()
+@@ -1506,9 +5164,6 @@ void CMenuServerBrowser::SaveLists()
  	// and then re-sync with master server is just delayed
  	// ... but I'm tired with this, so let's do it next time :)
  
@@ -11339,7 +11639,7 @@ index 9656eb7..761cff6 100644
  	SaveServerListToFile( "favorite_servers.lst", favoritesList );
  	SaveServerListToFile( "history_servers.lst", historyList );
  }
-@@ -1516,7 +5075,16 @@ void CMenuServerBrowser::SaveLists()
+@@ -1516,7 +5171,16 @@ void CMenuServerBrowser::SaveLists()
  void CMenuServerBrowser::Hide()
  {
  	SaveLists();
@@ -11357,7 +11657,7 @@ index 9656eb7..761cff6 100644
  }
  
  void CMenuServerBrowser::AddServerToList( netadr_t adr, const char *info )
-@@ -1534,6 +5102,20 @@ void CMenuServerBrowser::AddServerToList( netadr_t adr, const char *info )
+@@ -1534,6 +5198,20 @@ void CMenuServerBrowser::AddServerToList( netadr_t adr, const char *info )
  
  	const char *s = EngFuncs::NET_AdrToString( adr );
  	bool is_favorite = false;
@@ -11378,7 +11678,7 @@ index 9656eb7..761cff6 100644
  
  	FOR_EACH_VEC( favoritesList, i )
  	{
-@@ -1562,14 +5144,14 @@ void CMenuServerBrowser::AddServerToList( netadr_t adr, const char *info )
+@@ -1562,14 +5240,14 @@ void CMenuServerBrowser::AddServerToList( netadr_t adr, const char *info )
  		{
  			Q_strncpy( buf[pos].info, info, sizeof( buf[pos].info ));
  			buf[pos].UpdateData();
@@ -11395,7 +11695,7 @@ index 9656eb7..761cff6 100644
  			buf.AddToTail( serv );
  		}
  
-@@ -1621,6 +5203,14 @@ void CMenuServerBrowser::AddServerToList( netadr_t adr, const char *info )
+@@ -1621,6 +5299,14 @@ void CMenuServerBrowser::AddServerToList( netadr_t adr, const char *info )
  		if( !found )
  			return;
  	}
@@ -11410,7 +11710,7 @@ index 9656eb7..761cff6 100644
  	else if( targetTab == 3 ) // History
  	{
  		bool found = false;
-@@ -1636,6 +5226,128 @@ void CMenuServerBrowser::AddServerToList( netadr_t adr, const char *info )
+@@ -1636,6 +5322,128 @@ void CMenuServerBrowser::AddServerToList( netadr_t adr, const char *info )
  			return;
  	}
  
@@ -11539,7 +11839,7 @@ index 9656eb7..761cff6 100644
  	// Add or update entry in per-tab buffer
  	CUtlVector<server_t> &buf = m_InternetServers[targetTab];
  	int pos = -1;
-@@ -1652,19 +5364,19 @@ void CMenuServerBrowser::AddServerToList( netadr_t adr, const char *info )
+@@ -1652,19 +5460,19 @@ void CMenuServerBrowser::AddServerToList( netadr_t adr, const char *info )
  	{
  		Q_strncpy( buf[pos].info, info, sizeof( buf[pos].info ));
  		buf[pos].UpdateData();
@@ -11562,7 +11862,7 @@ index 9656eb7..761cff6 100644
  	{
  		gameListModel.AddServerToList( adr, info, is_favorite );
  		OnChangeSelectedServer();
-@@ -1695,3 +5407,11 @@ void UI_MenuResetPing_f( void )
+@@ -1695,3 +5503,11 @@ void UI_MenuResetPing_f( void )
  		menu_internetgames->ResetPing();
  }
  ADD_COMMAND( menu_resetping, UI_MenuResetPing_f );
@@ -14508,10 +14808,10 @@ index 0000000..63647fa
 +}
 diff --git a/menus/SteamOptions.cpp b/menus/SteamOptions.cpp
 new file mode 100644
-index 0000000..0746860
+index 0000000..354033c
 --- /dev/null
 +++ b/menus/SteamOptions.cpp
-@@ -0,0 +1,2774 @@
+@@ -0,0 +1,2881 @@
 +/*
 +SteamOptions.cpp -- Steam CS 1.6 "Options" dialog (GameUI OptionsDialog look-alike)
 +Page layouts follow valve/resource/OptionsSub*.res and cstrike/resource/OptionsSubMultiplayer.res
@@ -14538,7 +14838,10 @@ index 0000000..0746860
 +// the Multiplayer and Extras tabs' window: wider for a third column (Multiplayer: the weapon in your
 +// hands; Extras: the picture, kill messages and radar), taller for the crosshair's shape / Extras's groups
 +static const int CUSTOM_EXTRA_W = 226;
-+static const int CUSTOM_EXTRA_H = 180;
++static const int CUSTOM_EXTRA_H = 132; // Extras: its two columns of boxes
++static const int MULTI_EXTRA_H = 84;   // Multiplayer
++static const int EXTRAS_MORE_W = 30;   // Extras: a little wider again (its right column)
++#define MAC_PORT_VERSION "1.4"         // shown in About (the GitHub release)
 +static const int CUSTOM_TAB = 7;
 +static const int MULTI_TAB = 0;
 +static const int VIDEO_TAB = 4;
@@ -15215,7 +15518,7 @@ index 0000000..0746860
 +	{ "ui_buy_model", "The buy menu shows each weapon in 3D. Drag it with the mouse to turn it." },
 +	{ "cl_perf", "A small panel under the radar with FPS, the slowest frame, ping and packet loss." },
 +	{ "ui_steam_login", "Servers see your real Steam ID. Steam must be running. At your own risk: see the warning." },
-+	{ "ui_serverlist_src", "Where the Internet tab's server list comes from. See \"How it works\"." },
++	{ "ui_serverlist_src", "Where the Internet tab's server list comes from. The ? button explains each choice." },
 +	{ "hud_deathnotice_max", "How many kill messages show at once." },
 +	{ "hud_deathnotice_own", "Your own kills and deaths get a dark bar so you spot them." },
 +	{ "hud_deathnotice_info", "Shows who helped with a kill, when the server sends it." },
@@ -15224,8 +15527,8 @@ index 0000000..0746860
 +	{ "cl_radar_names", "Teammates' names next to their dots." },
 +	{ "cl_radar_health", "A small health bar under each teammate's dot, when the server sends it." },
 +	{ "cl_radar_deaths", "An X where a teammate died." },
-+	{ "cl_discord", "Discord shows your map, server and its address, so friends can join you. Needs an App ID (see How?)." },
-+	{ "discord_appid", "The Application ID of your Discord application. See How?" },
++	{ "cl_discord", "Discord shows your map, server and its address, so friends can join you. Needs an App ID (the ? button says how)." },
++	{ "discord_appid", "The Application ID of your Discord application. The ? button says how to get one." },
 +	{ "fs_mount_addon", "Loads custom content from the cstrike_addon folder." },
 +	{ "fs_mount_hd", "The HD models (cstrike_hd) or the original ones." },
 +};
@@ -15247,6 +15550,64 @@ index 0000000..0746860
 +			return t.text;
 +	return NULL;
 +}
++
++// About: this Mac version, where it lives and who made the parts it is built on
++class CSteamAbout : public CSteamMessageBox
++{
++public:
++	typedef CSteamMessageBox BaseClass;
++	CSteamAbout() { SetDialogSize( 520, 420 ); }
++protected:
++	void _Init() override
++	{
++		szTitle = "About this game";
++		SetMessage( "" );
++		SetButtons( L( "GameUI_Close" )[0] != 'G' ? L( "GameUI_Close" ) : "Close", NULL );
++		BaseClass::_Init();
++		auto add = [this]( CMenuBaseItem &it, int x, int y, int w, int h ) { it.SetRect( x, y, w, h ); AddItem( it ); };
++		add( card1, 16, 40, 488, 156 );
++		add( card2, 16, 206, 488, 152 );
++		art.SetPicture( "resource/mac.png" );
++		add( art, 28, 52, 132, 132 );
++		name.szName = "Counter-Strike for macOS";
++		name.color = SteamUI::BrightControl;
++		add( name, 176, 56, 316, 24 );
++		snprintf( m_szVer, sizeof( m_szVer ), "%s " MAC_PORT_VERSION, T( "Client version" ));
++		ver.szName = m_szVer;
++		add( ver, 176, 84, 316, 22 );
++		by.szName = "Made for the Mac by v4lstspolicija";
++		by.color = SteamUI::DimText;
++		add( by, 176, 108, 316, 22 );
++		git.szName = "GitHub page";
++		SET_EVENT( git.onReleased, EngFuncs::ShellExecute( "https://github.com/v4lstspolicija/cs16-mac", NULL, false ));
++		add( git, 176, 150, 140, 26 );
++		thanks.szName = "Thanks to";
++		thanks.color = SteamUI::BrightControl;
++		add( thanks, 28, 212, 464, 22 );
++		static const char *who[] =
++		{
++			"Valve: Counter-Strike 1.6 and the GoldSrc engine",
++			"Xash3D FWGS: the open-source engine this game runs on",
++			"cs16-client: the open-source game code for Xash3D",
++			"ReHLDS project (ReGameDLL_CS)",
++			"Everyone who tested the game and reported bugs",
++		};
++		for( int i = 0; i < 5; i++ )
++		{
++			credit[i].szName = who[i];
++			add( credit[i], 34, 240 + i * 22, 458, 22 );
++		}
++		url.szName = "github.com/v4lstspolicija/cs16-mac";
++		url.color = SteamUI::DimText;
++		url.bSmall = true;
++		add( url, 18, 383, 300, 20 );
++	}
++	CSteamCard card1, card2;
++	CMenuBitmap art;
++	CSteamLabel name, ver, by, thanks, credit[5], url;
++	CSteamButton git;
++	char m_szVer[96];
++};
 +
 +class CSteamOptions : public CSteamFrame
 +{
@@ -15322,6 +15683,13 @@ index 0000000..0746860
 +	void LockPressed();
 +	void UpdateLockStatus();
 +	CSteamButton btnOK, btnCancel, btnApply;
++	// boxes behind the groups of settings (added first: drawn under them)
++	CSteamCard cName, cSpray, cAdmin, cCross, cWeapon, cDisplay, cBright, cWorld, cVoice, cMic,
++		cHud, cPlay, cFeed, cRadar, cServers, cAudio, cMouse, cSens, cLock, cContent;
++	CSteamLabel lDisplayHead, lBrightHead, lVoiceHead, lMicHead;
++	CSteamButton btnAbout;
++	CSteamAbout aboutBox;
++	void PlaceBottom( int w, int h );
 +
 +	// multiplayer
 +	CSteamLabel lName, lSpray, lSprayNote, lCrosshair;
@@ -15400,7 +15768,6 @@ index 0000000..0746860
 +	CSteamLabel lListUrl;
 +	CSteamLabel lListSrc;
 +	CSteamLabel lServers;
-+	CMenuBitmap macArt;   // resource/mac.png: the picture of this Mac version (Extras page)
 +	void FitToTab();      // the Extras page is bigger (room for the picture): the window follows the tab
 +	CSteamButton btnKeyLink, btnListInfo;
 +	CSteamMessageBox listInfoBox, discordInfoBox, steamWarnBox;
@@ -15472,9 +15839,24 @@ index 0000000..0746860
 +	}
 +	SET_EVENT_MULTI( tabs.onChanged, { CSteamOptions::s_pThis->FitToTab(); });
 +
++	// the boxes first, so the settings draw on top of them
++	struct { CSteamPage &pg; CSteamCard &c; int x, y, w, h; } cards[] =
++	{
++		{ pMulti, cName, 8, 8, 228, 66 }, { pMulti, cSpray, 8, 82, 228, 222 }, { pMulti, cAdmin, 8, 350, 228, 66 },
++		{ pMulti, cCross, 244, 8, 228, 408 }, { pMulti, cWeapon, 480, 8, 250, 408 },
++		{ pVideo, cDisplay, 8, 8, 400, 324 }, { pVideo, cBright, 416, 8, 314, 100 }, { pVideo, cWorld, 416, 116, 314, 216 },
++		{ pVoice, cVoice, 8, 8, 496, 226 }, { pVoice, cMic, 8, 242, 496, 92 },
++		{ pAdv, cHud, 8, 8, 354, 256 }, { pAdv, cPlay, 8, 272, 354, 192 },
++		{ pAdv, cFeed, 370, 8, 390, 110 }, { pAdv, cRadar, 370, 126, 390, 118 }, { pAdv, cServers, 370, 252, 390, 212 },
++		{ pAudio, cAudio, 24, 6, 464, 258 },
++		{ pMouse, cMouse, 16, 20, 488, 142 }, { pMouse, cSens, 16, 190, 488, 76 },
++		{ pLock, cLock, 24, 6, 464, 130 }, { pLock, cContent, 24, 140, 464, 108 },
++	};
++	for( auto &c : cards ) Place( c.pg, c.c, c.x, c.y, c.w, c.h );
++
 +	// ---- Lock (OptionsSubAdvanced.res)
 +	LabelAt( pLock, lLockHead, Loc( "#GameUI_ContentLock", "Content lock" ), 40, 12, 300, 22 );
-+	lLockHead.color = BrightText;
++	lLockHead.color = BrightControl;
 +	LabelAt( pLock, lLockText, "Hides blood and gore (for younger players). Set a password: the lock can only be turned off with it.", 40, 34, 440, 36, true );
 +	LabelAt( pLock, lLockPw, "Password:", 40, 76, 76, 24 );
 +	lockPw.bHideInput = true;
@@ -15487,7 +15869,7 @@ index 0000000..0746860
 +	lLockStatus.bSmall = true;
 +	lLockStatus.color = DimText;
 +	LabelAt( pLock, lContentHead, "Game content", 40, 146, 300, 22 );
-+	lContentHead.color = BrightText;
++	lContentHead.color = BrightControl;
 +	addonsFolder.szName = Loc( "#GameUI_AddonsFolder", "Allow custom addon content" );
 +	addonsFolder.LinkCvar( "fs_mount_addon" ); // the cstrike_addon folder
 +	Track( addonsFolder );
@@ -15497,20 +15879,21 @@ index 0000000..0746860
 +	originalModels.LinkCvar( "fs_mount_hd" ); // off: the HD models (cstrike_hd)
 +	Track( originalModels );
 +	Place( pLock, originalModels, 40, 192, 400, 24 );
-+	LabelAt( pLock, lContentNote, Loc( "#GameUI_ContentRestart", "Note: changing some content options will cause the game to exit and restart." ), 40, 250, 440, 36, true );
++	LabelAt( pLock, lContentNote, Loc( "#GameUI_ContentRestart", "Note: changing some content options will cause the game to exit and restart." ), 40, 256, 440, 36, true );
 +	lContentNote.bSmall = true;
 +	lContentNote.color = DimText;
 +	UpdateLockStatus();
 +
 +	// ---- Multiplayer (cstrike/resource/OptionsSubMultiplayer.res)
-+	LabelAt( pMulti, lName, L( "GameUI_PlayerName" ), 40, 28, 150, 24 );
++	LabelAt( pMulti, lName, L( "GameUI_PlayerName" ), 20, 13, 204, 22 );
++	lName.color = BrightControl;
 +	name.LinkCvar( "name" );
 +	name.iMaxLength = 32;
 +	Track( name );
-+	Place( pMulti, name, 40, 52, 196, 24 );
++	Place( pMulti, name, 20, 40, 204, 24 );
 +
 +	// language: each name in its own language, so it can be found whatever the game is in now
-+	LabelAt( pMulti, lLanguage, "Language", 281, 28, 181, 24 );
++	LabelAt( pAdv, lLanguage, "Language", 20, 36, 126, 24 );
 +	language.AddItem( "English", "english" );
 +	language.AddItem( "Français", "french" );
 +	language.AddItem( "Español", "spanish" );
@@ -15524,12 +15907,13 @@ index 0000000..0746860
 +	language.AddItem( "繁體中文", "tchinese" );
 +	language.LinkCvar( "ui_language" );
 +	Track( language );
-+	Place( pMulti, language, 281, 52, 181, 24 );
++	Place( pAdv, language, 150, 36, 200, 24 );
 +
-+	LabelAt( pMulti, lSpray, L( "GameUI_SpraypaintImage" ), 40, 94, 200, 24 );
-+	Place( pMulti, logoImage, 40, 120, 64, 64 );
-+	Place( pMulti, sprayList, 112, 120, 124, 24 );
-+	Place( pMulti, sprayColor, 112, 150, 96, 24 );
++	LabelAt( pMulti, lSpray, L( "GameUI_SpraypaintImage" ), 20, 87, 204, 22 );
++	lSpray.color = BrightControl;
++	Place( pMulti, logoImage, 20, 114, 64, 64 );
++	Place( pMulti, sprayList, 92, 114, 132, 24 );
++	Place( pMulti, sprayColor, 92, 144, 104, 24 );
 +	btnSprayColor.szName = "...";
 +	SET_EVENT_MULTI( btnSprayColor.onReleased,
 +	{
@@ -15542,7 +15926,7 @@ index 0000000..0746860
 +			CSteamOptions::s_pThis->UpdateLogoPreview();
 +		});
 +	});
-+	Place( pMulti, btnSprayColor, 212, 150, 24, 24 );
++	Place( pMulti, btnSprayColor, 200, 144, 24, 24 );
 +	// any picture or an old tempdecal.wad as a spray (saved in logos/, shown in the list)
 +	btnImportSpray.szName = "Import image...";
 +	SET_EVENT_MULTI( btnImportSpray.onReleased,
@@ -15559,7 +15943,7 @@ index 0000000..0746860
 +		CSteamOptions::s_pThis->FillSprays( name );
 +		CSteamOptions::s_pThis->UpdateLogoPreview();
 +	});
-+	Place( pMulti, btnImportSpray, 112, 180, 124, 24 );
++	Place( pMulti, btnImportSpray, 92, 174, 132, 24 );
 +	for( size_t i = 0; i < V_ARRAYSIZE( s_LogoColors ); i++ )
 +	{
 +		char val[32];
@@ -15568,13 +15952,14 @@ index 0000000..0746860
 +	}
 +	sprayList.onChanged = VoidCb( &CSteamOptions::UpdateLogoPreview );
 +	sprayColor.onChanged = VoidCb( &CSteamOptions::UpdateLogoPreview );
-+	LabelAt( pMulti, lSprayNote, L( "GameUI_SpraypaintServerNote" ), 40, 212, 230, 44, true );
++	LabelAt( pMulti, lSprayNote, L( "GameUI_SpraypaintServerNote" ), 20, 212, 204, 84, true );
 +	lSprayNote.bSmall = true;
 +	lSprayNote.color = DimText;
 +
-+	LabelAt( pMulti, lCrosshair, L( "GameUI_CrosshairDescription" ), 281, 94, 181, 24 );
-+	Place( pMulti, crossImage, 281, 120, 64, 64 );
-+	Place( pMulti, crossSize, 354, 120, 108, 24 );
++	LabelAt( pMulti, lCrosshair, L( "GameUI_CrosshairDescription" ), 256, 13, 204, 22 );
++	lCrosshair.color = BrightControl;
++	Place( pMulti, crossImage, 256, 40, 64, 64 );
++	Place( pMulti, crossSize, 328, 40, 132, 24 );
 +	crossSize.AddItem( Loc( "#Cstrike_Auto", "Auto-size" ), "auto" );
 +	crossSize.AddItem( Loc( "#Cstrike_Small", "Small" ), "small" );
 +	crossSize.AddItem( Loc( "#Cstrike_Medium", "Medium" ), "medium" );
@@ -15582,7 +15967,7 @@ index 0000000..0746860
 +	crossSize.LinkCvar( "cl_crosshair_size" );
 +	crossSize.onChanged = VoidCb( &CSteamOptions::UpdateCrosshairPreview );
 +	Track( crossSize );
-+	Place( pMulti, crossColor, 354, 150, 80, 24 );
++	Place( pMulti, crossColor, 328, 70, 104, 24 );
 +	btnCrossColor.szName = "...";
 +	SET_EVENT_MULTI( btnCrossColor.onReleased,
 +	{
@@ -15595,7 +15980,7 @@ index 0000000..0746860
 +			CSteamOptions::s_pThis->UpdateCrosshairPreview();
 +		});
 +	});
-+	Place( pMulti, btnCrossColor, 438, 150, 24, 24 );
++	Place( pMulti, btnCrossColor, 436, 70, 24, 24 );
 +	for( size_t i = 0; i < V_ARRAYSIZE( s_CrosshairColors ); i++ )
 +		crossColor.AddItem( Loc( s_CrosshairColors[i].name, s_CrosshairColors[i].fallback ), s_CrosshairColors[i].value );
 +	crossColor.LinkCvar( "cl_crosshair_color" );
@@ -15605,25 +15990,26 @@ index 0000000..0746860
 +	crossTrans.LinkCvar( "cl_crosshair_translucent" );
 +	crossTrans.onChanged = VoidCb( &CSteamOptions::UpdateCrosshairPreview );
 +	Track( crossTrans );
-+	Place( pMulti, crossTrans, 281, 188, 181, 24 );
++	Place( pMulti, crossTrans, 256, 114, 204, 24 );
 +
 +	btnAdvanced.szName = L( "GameUI_AdvancedEllipsis" );
 +	btnAdvanced.onReleased = UI_SteamMPAdvanced_Menu;
-+	Place( pMulti, btnAdvanced, 40, 268, 120, 24 );
++	Place( pMulti, btnAdvanced, 8, 314, 228, 26 );
 +	// CS 1.6's high quality models are the HD pack (cstrike_hd); cl_himodels did nothing for CS models.
 +	// The same setting as "Enable original models" on the Lock page, the other way round
 +	hiModels.szName = Loc( "#GameUI_HDModels", "Enable HD models" ); // Steam CS 1.6 (cstrike_hd)
 +	hiModels.LinkCvar( "fs_mount_hd" );
 +	Track( hiModels );
-+	Place( pMulti, hiModels, 40, 300, 236, 24 );
++	Place( pVideo, hiModels, 20, 260, 376, 22 );
 +	// the password admin / VIP plugins read from your info (AMX Mod X: setinfo _pw), kept in your
 +	// config; only servers you join see it
-+	LabelAt( pMulti, lAdminPw, "Admin / VIP password", 40, 340, 200, 24 );
++	LabelAt( pMulti, lAdminPw, "Admin / VIP password", 20, 355, 204, 22 );
++	lAdminPw.color = BrightControl;
 +	adminPw.bHideInput = true;
 +	adminPw.iMaxLength = 32;
 +	adminPw.LinkCvar( "_pw" );
 +	Track( adminPw );
-+	Place( pMulti, adminPw, 40, 364, 200, 24 );
++	Place( pMulti, adminPw, 20, 382, 204, 24 );
 +
 +	// ---- Keyboard (OptionsSubKeyboard.res)
 +	keyList.SetModel( &keysModel );
@@ -15746,7 +16132,7 @@ index 0000000..0746860
 +	// the Mac's own mouse settings, and which of them still count in the game
 +	LabelAt( pMouse, lMacMouse, "Mac tip: with Raw input on, the Mac's pointer speed and acceleration don't change your aim: "
 +		"set it here only. For the same feel in the menus too, turn off acceleration: System Settings > Mouse > "
-+		"Advanced > Pointer acceleration (trackpad: System Settings > Trackpad > Tracking speed).", 34, 268, 440, 60, true );
++		"Advanced > Pointer acceleration (trackpad: System Settings > Trackpad > Tracking speed).", 34, 274, 440, 60, true );
 +	lMacMouse.bSmall = true;
 +	lMacMouse.color = DimText;
 +
@@ -15773,12 +16159,14 @@ index 0000000..0746860
 +	muteRadio.LinkCvar( "cl_radio_mute" ); // silences the radio voice lines (z/x/c menus)
 +	Track( muteRadio );
 +	Place( pAudio, muteRadio, 240, 226, 230, 24 );
-+	LabelAt( pAudio, lMiles, L( "GameUI_Miles_Audio" ), 6, 270, 480, 72, true );
++	LabelAt( pAudio, lMiles, L( "GameUI_Miles_Audio" ), 24, 272, 464, 66, true );
 +	lMiles.bSmall = true;
 +	lMiles.color = DimText;
 +
 +	// ---- Video (OptionsSubVideo.res)
-+	LabelAt( pVideo, lRenderer, L( "GameUI_Renderer" ), 40, 16, 90, 24 );
++	LabelAt( pVideo, lDisplayHead, "Display and graphics", 20, 13, 376, 22 );
++	lDisplayHead.color = BrightControl;
++	LabelAt( pVideo, lRenderer, L( "GameUI_Renderer" ), 20, 38, 122, 24 );
 +	for( int i = 0; ; i++ )
 +	{
 +		char shortName[64], readable[128];
@@ -15790,70 +16178,73 @@ index 0000000..0746860
 +		else if( !stricmp( shortName, "gles3compat" )) Q_strncpy( readable, "Metal (ANGLE, testing)", sizeof( readable ));
 +		renderer.AddItem( readable, shortName );
 +	}
-+	Place( pVideo, renderer, 140, 16, 180, 24 );
-+	LabelAt( pVideo, lRes, L( "GameUI_Resolution" ), 40, 50, 90, 24 );
-+	Place( pVideo, resolution, 140, 50, 180, 24 );
++	Place( pVideo, renderer, 146, 38, 250, 24 );
++	LabelAt( pVideo, lRes, L( "GameUI_Resolution" ), 20, 66, 122, 24 );
++	Place( pVideo, resolution, 146, 66, 250, 24 );
 +	// multisample anti-aliasing (engine gl_msaa_samples, used from the next start)
-+	LabelAt( pVideo, lMsaa, "Smoothing", 330, 50, 70, 24 );
++	LabelAt( pVideo, lMsaa, "Smoothing", 20, 122, 122, 24 );
 +	msaa.AddItem( "Off", "0" );
 +	msaa.AddItem( "2x", "2" );
 +	msaa.AddItem( "4x", "4" );
 +	msaa.AddItem( "8x", "8" );
 +	msaa.LinkCvar( "gl_msaa_samples" );
 +	Track( msaa );
-+	Place( pVideo, msaa, 400, 50, 100, 24 );
++	Place( pVideo, msaa, 146, 122, 250, 24 );
 +	// like Steam's: "Display mode" Normal / Widescreen picks which shape of resolutions the list above shows
 +	// (Widescreen: every wider one, Mac screens included: a MacBook's 1470x956 is neither 16:9 nor 16:10)
-+	LabelAt( pVideo, lDisplay, L( "GameUI_DisplayMode" ), 40, 84, 90, 24 );
++	LabelAt( pVideo, lDisplay, L( "GameUI_DisplayMode" ), 20, 94, 122, 24 );
 +	// "Normal" = the old square-ish 4:3 screens (1024x768); the Steam game's wide ones are 16:9 and 16:10
 +	// (Mac screens, 1.54 to 1.6, go with 16:10)
 +	aspect.AddItem( "Normal (4:3)", "4:3" );
 +	aspect.AddItem( "Widescreen (16:9)", "16:9" );
 +	aspect.AddItem( "Widescreen (16:10)", "16:10" );
 +	aspect.onChanged = VoidCb( &CSteamOptions::FillResolutions );
-+	Place( pVideo, aspect, 140, 84, 180, 24 );
++	Place( pVideo, aspect, 146, 94, 250, 24 );
 +	windowed.szName = L( "GameUI_Windowed" );
 +	windowed.bInvert = true;
 +	windowed.LinkCvar( "fullscreen" );
-+	Place( pVideo, windowed, 140, 116, 200, 24 );
++	Place( pVideo, windowed, 20, 150, 376, 22 );
 +	wideFov.szName = L( "GameUI_WidescreenFOV" );
 +	wideFov.LinkCvar( "r_adjust_fov" ); // engine: the view widened to the screen's shape (off: 4:3 cut)
 +	Track( wideFov );
-+	Place( pVideo, wideFov, 140, 140, 280, 24 );
++	Place( pVideo, wideFov, 20, 172, 376, 22 );
 +	vsync.szName = L( "GameUI_VSync" )[0] != 'G' ? L( "GameUI_VSync" ) : "Wait for vertical sync";
 +	vsync.LinkCvar( "gl_vsync" );
 +	Track( vsync );
-+	Place( pVideo, vsync, 140, 164, 280, 24 );
++	Place( pVideo, vsync, 20, 194, 376, 22 );
 +	filtering.szName = L( "GameUI_TextureFiltering" );
 +	filtering.bInvert = true;
 +	filtering.LinkCvar( "gl_texture_nearest" );
 +	Track( filtering );
-+	Place( pVideo, filtering, 140, 188, 280, 24 );
++	Place( pVideo, filtering, 20, 216, 376, 22 );
 +	// where Windows' "Shaders" box was (the newer Steam renderer, nothing like it here): the scene
 +	// drawn at 1.5x and scaled down + 16x anisotropic filtering (engine r_high_quality), off by default
 +	shaders.szName = "High quality picture (uses more GPU)";
 +	shaders.LinkCvar( "r_high_quality" );
 +	Track( shaders );
-+	Place( pVideo, shaders, 140, 212, 300, 24 );
-+	LabelAt( pVideo, lBright, L( "GameUI_Brightness" ), 40, 242, 90, 24 );
++	Place( pVideo, shaders, 20, 238, 376, 22 );
++	LabelAt( pVideo, lBrightHead, "Brightness and gamma", 428, 13, 290, 22 );
++	lBrightHead.color = BrightControl;
++	LabelAt( pVideo, lBright, L( "GameUI_Brightness" ), 428, 40, 80, 24 );
 +	brightness.Setup( 0.0f, 3.0f, 13 );
 +	brightness.LinkCvar( "brightness" );
 +	Track( brightness );
-+	Place( pVideo, brightness, 140, 242, 300, 36 );
-+	LabelAt( pVideo, lGamma, L( "GameUI_Gamma" ), 40, 283, 90, 24 );
++	Place( pVideo, brightness, 510, 36, 208, 32 );
++	LabelAt( pVideo, lGamma, L( "GameUI_Gamma" ), 428, 72, 80, 24 );
 +	gamma.Setup( 1.8f, 3.0f, 13 );
 +	gamma.LinkCvar( "gamma" );
 +	Track( gamma );
-+	Place( pVideo, gamma, 140, 283, 300, 36 );
++	Place( pVideo, gamma, 510, 68, 208, 32 );
 +	// ---- the game world (client cvars that had no place in the menus)
 +	{
-+		const int gx = 520;
-+		LabelAt( pVideo, lWorld, "In the game", gx, 16, 220, 24 );
++		const int gx = 428;
++		LabelAt( pVideo, lWorld, "In the game", gx, 121, 290, 22 );
++		lWorld.color = BrightControl;
 +		weather.szName = "Weather (rain, snow)";
 +		weather.LinkCvar( "cl_weather" );
 +		Track( weather );
-+		Place( pVideo, weather, gx, 44, 220, 24 );
-+		LabelAt( pVideo, lCorpses, "Bodies stay", gx, 74, 90, 24 );
++		Place( pVideo, weather, gx, 148, 290, 24 );
++		LabelAt( pVideo, lCorpses, "Bodies stay", gx, 178, 104, 24 );
 +		lCorpses.bSmall = true;
 +		corpses.AddItem( "10 min (original)", "600" );
 +		corpses.AddItem( "1 minute", "60" );
@@ -15861,12 +16252,12 @@ index 0000000..0746860
 +		corpses.AddItem( "A few seconds", "0" );
 +		corpses.LinkCvar( "cl_corpsestay" );
 +		Track( corpses );
-+		Place( pVideo, corpses, gx + 90, 74, 130, 24 );
++		Place( pVideo, corpses, gx + 106, 178, 184, 24 );
 +		minModels.szName = "Everyone looks the same:";
 +		minModels.LinkCvar( "cl_minmodels" );
 +		Track( minModels );
-+		Place( pVideo, minModels, gx, 108, 220, 24 );
-+		LabelAt( pVideo, lMinT, "Terrorists", gx + 10, 136, 80, 24 );
++		Place( pVideo, minModels, gx, 212, 290, 24 );
++		LabelAt( pVideo, lMinT, "Terrorists", gx + 10, 240, 90, 24 );
 +		lMinT.bSmall = true;
 +		minT.AddItem( "Elite Crew", "1" );
 +		minT.AddItem( "Guerilla", "5" );
@@ -15875,8 +16266,8 @@ index 0000000..0746860
 +		minT.AddItem( "Militia (CZ)", "11" );
 +		minT.LinkCvar( "cl_min_t" );
 +		Track( minT );
-+		Place( pVideo, minT, gx + 90, 136, 130, 24 );
-+		LabelAt( pVideo, lMinCT, "Counter-T.", gx + 10, 166, 80, 24 );
++		Place( pVideo, minT, gx + 100, 240, 190, 24 );
++		LabelAt( pVideo, lMinCT, "Counter-T.", gx + 10, 270, 90, 24 );
 +		lMinCT.bSmall = true;
 +		minCT.AddItem( "GIGN", "2" );
 +		minCT.AddItem( "GSG-9", "4" );
@@ -15885,10 +16276,10 @@ index 0000000..0746860
 +		minCT.AddItem( "Spetsnaz (CZ)", "10" );
 +		minCT.LinkCvar( "cl_min_ct" );
 +		Track( minCT );
-+		Place( pVideo, minCT, gx + 90, 166, 130, 24 );
++		Place( pVideo, minCT, gx + 100, 270, 190, 24 );
 +
 +	}
-+	LabelAt( pVideo, lVidNote, L( "GameUI_VideoRestart" ), 40, 315, 450, 48, true );
++	LabelAt( pVideo, lVidNote, L( "GameUI_VideoRestart" ), 20, 288, 376, 40, true );
 +	lVidNote.bSmall = true;
 +	lVidNote.color = DimText;
 +
@@ -15896,19 +16287,21 @@ index 0000000..0746860
 +	voiceEnable.szName = L( "GameUI_EnableVoice" );
 +	voiceEnable.LinkCvar( "voice_enable" );
 +	Track( voiceEnable );
-+	Place( pVoice, voiceEnable, 33, 32, 300, 28 );
++	LabelAt( pVoice, lVoiceHead, "Voice and volume", 20, 13, 470, 22 );
++	lVoiceHead.color = BrightControl;
++	Place( pVoice, voiceEnable, 20, 38, 470, 24 );
 +	micBoost.szName = L( "GameUI_BoostMicrophone" );
 +	micBoost.LinkCvar( "voice_boost" ); // engine: microphone x2, in the test and in games
 +	Track( micBoost );
-+	Place( pVoice, micBoost, 33, 66, 250, 28 );
-+	LabelAt( pVoice, lTransmit, L( "GameUI_VoiceTransmitVolume" ), 42, 102, 220, 24 );
++	Place( pVoice, micBoost, 20, 62, 470, 24 );
++	LabelAt( pVoice, lTransmit, L( "GameUI_VoiceTransmitVolume" ), 20, 116, 300, 24 );
 +	voiceTransmit.LinkCvar( "voice_transmit_scale" );
 +	Track( voiceTransmit );
-+	Place( pVoice, voiceTransmit, 40, 122, 420, 36 );
-+	LabelAt( pVoice, lReceive, L( "GameUI_VoiceReceiveVolume" ), 40, 160, 220, 24 );
++	Place( pVoice, voiceTransmit, 20, 134, 470, 34 );
++	LabelAt( pVoice, lReceive, L( "GameUI_VoiceReceiveVolume" ), 20, 170, 300, 24 );
 +	voiceReceive.LinkCvar( "voice_scale" );
 +	Track( voiceReceive );
-+	Place( pVoice, voiceReceive, 40, 180, 420, 36 );
++	Place( pVoice, voiceReceive, 20, 188, 470, 34 );
 +	// Test microphone used to switch voice_loopback, which does nothing outside a server (the server
 +	// sends your voice back): the engine's voice_test plays the microphone back here, menu included
 +	btnTestMic.szName = L( "GameUI_TestMicrophone" );
@@ -15920,34 +16313,36 @@ index 0000000..0746860
 +		b->szName = on ? L( "GameUI_StopTestMicrophone" ) : L( "GameUI_TestMicrophone" );
 +	});
 +	micMeter.pButton = &btnTestMic;
-+	Place( pVoice, micMeter, 40, 226, 158, 32 );
-+	Place( pVoice, btnTestMic, 40, 258, 160, 24 );
-+	LabelAt( pVoice, lMilesVoice, L( "GameUI_Miles_Voice" ), 43, 296, 400, 48, true );
++	LabelAt( pVoice, lMicHead, "Microphone test", 20, 247, 470, 22 );
++	lMicHead.color = BrightControl;
++	Place( pVoice, micMeter, 20, 272, 158, 28 );
++	Place( pVoice, btnTestMic, 190, 274, 170, 24 );
++	LabelAt( pVoice, lMilesVoice, L( "GameUI_Miles_Voice" ), 20, 304, 470, 28, true );
 +	lMilesVoice.bSmall = true;
 +	lMilesVoice.color = DimText;
 +	// engine voice_duck: the game's sounds at half while another player talks (s_mix.c)
 +	voiceDuck.szName = "Turn the game down while someone talks";
 +	voiceDuck.LinkCvar( "voice_duck" );
 +	Track( voiceDuck );
-+	Place( pVoice, voiceDuck, 33, 350, 400, 28 );
++	Place( pVoice, voiceDuck, 20, 86, 470, 24 );
 +
 +	// ---- Extras: settings of this Mac build (was Steam's "Lock" content-lock tab)
-+	LabelAt( pAdv, lHudSection, "HUD and menus", 30, 8, 300, 22 );
-+	lHudSection.color = BrightText;
-+	LabelAt( pAdv, lHudScale, "HUD size", 40, 32, 130, 24 );
++	LabelAt( pAdv, lHudSection, "Language and HUD", 20, 13, 330, 22 );
++	lHudSection.color = BrightControl;
++	LabelAt( pAdv, lHudScale, "HUD size", 20, 66, 126, 24 );
 +	hudScale.AddItem( "Like Windows (auto)", "0" );
 +	hudScale.AddItem( "Medium", "1.5" );
 +	hudScale.AddItem( "Small (screen pixels)", "1" );
 +	hudScale.LinkCvar( "hud_scale" );
 +	Track( hudScale );
-+	Place( pAdv, hudScale, 180, 32, 200, 24 );
++	Place( pAdv, hudScale, 150, 66, 200, 24 );
 +
 +	// HUD color (health, armor, money, timer...) with a preview from the HUD's own sprites
-+	LabelAt( pAdv, lHudColor, "HUD color", 40, 62, 130, 24 );
++	LabelAt( pAdv, lHudColor, "HUD color", 20, 96, 126, 24 );
 +	hudColor.LinkCvar( "hud_color" );
 +	hudColor.onChanged = VoidCb( &CSteamOptions::UpdateHudPreview );
 +	Track( hudColor );
-+	Place( pAdv, hudColor, 180, 62, 172, 24 );
++	Place( pAdv, hudColor, 150, 96, 172, 24 );
 +	btnHudColor.szName = "...";
 +	SET_EVENT_MULTI( btnHudColor.onReleased,
 +	{
@@ -15960,22 +16355,22 @@ index 0000000..0746860
 +			CSteamOptions::s_pThis->UpdateHudPreview();
 +		});
 +	});
-+	Place( pAdv, btnHudColor, 356, 62, 24, 24 );
-+	Place( pAdv, hudPreview, 180, 90, 280, 36 );
++	Place( pAdv, btnHudColor, 326, 96, 24, 24 );
++	Place( pAdv, hudPreview, 20, 128, 330, 36 );
 +
-+	LabelAt( pAdv, lHudText, "HUD text size", 40, 134, 130, 24 );
++	LabelAt( pAdv, lHudText, "HUD text size", 20, 172, 126, 36, true );
 +	hudText.Setup( 0.75f, 2.0f, 6 );
 +	hudText.LinkCvar( "hud_ttf_size" );
 +	Track( hudText );
-+	Place( pAdv, hudText, 180, 130, 260, 36 );
-+	LabelAt( pAdv, lDim, "Darken the game behind the menu", 40, 166, 140, 36, true );
++	Place( pAdv, hudText, 150, 172, 200, 34 );
++	LabelAt( pAdv, lDim, "Darken the game behind the menu", 20, 210, 126, 40, true );
 +	menuDim.Setup( 0.0f, 1.0f, 6 );
 +	menuDim.LinkCvar( "ui_ingame_dim" );
 +	Track( menuDim );
-+	Place( pAdv, menuDim, 180, 166, 260, 36 );
++	Place( pAdv, menuDim, 150, 212, 200, 34 );
 +
-+	LabelAt( pAdv, lOther, "While playing", 30, 210, 300, 22 );
-+	lOther.color = BrightText;
++	LabelAt( pAdv, lOther, "While playing", 20, 277, 330, 22 );
++	lOther.color = BrightControl;
 +	detailTex.szName = L( "GameUI_DetailTextures" );
 +	detailTex.LinkCvar( "r_detailtextures" );
 +	Track( detailTex );
@@ -15984,35 +16379,35 @@ index 0000000..0746860
 +	devConsole.szName = Loc( "#GameUI_DeveloperConsoleCheck", "Enable developer console (~ / \xc2\xa7 key)" );
 +	devConsole.LinkCvar( "ui_mac_console" );
 +	Track( devConsole );
-+	Place( pAdv, devConsole, 40, 232, 440, 24 );
++	Place( pAdv, devConsole, 20, 302, 330, 24 );
 +	// the Mac's top row as F1-F12 while playing (engine mac_fkeys, platform/apple/mac_keys.m)
-+	macFKeys.szName = "While playing, top row keys are F1-F12 (volume etc. need fn)";
++	macFKeys.szName = "Top row keys are F1-F12 (volume etc. need fn)";
 +	macFKeys.LinkCvar( "mac_fkeys" );
 +	Track( macFKeys );
-+	Place( pAdv, macFKeys, 40, 254, 440, 24 );
++	Place( pAdv, macFKeys, 20, 326, 330, 24 );
 +	chatColors.szName = "Chat in the console in its colors (team, green)";
 +	chatColors.LinkCvar( "con_chatcolors" );
 +	Track( chatColors );
-+	Place( pAdv, chatColors, 40, 276, 440, 24 );
++	Place( pAdv, chatColors, 20, 350, 330, 24 );
 +	buyModel.szName = "Buy menu: the weapons in 3D (drag to turn them)";
 +	buyModel.LinkCvar( "ui_buy_model" );
 +	Track( buyModel );
-+	Place( pAdv, buyModel, 40, 298, 440, 24 );
++	Place( pAdv, buyModel, 20, 374, 330, 24 );
 +	// was on the Video tab: a HUD extra, so here with the other game extras
 +	perfPanel.szName = "FPS and ping (small, under the radar)";
 +	perfPanel.LinkCvar( "cl_perf" );
 +	Track( perfPanel );
-+	Place( pAdv, perfPanel, 40, 320, 440, 24 );
++	Place( pAdv, perfPanel, 20, 398, 330, 24 );
 +
 +	// servers and Steam: the login, where the Internet list comes from, the own key
-+	LabelAt( pAdv, lServers, "Servers and Steam", 30, 354, 300, 22 );
-+	lServers.color = BrightText;
++	LabelAt( pAdv, lServers, "Servers and Steam", 382, 257, 366, 22 );
++	lServers.color = BrightControl;
 +	// real Steam login on Steam-protected servers (engine cl_ticket_generator "steam"): the
 +	// launcher's steam_broker gets the tickets from the running Steam client
-+	steamLogin.szName = "Log in to servers with my Steam account (Steam must be running)";
++	steamLogin.szName = "Log in with my Steam account (Steam must run)";
 +	steamLogin.LinkCvar( "ui_steam_login" );
 +	Track( steamLogin );
-+	Place( pAdv, steamLogin, 40, 376, 440, 24 );
++	Place( pAdv, steamLogin, 382, 376, 366, 24 );
 +	steamLogin.onChanged = VoidCb( &CSteamOptions::SteamLoginChanged );
 +	steamWarnBox.szTitle = "Steam login: at your own risk";
 +	steamWarnBox.SetDialogSize( 500, 260 );
@@ -16028,7 +16423,7 @@ index 0000000..0746860
 +	steamWarnBox.SetButtons( "Turn it on", L( "GameUI_Cancel" ));
 +	steamWarnBox.onNegative = VoidCb( &CSteamOptions::SteamLoginCancel );
 +	steamWarnBox.Link( this );
-+	LabelAt( pAdv, lListSrc, "Server list from", 40, 406, 130, 24 );
++	LabelAt( pAdv, lListSrc, "Server list from", 382, 284, 134, 24 );
 +	listSrc.AddItem( "Automatic (recommended)", "0" );
 +	listSrc.AddItem( "Ready-made list (our server / GitHub)", "1" );
 +	listSrc.AddItem( "Build my own (needs a key)", "2" );
@@ -16036,25 +16431,27 @@ index 0000000..0746860
 +	listSrc.AddItem( "From a web address (below)", "4" );
 +	listSrc.LinkCvar( "ui_serverlist_src" );
 +	Track( listSrc );
-+	Place( pAdv, listSrc, 180, 406, 300, 24 );
-+	LabelAt( pAdv, lApiKey, "Steam Web API key", 40, 436, 130, 24 );
++	Place( pAdv, listSrc, 516, 284, 204, 24 );
++	LabelAt( pAdv, lApiKey, "Steam API key", 382, 314, 134, 24 );
 +	apiKey.bHideInput = true;
 +	apiKey.iMaxLength = 64;
-+	Place( pAdv, apiKey, 180, 436, 112, 24 );
++	Place( pAdv, apiKey, 516, 314, 128, 24 );
 +	// where to get one, and what the list is (simple words)
 +	btnKeyLink.szName = "Get a key";
 +	SET_EVENT( btnKeyLink.onReleased, EngFuncs::ShellExecute( "https://steamcommunity.com/dev/apikey", NULL, false ));
-+	Place( pAdv, btnKeyLink, 298, 436, 84, 24 );
-+	btnListInfo.szName = "How it works";
++	Place( pAdv, btnKeyLink, 648, 314, 100, 24 );
++	btnListInfo.szName = "?";
 +	btnListInfo.onReleased = VoidCb( &CSteamOptions::ShowListInfo );
-+	Place( pAdv, btnListInfo, 388, 436, 92, 24 );
++	Place( pAdv, btnListInfo, 724, 284, 24, 24 );
 +	// a list of its own from a web address (like NextClient's HTTP master): one ip:port per line,
 +	// or JSON [{"address":"1.2.3.4:27015"}, ...]; kept in serverlist_url.txt
-+	LabelAt( pAdv, lListUrl, "List web address", 40, 466, 130, 24 );
++	LabelAt( pAdv, lListUrl, "List web address", 382, 344, 134, 24 );
 +	listUrl.iMaxLength = 200;
-+	Place( pAdv, listUrl, 180, 466, 300, 24 );
++	Place( pAdv, listUrl, 516, 344, 232, 24 );
 +	listInfoBox.szTitle = "Server list";
-+	listInfoBox.SetDialogSize( 540, 540 );
++	listInfoBox.SetDialogSize( 560, 540 );
++	static const SteamSection listParts[] = { { "The \"Server list from\" choices", 2, 6 }, { "Hidden servers and no internet", 7, 8 } };
++	listInfoBox.SetSections( listParts, 2 );
 +	listInfoBox.SetMessage(
 +		"The Internet tab lists real Counter-Strike 1.6 servers.\n\n"
 +		"Steam's own list is full of fakes - servers that pretend to have players, or the same "
@@ -16081,9 +16478,10 @@ index 0000000..0746860
 +	listInfoBox.SetButtons( L( "GameUI_OK" ), NULL );
 +	listInfoBox.Link( this );
 +
-+	// the picture of this Mac version, right of the settings
-+	macArt.SetPicture( "resource/mac.png" );
-+	Place( pAdv, macArt, 512 - PAGE_X, 14, 208, 208 );
++	aboutBox.Link( this );
++	btnAbout.szName = "About";
++	SET_EVENT_MULTI( btnAbout.onReleased, { CSteamOptions::s_pThis->aboutBox.Show(); });
++	AddItem( btnAbout );
 +
 +	InitGamePage();
 +
@@ -16095,9 +16493,7 @@ index 0000000..0746860
 +	SET_EVENT_MULTI( btnOK.onReleased, { CSteamOptions::s_pThis->Apply(); EngFuncs::CvarSetValue( "voice_test", 0 ); CSteamOptions::s_pThis->Hide(); });
 +	btnCancel.onReleased = VoidCb( &CSteamOptions::Cancel );
 +	btnApply.onReleased = VoidCb( &CSteamOptions::Apply );
-+	btnOK.SetRect( OPT_W - 3 * 80 - 4, OPT_H - 36, 72, 24 );
-+	btnCancel.SetRect( OPT_W - 2 * 80 - 4, OPT_H - 36, 72, 24 );
-+	btnApply.SetRect( OPT_W - 80 - 4, OPT_H - 36, 72, 24 );
++	PlaceBottom( OPT_W, OPT_H );
 +	AddItem( btnOK );
 +	AddItem( btnCancel );
 +	AddItem( btnApply );
@@ -16111,8 +16507,9 @@ index 0000000..0746860
 +void CSteamOptions::InitGamePage()
 +{
 +	// ---- Multiplayer, third column: the weapon in your hands
-+	const int wx = 500;
-+	LabelAt( pMulti, lWeapon, "Weapon in your hands", wx, 94, 230, 24 );
++	const int wx = 492;
++	LabelAt( pMulti, lWeapon, "Weapon in your hands", wx, 13, 226, 22 );
++	lWeapon.color = BrightControl;
 +	struct { CSteamLabel &l; const char *text; CSteamSlider &s; const char *cvar; float mn, mx, snap; int ticks; } sl[] =
 +	{
 +		{ lVmFov, "Near / far", vmFov, "viewmodel_fov", 70, 110, 2, 5 },
@@ -16120,54 +16517,55 @@ index 0000000..0746860
 +		{ lVmY, "Back / fwd", vmY, "viewmodel_offset_y", -5, 5, 0.5f, 11 },
 +		{ lVmZ, "Down / up", vmZ, "viewmodel_offset_z", -5, 5, 0.5f, 11 },
 +	};
-+	int y = 120;
++	int y = 40;
 +	for( auto &e : sl )
 +	{
-+		LabelAt( pMulti, e.l, e.text, wx, y, 80, 24 );
++		LabelAt( pMulti, e.l, e.text, wx, y, 100, 24 );
 +		e.l.bSmall = true;
 +		e.s.Setup( e.mn, e.mx, e.ticks );
 +		e.s.flSnap = e.snap;
 +		e.s.LinkCvar( e.cvar );
 +		Track( e.s );
-+		Place( pMulti, e.s, wx + 80, y - 4, 150, 30 );
-+		y += 32;
++		Place( pMulti, e.s, wx + 100, y - 4, 126, 30 );
++		y += 30;
 +	}
-+	LabelAt( pMulti, lBob, "Walking", wx, y, 80, 24 );
++	LabelAt( pMulti, lBob, "Walking", wx, y + 6, 70, 24 );
 +	lBob.bSmall = true;
 +	bobStyle.AddItem( "Swings (original)", "0" );
 +	bobStyle.AddItem( "Side to side", "2" );
 +	bobStyle.AddItem( "Steady", "1" );
 +	bobStyle.LinkCvar( "cl_bobstyle" );
 +	Track( bobStyle );
-+	Place( pMulti, bobStyle, wx + 84, y, 146, 24 );
-+	LabelAt( pMulti, lVmLag, "Turning", wx, y + 30, 80, 24 );
++	Place( pMulti, bobStyle, wx + 72, y + 6, 154, 24 );
++	LabelAt( pMulti, lVmLag, "Turning", wx, y + 36, 70, 24 );
 +	lVmLag.bSmall = true;
 +	vmLag.AddItem( "Stays (original)", "0" );
 +	vmLag.AddItem( "Sways a little", "1" );
 +	vmLag.AddItem( "Sways more", "2" );
 +	vmLag.LinkCvar( "viewmodel_lag" );
 +	Track( vmLag );
-+	Place( pMulti, vmLag, wx + 84, y + 30, 146, 24 );
-+	LabelAt( pMulti, lZoom, "Zoom", wx, y + 60, 80, 24 );
++	Place( pMulti, vmLag, wx + 72, y + 36, 154, 24 );
++	LabelAt( pMulti, lZoom, "Zoom", wx, y + 66, 70, 24 );
 +	lZoom.bSmall = true;
 +	zoomSmooth.AddItem( "At once (original)", "0" );
 +	zoomSmooth.AddItem( "Smooth (AUG, SG 552)", "0.25" );
 +	zoomSmooth.LinkCvar( "zoom_smooth" );
 +	Track( zoomSmooth );
-+	Place( pMulti, zoomSmooth, wx + 84, y + 60, 146, 24 );
++	Place( pMulti, zoomSmooth, wx + 72, y + 66, 154, 24 );
 +	btnGameReset.szName = "As original";
 +	btnGameReset.onReleased = VoidCb( &CSteamOptions::ResetGamePage );
-+	Place( pMulti, btnGameReset, wx + 130, y + 94, 100, 24 );
++	Place( pMulti, btnGameReset, wx + 116, y + 98, 110, 24 );
 +
 +	// your crosshair, weapon, radar, kill message and HUD settings as one code (engine settings_code)
-+	LabelAt( pMulti, lShare, "Share these settings", wx, y + 128, 230, 24 );
-+	btnCodeCopy.szName = "Copy my code";
++	LabelAt( pMulti, lShare, "Share these settings", wx, y + 140, 226, 22 );
++	lShare.color = BrightControl;
++	btnCodeCopy.szName = "Copy code";
 +	btnCodeCopy.onReleased = VoidCb( &CSteamOptions::CodeCopy );
-+	Place( pMulti, btnCodeCopy, wx, y + 154, 112, 24 );
-+	btnCodePaste.szName = "Paste a code";
++	Place( pMulti, btnCodeCopy, wx, y + 166, 110, 24 );
++	btnCodePaste.szName = "Paste code";
 +	btnCodePaste.onReleased = VoidCb( &CSteamOptions::CodePaste );
-+	Place( pMulti, btnCodePaste, wx + 118, y + 154, 112, 24 );
-+	LabelAt( pMulti, lShareNote, "", wx, y + 180, 230, 40, true );
++	Place( pMulti, btnCodePaste, wx + 116, y + 166, 110, 24 );
++	LabelAt( pMulti, lShareNote, "", wx, y + 196, 226, 44, true );
 +	lShareNote.bSmall = true;
 +	lShareNote.color = DimText;
 +
@@ -16176,33 +16574,33 @@ index 0000000..0746860
 +	xOn.LinkCvar( "xhair_enable" );
 +	xOn.onChanged = VoidCb( &CSteamOptions::UpdateOwnCrosshair );
 +	Track( xOn );
-+	Place( pMulti, xOn, 281, 214, 181, 24 );
-+	Place( pMulti, xPreview, 281, 120, 64, 64 ); // in the original's place while it is on
++	Place( pMulti, xOn, 256, 142, 204, 24 );
++	Place( pMulti, xPreview, 256, 40, 64, 64 ); // in the original's place while it is on
 +	struct { CSteamLabel &l; const char *text; CSteamSlider &s; const char *cvar; float mn, mx; } xs[] =
 +	{
 +		{ lXSize, "Length", xSize, "xhair_size", 1, 12 },
 +		{ lXGap, "Gap", xGap, "xhair_gap", -4, 8 },
 +		{ lXThick, "Thickness", xThick, "xhair_thick", 0, 4 },
 +	};
-+	y = 240;
++	y = 172;
 +	for( auto &e : xs )
 +	{
-+		LabelAt( pMulti, e.l, e.text, 291, y, 62, 24 );
++		LabelAt( pMulti, e.l, e.text, 266, y, 70, 24 );
 +		e.l.bSmall = true;
 +		e.s.Setup( e.mn, e.mx, (int)( e.mx - e.mn ) + 1 );
 +		e.s.flSnap = 0.5f;
 +		e.s.LinkCvar( e.cvar );
 +		e.s.onChanged = VoidCb( &CSteamOptions::UpdateOwnCrosshair );
 +		Track( e.s );
-+		Place( pMulti, e.s, 352, y - 4, 112, 30 );
++		Place( pMulti, e.s, 336, y - 4, 124, 30 );
 +		y += 30;
 +	}
 +	struct { CSteamCheck &c; const char *text, *cvar; int x, y; } ck[] =
 +	{
-+		{ xDot, "Dot", "xhair_dot", 291, 332 },
-+		{ xT, "T shape", "xhair_t", 376, 332 },
-+		{ xPad, "Outline", "xhair_pad", 291, 356 },
-+		{ xDynamic, "Opens", "xhair_dynamic_scale", 376, 356 },
++		{ xDot, "Dot", "xhair_dot", 266, 266 },
++		{ xT, "T shape", "xhair_t", 362, 266 },
++		{ xPad, "Outline", "xhair_pad", 266, 290 },
++		{ xDynamic, "Opens", "xhair_dynamic_scale", 362, 290 },
 +	};
 +	for( auto &e : ck )
 +	{
@@ -16210,80 +16608,82 @@ index 0000000..0746860
 +		e.c.LinkCvar( e.cvar );
 +		e.c.onChanged = VoidCb( &CSteamOptions::UpdateOwnCrosshair );
 +		Track( e.c );
-+		Place( pMulti, e.c, e.x, e.y, 86, 24 );
++		Place( pMulti, e.c, e.x, e.y, 96, 24 );
 +	}
 +
 +	// ---- Custom, right column under the picture: kill messages and the radar
-+	const int cx = 512 - PAGE_X;
-+	LabelAt( pAdv, lFeed, "Kill messages", cx - 10, 232, 230, 22 );
-+	lFeed.color = BrightText;
-+	LabelAt( pAdv, lFeedLines, "Lines at most", cx, 256, 100, 24 );
++	const int cx = 382;
++	LabelAt( pAdv, lFeed, "Kill messages", cx, 13, 366, 22 );
++	lFeed.color = BrightControl;
++	LabelAt( pAdv, lFeedLines, "Lines at most", cx, 38, 130, 24 );
 +	feedLines.AddItem( "4 (original)", "4" );
 +	feedLines.AddItem( "6", "6" );
 +	feedLines.AddItem( "8", "8" );
 +	feedLines.AddItem( "10", "10" );
 +	feedLines.LinkCvar( "hud_deathnotice_max" );
 +	Track( feedLines );
-+	Place( pAdv, feedLines, cx + 100, 256, 120, 24 );
++	Place( pAdv, feedLines, cx + 134, 38, 130, 24 );
 +	feedOwn.szName = "Dark bar on your own";
 +	feedOwn.LinkCvar( "hud_deathnotice_own" );
 +	Track( feedOwn );
-+	Place( pAdv, feedOwn, cx, 282, 220, 24 );
++	Place( pAdv, feedOwn, cx, 66, 366, 22 );
 +	feedInfo.szName = "Who helped (if sent)";
 +	feedInfo.LinkCvar( "hud_deathnotice_info" );
 +	Track( feedInfo );
-+	Place( pAdv, feedInfo, cx, 304, 220, 24 );
++	Place( pAdv, feedInfo, cx, 88, 366, 22 );
 +
-+	LabelAt( pAdv, lRadar, "Radar", cx - 10, 338, 230, 22 );
-+	lRadar.color = BrightText;
-+	LabelAt( pAdv, lRadarZoom, "Zoom", cx, 362, 60, 24 );
++	LabelAt( pAdv, lRadar, "Radar", cx, 131, 366, 22 );
++	lRadar.color = BrightControl;
++	LabelAt( pAdv, lRadarZoom, "Zoom", cx, 156, 130, 24 );
 +	radarZoom.AddItem( "Original", "1" );
 +	radarZoom.AddItem( "Closer (1.5x)", "1.5" );
 +	radarZoom.AddItem( "Closest (2x)", "2" );
 +	radarZoom.AddItem( "Wider (0.75x)", "0.75" );
 +	radarZoom.LinkCvar( "cl_radar_zoom" );
 +	Track( radarZoom );
-+	Place( pAdv, radarZoom, cx + 60, 362, 160, 24 );
++	Place( pAdv, radarZoom, cx + 134, 156, 204, 24 );
 +	// the map under the dots, turning with you (client hud/radar_map.cpp): the overview picture of
 +	// the map, or on maps without one the places you can walk, found as you play
-+	LabelAt( pAdv, lRadarMap, "Map", cx, 390, 60, 24 );
++	LabelAt( pAdv, lRadarMap, "Map", cx, 184, 130, 24 );
 +	radarMap.AddItem( "Off (original)", "0" );
 +	radarMap.AddItem( "Map picture", "1" );
 +	radarMap.AddItem( "Drawn by the game", "2" );
 +	radarMap.LinkCvar( "cl_radar_map" );
 +	Track( radarMap );
-+	Place( pAdv, radarMap, cx + 60, 390, 160, 24 );
++	Place( pAdv, radarMap, cx + 134, 184, 204, 24 );
 +	radarNames.szName = "Names";
 +	radarNames.LinkCvar( "cl_radar_names" );
 +	Track( radarNames );
-+	Place( pAdv, radarNames, cx, 418, 70, 24 );
++	Place( pAdv, radarNames, cx, 214, 96, 24 );
 +	radarHealth.szName = "Health";
 +	radarHealth.LinkCvar( "cl_radar_health" );
 +	Track( radarHealth );
-+	Place( pAdv, radarHealth, cx + 70, 418, 72, 24 );
++	Place( pAdv, radarHealth, cx + 100, 214, 104, 24 );
 +	radarDeaths.szName = "X fallen";
 +	radarDeaths.LinkCvar( "cl_radar_deaths" );
 +	Track( radarDeaths );
-+	Place( pAdv, radarDeaths, cx + 142, 418, 84, 24 );
++	Place( pAdv, radarDeaths, cx + 212, 214, 150, 24 );
 +
 +	// Discord: the map and server you play on (engine cl_discord.c, the Discord app on this Mac)
 +	discord.szName = "Show my game in Discord";
 +	discord.LinkCvar( "cl_discord" );
 +	Track( discord );
-+	Place( pAdv, discord, cx - 10, 452, 236, 24 );
++	Place( pAdv, discord, cx, 402, 366, 24 );
 +	// the game shows in Discord only through an "application" someone made on Discord's site: none
 +	// comes with the game, everyone can make their own (free, a minute) and put its number here
-+	LabelAt( pAdv, lDiscordId, "App ID", cx, 480, 54, 24 );
++	LabelAt( pAdv, lDiscordId, "App ID", cx + 22, 430, 108, 24 );
 +	lDiscordId.bSmall = true;
 +	discordId.iMaxLength = 21;
 +	discordId.LinkCvar( "discord_appid" );
 +	Track( discordId );
-+	Place( pAdv, discordId, cx + 54, 480, 112, 24 );
-+	btnDiscordInfo.szName = "How?";
++	Place( pAdv, discordId, cx + 134, 430, 204, 24 );
++	btnDiscordInfo.szName = "?";
 +	btnDiscordInfo.onReleased = VoidCb( &CSteamOptions::ShowDiscordInfo );
-+	Place( pAdv, btnDiscordInfo, cx + 172, 480, 54, 24 );
++	Place( pAdv, btnDiscordInfo, cx + 342, 430, 24, 24 );
 +	discordInfoBox.szTitle = "Your game in Discord";
-+	discordInfoBox.SetDialogSize( 520, 420 );
++	discordInfoBox.SetDialogSize( 540, 420 );
++	static const SteamSection discordParts[] = { { "How to set it up", 1, 1 }, { "What your friends see", 2, 2 } };
++	discordInfoBox.SetSections( discordParts, 2 );
 +	discordInfoBox.SetMessage(
 +		"Discord shows a game only through an \"application\" made on its website. "
 +		"None comes with this game: you make your own. It is free and takes a minute.\n\n"
@@ -16344,20 +16744,27 @@ index 0000000..0746860
 +	zoomSmooth.SelectValue( "0" ); zoomSmooth.SetCvarString( "0" );
 +}
 +
++void CSteamOptions::PlaceBottom( int w, int h )
++{
++	btnOK.SetRect( w - 3 * 80 - 4, h - 36, 72, 24 );
++	btnCancel.SetRect( w - 2 * 80 - 4, h - 36, 72, 24 );
++	btnApply.SetRect( w - 80 - 4, h - 36, 72, 24 );
++	btnAbout.SetRect( 12, h - 36, 80, 24 );
++}
++
 +void CSteamOptions::FitToTab()
 +{
-+	// Multiplayer and Extras: wider and taller; Video: wider (its "In the game" column)
-+	bool custom = tabs.Selected() == CUSTOM_TAB || tabs.Selected() == MULTI_TAB;
-+	bool wide = custom || tabs.Selected() == VIDEO_TAB;
-+	int w = OPT_W + ( wide ? CUSTOM_EXTRA_W : 0 ), h = OPT_H + ( custom ? CUSTOM_EXTRA_H : 0 );
++	// Multiplayer and Extras: wider and taller; Video: wider (its right column)
++	int t = tabs.Selected();
++	bool wide = t == CUSTOM_TAB || t == MULTI_TAB || t == VIDEO_TAB;
++	int w = OPT_W + ( wide ? CUSTOM_EXTRA_W : 0 ) + ( t == CUSTOM_TAB ? EXTRAS_MORE_W : 0 );
++	int h = OPT_H + ( t == CUSTOM_TAB ? CUSTOM_EXTRA_H : t == MULTI_TAB ? MULTI_EXTRA_H : 0 );
 +	if( w == m_iW && h == m_iH ) return;
 +	m_iW = w; m_iH = h;
 +	tabs.SetRect( 8, 32, w - 16, h - 32 - 44 );
 +	CSteamPage *pages[] = { &pMulti, &pKeys, &pMouse, &pAudio, &pVideo, &pVoice, &pLock, &pAdv };
 +	for( CSteamPage *pg : pages ) pg->SetRect( PAGE_X, PAGE_Y, w - PAGE_X * 2, h - PAGE_Y - 46 );
-+	btnOK.SetRect( w - 3 * 80 - 4, h - 36, 72, 24 );
-+	btnCancel.SetRect( w - 2 * 80 - 4, h - 36, 72, 24 );
-+	btnApply.SetRect( w - 80 - 4, h - 36, 72, 24 );
++	PlaceBottom( w, h );
 +	VidInit();
 +}
 +

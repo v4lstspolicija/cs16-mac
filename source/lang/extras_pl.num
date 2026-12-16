@@ -509,5 +509,40 @@
 633	Zakładka Internet pokazuje prawdziwe serwery Counter-Strike 1.6.\n\nLista Steam jest pełna fałszywek: serwerów udających, że mają graczy, albo tego samego serwera skopiowanego pod wieloma nazwami. Dlatego ta gra używa oczyszczonej listy. Ustawienie „Lista serwerów z” wybiera, skąd ją brać:\n\n1. Automatycznie (zalecane): jeśli wpisano klucz Steam (poniżej), Mac sam buduje listę; jeśli nie, pobiera naszą gotową listę. Gdy klucz przestanie działać, wraca do gotowej listy.\n\n2. Gotowa lista: zawsze pobieraj naszą listę, aktualizowaną bez fałszywek i publikowaną na naszym serwerze, z kopią na GitHubie jako zapasem. Nic do ustawiania.\n\n3. Zbuduj własną: Mac pyta Steam bezpośrednio i sam usuwa fałszywki, raz dziennie. Potrzebny darmowy klucz Steam Web API: kliknij „Zdobądź klucz”, zaloguj się przez Steam, wpisz dowolną nazwę (np. localhost), zaakceptuj i wklej tu klucz.\n\n4. Master Tsarvara: lista klasycznego master servera ms.tsarvar.com, pobierana przy każdym starcie, bez serwerów z oznakami fałszywek.\n\n5. Z adresu WWW: dowolna lista z sieci, jeden ip:port w linii, albo lista JSON z „address” (ip:port) dla każdego serwera. Wpisz adres w „Adres WWW listy”.\n\nPodczas przeglądania gra też sprawdza serwery i ukrywa te, które nadal wyglądają na fałszywe. Pola pod listą mogą też ukryć serwery z botami i wybrane kraje.\n\nJeśli pobieranie się nie uda (nasz serwer i kopia na GitHubie nieosiągalne albo brak internetu), gra zachowuje ostatnią listę, więc zakładka Internet nigdy nie jest pusta. Nowa instalacja bez listy używa listy wbudowanej w grę. Serwery, które nie odpowiadają przez dwa tygodnie, znikają z listy.
 634	(każdy serwer z tym w nazwie)
 635	Jak rozpoznać fałszywy serwer
-636	Fałszywe serwery sprawiają, że lista wygląda na pełną, i wabią cię zmyślonymi graczami. Na co uważać:\n\n- Ogólnikowa nazwa pełna krzykliwych symboli albo nazwa moda zamiast prawdziwej nazwy serwera.\n\n- Lista pokazuje graczy, ale po dołączeniu słyszysz, że serwer jest pełny, albo trafiasz na inny serwer.\n\n- Nikt nie pisze ani nie mówi na głosowym. Wiadomości na czacie są ogólnikowe i nikt nie odpowiada na pytania.\n\n- Każdy przeciwnik gra tak samo, na tym samym poziomie: boty udające ludzi.\n\n- Nicki graczy są losowe lub ogólnikowe albo te same nicki pojawiają się na wielu serwerach.\n\nTa gra już ukrywa wiele fałszywek. Znalazłeś kolejną? Kliknij ją prawym przyciskiem na liście i wybierz „Dodaj serwer do czarnej listy”: trafi do zakładki Czarna lista, skąd możesz ją też usunąć.
 637	Jak rozpoznać fałszywy serwer?
+638	Na co uważać
+639	Jak je blokować
+640	Skąd pochodzi lista serwerów w zakładce Internet. Przycisk ? wyjaśnia każdą opcję.
+641	Discord pokazuje twoją mapę, serwer i jego adres, żeby znajomi mogli dołączyć. Potrzebne App ID (przycisk ? mówi jak).
+642	Application ID twojej aplikacji Discord. Przycisk ? mówi, jak je zdobyć.
+643	O tej grze
+644	Counter-Strike na macOS
+645	Wersja
+646	Apple Silicon i Intel
+647	Przeniesione na Maca przez v4lstspolicija
+648	Strona na GitHubie
+649	Podziękowania
+650	Valve: Counter-Strike 1.6 i silnik GoldSrc
+651	Xash3D FWGS: otwarty silnik, na którym działa ta gra
+652	cs16-client: otwarty kod gry dla Xash3D
+653	ReGameDLL_CS: serwery i boty w Nowej grze
+654	Wszyscy, którzy testowali grę i zgłaszali błędy
+655	Obraz i grafika
+656	Jasność i gamma
+657	Głos i głośność
+658	Test mikrofonu
+659	Język i HUD
+660	Górny rząd to F1-F12 (głośność itp. z fn)
+661	Loguj moim kontem Steam (Steam musi działać)
+662	Klucz Steam API
+663	Opcje „Lista serwerów z”
+664	Ukryte serwery i brak internetu
+665	O grze
+666	Kopiuj kod
+667	Wklej kod
+668	Jak to ustawić
+669	Co widzą znajomi
+670	Wersja klienta
+636	Fałszywy serwer to taki, który kłamie na liście serwerów: pokazuje graczy, których nie ma, kopiuje nazwę innego serwera albo służy tylko do przekierowania cię gdzie indziej. Fałszywki sprawiają, że lista wygląda na tłoczną, i mają cię zwabić.\n\n- Ogólna nazwa pełna krzykliwych symboli albo nazwa moda zamiast prawdziwej nazwy serwera.\n\n- Lista pokazuje graczy, ale po wejściu serwer jest pełny albo przenosi cię na inny serwer.\n\n- Nikt nie pisze ani nie mówi na głosowym. Wiadomości są ogólne i nikt nie odpowiada na pytania.\n\n- Każdy przeciwnik gra tak samo, na tym samym poziomie: boty udające ludzi.\n\n- Nicki graczy są losowe lub ogólne albo te same nicki pojawiają się na wielu serwerach.\n\nFałszywka rzadko jest jednym serwerem. Zwykle jeden właściciel wynajmuje dziesiątki serwerów w tanich hostingach w wielu krajach i uruchamia kopie pod innymi nazwami, więc wszędzie widzisz to samo. Kolumna Kraj pokazuje, gdzie serwer jest wynajęty, a nie gdzie mieszka właściciel.\n\nW sprawdzeniach tej gry (grudzień 2026) większość wykrytych fałszywek była hostowana w Turcji, Rosji i na Ukrainie, a dalej w USA, Chinach, Wielkiej Brytanii, Hiszpanii, Polsce i Bułgarii. Prawdziwe serwery też działają we wszystkich tych krajach, więc sam kraj niczego nie dowodzi. Duże kraje hostingowe, jak Niemcy, Holandia i Francja, też mają fałszywki, tylko mniej.\n\n- Duże farmy fałszywek, z dziesiątkami lub setkami kopii pod jednym adresem lub w jednym bloku adresów, są usuwane już z listy, którą pobiera ta gra, więc nigdy nie trafiają na twoją listę. Znane fałszywki i serwery, które przestały odpowiadać, też są pomijane.\n\n- Gracze z dokładnie tym samym czasem połączenia albo z czasami w pełnych sekundach: zmyśleni gracze.\n\n- 10 lub więcej graczy, którzy wszyscy „weszli” w ciągu tych samych półtorej minuty: zmyślony tłum.\n\n- 3 lub więcej serwerów pod jednym adresem z tą samą mapą i tą samą liczbą graczy: jeden serwer skopiowany pod innymi nazwami.\n\n- Serwer, który kilka sekund później odpowiada nazwą innego serwera.\n\n- Więcej graczy niż miejsc albo nazwa złożona tylko z pustych znaków.\n\n- Serwery z wbudowanej czarnej listy, w tym całe sieci spamu rozpoznane po słowie w nazwie, oraz serwery, które próbowały zmienić twoje klawisze.\n\nWykryte serwery są ukryte przez 14 dni. Znalazłeś kolejną fałszywkę? Kliknij ją prawym przyciskiem na liście i wybierz „Dodaj serwer do czarnej listy”: trafi do zakładki Czarna lista, gdzie możesz ją też usunąć.
+671	Skąd się biorą fałszywki
+672	Co gra sprawdza za ciebie

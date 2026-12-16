@@ -6121,7 +6121,7 @@ index 1adcbfb1f..59af5b033 100644
  	if( !Image_ValidSize( name ))
  		return false;
 diff --git a/engine/common/masterlist.c b/engine/common/masterlist.c
-index a95b57399..7333c29bc 100644
+index a95b57399..9faf691a8 100644
 --- a/engine/common/masterlist.c
 +++ b/engine/common/masterlist.c
 @@ -220,7 +220,12 @@ NET_QueryServerByAddress
@@ -6154,6 +6154,66 @@ index a95b57399..7333c29bc 100644
 +
  		if( adr.port == 0 )
  			adr.port = MSG_BigShort( PORT_SERVER );
+ 
+@@ -748,6 +757,51 @@ void NET_SaveMasters( void )
+ 	FS_Close( f );
+ }
+ 
++/*
++========================
++NET_XashListSave_f
++
++"xash_serverlist": downloads the static Xash3D server list(s) of this game into
++xash_servers.txt ("ip addr" = Xash protocol, "gs addr" = GoldSrc), without asking the
++servers: the menu's Internet tab reads the file and asks them itself (pings, filters)
++========================
++*/
++static void NET_XashListSaved( const char *url, qboolean success, const byte *data, size_t size, void *userdata )
++{
++	masterstatic_t *ms = (masterstatic_t *)userdata;
++
++	if( ms )
++		ms->in_flight = false;
++
++	if( !success || !data || size == 0 || size > 1024 * 1024 )
++	{
++		Con_Reportf( "xash_serverlist: %s returned no data\n", url );
++		return;
++	}
++
++	COM_SaveFile( "xash_servers.txt", data, (int)size );
++	Con_Reportf( "xash_serverlist: saved %s\n", url );
++}
++
++static void NET_XashListSave_f( void )
++{
++	const char *gamedir = GI ? GI->gamefolder : "valve";
++
++	for( masterstatic_t *ms = ml.static_head; ms; ms = ms->next )
++	{
++		char url[1024];
++
++		if( ms->in_flight )
++			continue;
++
++		Q_snprintf( url, sizeof( url ), "%s/v1/servers/%s", ms->base, gamedir );
++
++		if( HTTP_GetToMemory( url, NET_XashListSaved, ms ))
++			ms->in_flight = true;
++		break; // the first list is enough (one file)
++	}
++}
++
+ /*
+ ========================
+ NET_InitMasters
+@@ -761,6 +815,7 @@ void NET_InitMasters( void )
+ 	Cmd_AddRestrictedCommand( "addmasterstatic", NET_AddMasterStatic_f, "add static HTTP masterserver base URL" );
+ 	Cmd_AddRestrictedCommand( "clearmasters", NET_ClearMasters_f, "clear masterserver list" );
+ 	Cmd_AddCommand( "listmasters", NET_ListMasters_f, "list masterservers" );
++	Cmd_AddCommand( "xash_serverlist", NET_XashListSave_f, "save the Xash3D server list of this game to xash_servers.txt" );
+ 
+ 	Cvar_RegisterVariable( &sv_verbose_heartbeats );
  
 diff --git a/engine/common/mod_bmodel.c b/engine/common/mod_bmodel.c
 index d1fe48e26..bf7599073 100644
