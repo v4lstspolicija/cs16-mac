@@ -581,7 +581,10 @@ enum { SRC_STEAM, SRC_BUNDLED, SRC_ZIP, SRC_FOLDER, SRC_COUNT };
 	// what is there
 	note[SRC_STEAM].stringValue = root[SRC_STEAM] ? T( @"Found. Counter-Strike is installed in Steam. Steam login gets turned on in the game." ) :
 		T( @"Not found on this Mac. If you own Counter-Strike on Steam, Download… gets it from there." );
-	pickSteam.hidden = fromSteam.hidden = root[SRC_STEAM] != nil;
+	// Download… (DepotDownloader, a QR login) is always offered: also for a fresh copy when Steam's own
+	// is found (the player only saw two rows and no way to download)
+	pickSteam.hidden = root[SRC_STEAM] != nil;
+	fromSteam.hidden = NO;
 	note[SRC_BUNDLED].stringValue = T( @"Everything is already inside. Nothing else needed." );
 	if( !root[SRC_BUNDLED] )
 	{
