@@ -1,0 +1,79 @@
+1	Instalación de Counter-Strike
+2	Counter-Strike para Mac
+3	Esto coloca los archivos del juego donde el juego los necesita. Tarda alrededor de un minuto. Tu configuración nunca se modifica.
+4	¿Dónde están tus archivos del juego?
+5	Steam en este Mac
+6	Incluidos en esta descarga
+7	Archivos del juego (.zip o carpeta)
+8	Otra carpeta
+9	Elegir .zip…
+10	Elegir carpeta…
+11	Descargar
+12	Buscar Steam…
+13	Descargar…
+14	Cancelar
+15	Añadir a Steam…
+16	Opcional: pone Counter-Strike en tu biblioteca de Steam, para que se inicie desde Steam y aparezcas jugando. Si Steam está abierto, se cierra un momento y vuelve a abrirse.
+17	Idioma
+18	También es el idioma con el que se inicia el juego. Puedes cambiarlo después en el juego: Opciones > Multijugador > Idioma.
+19	Música: sí
+20	Siguiente ▸
+21	Salir
+22	Instalar
+23	Encontrado en Steam. El juego activará el inicio de sesión con Steam.
+24	No está en este Mac. Si tienes Counter-Strike en Steam, Descargar… lo baja de allí.
+25	Todo está incluido. No hace falta nada más.
+26	Música: no
+27	Listo: %@ (carpeta)
+28	Listo: %@
+29	El paquete de archivos (Descargar), o una carpeta de Half-Life / CS 1.6, también de Windows.
+30	El paquete de archivos (.zip), o una carpeta de Half-Life / CS 1.6, también de Windows.
+31	Listo. Haz clic en Instalar.
+32	Elige dónde están tus archivos del juego.
+33	Elige el paquete de archivos de Counter-Strike (.zip)
+34	Elige la carpeta Half-Life de Steam (steamapps/common/Half-Life), o la carpeta de biblioteca de Steam que la contiene
+35	Listo: %@. El juego activará el inicio de sesión con Steam.
+36	Ahí no hay Counter-Strike. Elige la carpeta Half-Life (contiene «cstrike» y «valve»).
+37	Elige la carpeta de Half-Life (o Counter-Strike 1.6): la que contiene «cstrike» y «valve»
+38	Esa carpeta no contiene Counter-Strike (necesita «cstrike» y «valve»).
+39	La lista de juegos no de Steam parece extraña aquí: añade Counter-Strike a mano en Steam (Juegos > Añadir un juego que no es de Steam).
+40	No se pudo escribir la lista de juegos no de Steam.
+41	Todavía no hay ninguna cuenta de Steam en este Mac: inicia sesión en Steam una vez y vuelve a intentarlo.
+42	Steam se cerrará un momento
+43	Steam solo acepta un juego nuevo en su lista mientras está cerrado. Vuelve a abrirse justo después.
+44	Añadir a Steam
+45	Cerrando Steam…
+46	Añadiendo…
+47	Steam no se cerró. Cierra Steam tú mismo (Steam > Salir de Steam) y vuelve a hacer clic en Añadir a Steam.
+48	¡Añadido! Counter-Strike ya está en tu biblioteca de Steam (en No de Steam).
+49	Counter-Strike ya está en tu biblioteca de Steam.
+50	Descargar desde Steam
+51	Deteniendo…
+52	Para jugadores que tienen Counter-Strike en Steam.\n\nObteniendo la herramienta de descarga (DepotDownloader, 32 MB)…
+53	Steam no envió archivos de Counter-Strike. Inténtalo más tarde.
+54	No se pudo crear una carpeta temporal.
+55	No hay suficiente espacio libre: la descarga y el juego necesitan unos 2,5 GB.
+56	No se pudo descargar la herramienta desde GitHub. Comprueba la conexión a Internet.
+57	La herramienta descargada no es la esperada, así que no se ha iniciado.
+58	No se pudo guardar la herramienta.
+59	No se pudo descomprimir la herramienta.
+60	No se pudo iniciar la herramienta en este Mac.
+61	Para jugadores que tienen Counter-Strike en Steam.\n\n1. Abre la app de Steam en tu teléfono\n2. Toca Steam Guard y luego Escanear un código QR\n3. Apunta a este código y confirma\n\nAquí no se escribe ningún nombre ni contraseña, y el inicio de sesión no se guarda.
+62	Esperando a la app de Steam…
+63	Esta cuenta de Steam no tiene Counter-Strike.
+64	Sesión iniciada. Steam está enviando los archivos del juego (unos 350 MB).\n\nDespués se colocan solos en su sitio.
+65	Descargando… %d%%
+66	La descarga de Steam se detuvo: %@
+67	Descomprimiendo el paquete…
+68	¡Listo! Counter-Strike está preparado.
+69	Haz clic en Jugar para empezar. La próxima vez, simplemente abre Counter-Strike.
+70	Jugar
+71	Cerrar
+72	Ese .zip no es el paquete de archivos de Counter-Strike (o está dañado). Descárgalo de nuevo.
+73	No se pudo copiar %@: %@
+74	No se pudo escribir %@
+75	Copiando… %llu de %llu MB
+76	Faltan archivos del juego (no hay cstrike/liblist.gam). Elige otro lugar.
+77	Salir de la instalación
+78	Inicio con Steam: bajo tu responsabilidad
+79	Los servidores ven tu Steam ID real. Este juego no lo hace ni lo respalda Valve: Steam puede ver que juegas a Counter-Strike con un juego que no es de Valve, y eso podría costarle a tu cuenta un baneo VAC, en cada juego protegido por VAC que tenga, para siempre. No conocemos ningún caso, pero nadie puede prometer que no ocurra. Para desactivar el inicio con Steam: Opciones > Extras en el juego.

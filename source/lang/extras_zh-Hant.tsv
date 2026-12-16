@@ -1,0 +1,513 @@
+No preview	無預覽
+Copied	已複製
+Type to search	輸入以搜尋
+Nothing found	未找到結果
+Password protected	有密碼保護
+Has bots	有電腦玩家
+Steam only: you need Steam login (Options > Extras) to join	僅限 Steam：需要用 Steam 登入（選項 > 額外）才能加入
+Anti-cheat (VAC secured)	反作弊（VAC 保護）
+Shift+click: sort by this column too	Shift+點選：同時按此列排序
+Cancel	取消
+Done	完成
+Crosshair	準星
+Enable the weapon aiming crosshair	啟用武器準星
+Look spring	視角回正
+Causes the screen to 'spring' back to looking straight ahead when you move forward	向前移動時視角自動回到正前方
+Look strafe	視角平移
+In combination with your mouse look modifier, causes left-right movements to strafe instead of turn	按住滑鼠視角鍵時，左右移動變為平移而不是轉身
+Input devices	輸入裝置
+Toggle mouse, touch controls	滑鼠、觸控
+Disable DSP effects	關閉 DSP 效果
+Use Alpha DSP effects	Alpha DSP 效果
+Mute when inactive	背景時靜音
+Custom	自訂
+Pride	驕傲
+Lesbian	女同
+Gay	男同
+Bi	雙性
+Trans	跨性別
+Pan	泛性
+Nonbinary	非二元
+Vertical	直向
+Horizontal	橫向
+Logo Color	標誌顏色
+Stripes:	條紋：
+Preset:	預設：
+Direction:	方向：
+No logo	無標誌
+Check the Internet for updates?	在線上檢查更新？
+Controls	控制
+Change keyboard, mouse, touch and joystick settings.	鍵盤、滑鼠、觸控和控制器設定。
+Change sound volume and quality.	音量和音質。
+Change screen size, video mode, gamme and glare reduction.	螢幕大小、視訊模式、伽馬和亮度。
+Go back to the Main Menu.	返回主選單。
+Note: This server is VAC-secured.\n\nCheating will result in a permanent ban.	注意：本伺服器受 VAC 保護。\n\n作弊將被永久封禁。
+Loading...	正在載入...
+Disconnected	已中斷連線
+Close	關閉
+Download address "%s" isn't a web address: files come from the game server	下載位址「%s」不是網址：檔案來自遊戲伺服器
+Files download from %s (click to copy the address)	檔案下載自 %s（點選複製位址）
+\n%d file%s missing on the server's download site (skipped, the game plays without %s)	\n伺服器下載站缺少的檔案：%d%s（已跳過，遊戲在沒有 %s 的情況下進行）
+Downloading the server's files: %d s   (joining %d s)%s	正在下載伺服器檔案：%d 秒   （連線 %d 秒）%s
+%s\nThis step %d s, joining %d s%s	%s\n此步驟 %d 秒，連線 %d 秒%s
+Starting	正在啟動
+Starting local game server...	正在啟動本地伺服器...
+Establishing network connection to server...	正在連線伺服器...
+Parsing server info...	正在讀取伺服器資訊...
+Loading game resources...	正在載入遊戲資源...
+%d:%02d remaining 	剩餘 %d:%02d 
+%d second remaining 	剩餘 %d 秒 
+%d seconds remaining 	剩餘 %d 秒 
+Verifying and downloading resources...	正在驗證並下載資源...
+Could not connect to server.	無法連線到伺服器。
+Too many lost packets: the connection to the server is too bad to play.\nCheck your internet connection (Wi-Fi), or try a server nearer to you.	封包遺失太多：與伺服器的連線太差，無法遊戲。\n請檢查網路（Wi-Fi）或換一個更近的伺服器。
+Normal internet connection	普通網路連線
+DSL or PPTP with limited packet size	封包大小受限的 DSL 或 PPTP
+Slow connection mode (64kbps)	慢速連線模式（64kbps）
+Adv. Options	進階選項
+Connection problem	連線問題
+Too many lost packets while connecting!\nPlease select network settings	連線時封包遺失太多！\n請選擇網路設定
+Press a key or button	請按一個鍵或按鈕
+Adv. Controls	進階控制
+Invalid maxplayers value entered.\nPlease enter a value from 2 to %d.	玩家數量無效。\n請輸入 2 到 %d 之間的數。
+end of the game	遊戲結束
+Use NAT Bypass instead of direct mode	使用 NAT 穿透而不是直連模式
+Title	標題
+Starting a new game will exit any current game, OK to exit?	開始新遊戲會退出目前遊戲，確定退出？
+Credits	製作人員
+Enhanced crosshair	增強準星
+Enables enhanced crosshair	啟用增強準星
+Red	紅
+Green	綠
+Blue	藍
+Alpha	透明度
+Dynamic move	動態移動
+Gap, use weapon value	隨武器變化的間隙
+Additive	疊加
+Gap	間隙
+Padding	邊距
+Size	大小
+Thickness	粗細
+Dynamic scale	動態縮放
+Dot	中心點
+T-Shape	T 形
+Activate	啟用
+Visit web site	造訪網站
+Name	名稱
+Ver	版本
+Use selected file	使用所選檔案
+Cancel file selection	取消選擇檔案
+FPS limit	FPS 上限
+Cap your game frame rate	限制每秒畫面數
+Allow download	允許下載
+Allow download of files from servers	允許從伺服器下載檔案
+Enable developer console	啟用開發者主控台
+Turns on console when engine was run without -console or -dev parameter	在未帶 -console 或 -dev 啟動遊戲時也開啟主控台
+Command rate (cl_cmdrate)	命令發送率（cl_cmdrate）
+How many commands sent to server per second	每秒發送給伺服器的命令數
+Update rate (cl_updaterate)	更新率（cl_updaterate）
+How many updates sent from server per second	伺服器每秒發送的更新數
+Network speed (rate)	網路速率（rate）
+Limit traffic (bytes per second)	限制流量（位元組/秒）
+Select network mode:	選擇網路模式：
+Delete	刪除
+Delete this saved game?	刪除這個存檔？
+Disconnect from server.	中斷與伺服器的連線。
+View Readme	查看說明
+Previews	預覽
+Save\Load Game	儲存/讀取
+Internet game	網路遊戲
+View a list of Counter-Strike game servers and join the one of your choice.	Counter-Strike 伺服器列表：選擇一個伺服器加入。
+LAN game	區域網路遊戲
+Set up a Counter-Strike game on a local area network.	在區域網路中建立 Counter-Strike 遊戲。
+Choose your player name, and select visual options for your character	選擇玩家名稱和角色外觀
+Go back to the Main menu	返回主選單
+Please, choose another player name	換一個玩家名稱
+Colors	顏色
+Game options	遊戲選項
+Show 3D preview	顯示 3D 預覽
+* Uses Opus Codec.\nOpen, royalty-free, highly versatile audio codec.	* 使用 Opus 編解碼器。\n開放、免版稅、用途廣泛的音訊編解碼器。
+Choose logo color	選擇標誌顏色
+During play, you can quickly save your game by pressing %s.\nLoad this game again by pressing %s.	遊戲中按 %s 可快速存檔。\n按 %s 可再次讀取。
+This server requires a password to join.	此伺服器需要密碼才能加入。
+Password:	密碼：
+Today %H:%M	今天 %H:%M
+Yesterday %H:%M	昨天 %H:%M
+(no name)	（未命名）
+%.f ms	%.f 毫秒
+Add to favorites	加入收藏
+Remove from favorites	從收藏中移除
+(every port)	（任意連接埠）
+(this server)	（此伺服器）
+That isn't a server address. Type it like 66.189.0.100:27015	這不是伺服器位址。請這樣輸入：66.189.0.100:27015
+Server already in favorites	伺服器已在收藏中
+Steam login is OFF: servers marked S (Steam only) will refuse you. Turn it on in Options > Extras.	Steam 登入已關閉：標有 S（僅限 Steam）的伺服器會拒絕你。請在 選項 > 額外 中開啟。
+The Steam helper isn't answering: you join without Steam. Servers marked S (Steam only) will refuse you.	Steam 助手沒有回應：將不透過 Steam 加入。標有 S（僅限 Steam）的伺服器會拒絕你。
+Logged in with Steam%s%s.	已透過 Steam 登入%s%s。
+ as 	，身份為 
+Steam isn't running or logged in: you join without it. Servers marked S (Steam only) will refuse you.	Steam 未執行或未登入：將不透過它加入。標有 S（僅限 Steam）的伺服器會拒絕你。
+Servers	伺服器
+Players	玩家
+Valve's server list isn't available yet (it needs the Steam Web API key on the kit server, or steam_api_key.txt).	Valve 的伺服器列表暫不可用（需要在套件伺服器上配置 Steam Web API 金鑰，或使用 steam_api_key.txt）。
+Internet	網際網路
+Favorites	收藏
+History	歷史
+Spectate	觀戰
+Lan	區域網路
+Friends	好友
+Blacklist	黑名單
+Game	遊戲
+Map	地圖
+Country	國家
+Latency	延遲
+Filter	篩選
+Add a server	新增伺服器
+Add Current Server	新增目前伺服器
+Remove from blacklist	從黑名單中移除
+Quick refresh	快速重新整理
+Refresh all	全部重新整理
+Connect	加入
+View server info	查看伺服器資訊
+Anti-cheat	反作弊
+Secure	受保護
+Not secure	不受保護
+All	全部
+Server not full	伺服器未滿
+Has users playing	有玩家
+Is not password protected	無密碼
+Hide servers with bots	隱藏有電腦玩家的伺服器
+Hide countries	隱藏國家
+Has associated Steam account	已關聯 Steam 帳號
+Direct	直連
+Join a network game will exit any current game, OK to exit?	加入網路遊戲會退出目前遊戲，確定退出？
+Server Requires Password	伺服器需要密碼
+Add server	新增伺服器
+Enter the IP address of the server you wish to add.	輸入要新增的伺服器 IP 位址。
+Examples:  66.189.0.100:27015   or   play.myserver.com	例如：  66.189.0.100:27015   或   play.myserver.com
+Hide filters	隱藏篩選
+Change filters	更改篩選
+Refresh	重新整理
+HLTV spectator servers can't be listed in this version.	此版本不列出 HLTV 觀戰伺服器。
+No blocked servers. Right-click a server in another tab to add it here.	沒有被封鎖的伺服器。在其他分頁中右鍵點選伺服器即可加入這裡。
+Asking Steam which servers your friends are on...	正在向 Steam 查詢好友所在的伺服器...
+Steam isn't running or isn't logged in. Start Steam to see the servers your friends are on.	Steam 未執行或未登入。請啟動 Steam 查看好友的伺服器。
+%d of your friends %s in Counter-Strike, but not on a server right now.	玩 Counter-Strike 的好友：%d%s，但目前都不在伺服器上。
+None of your Steam friends is playing Counter-Strike on a server right now (%d online).	你的 Steam 好友目前都沒有在伺服器上玩 Counter-Strike（%d 人線上）。
+The Steam helper didn't answer. Is Steam running? Restart the game if it keeps happening.	Steam 助手沒有回應。Steam 是否在執行？如果反覆出現請重新啟動遊戲。
+Last played	上次遊戲
+Connect to server	連線到伺服器
+Refresh server	重新整理伺服器
+Copy IP address	複製 IP 位址
+Add server to blacklist	將伺服器加入黑名單
+Blacklist every server on this IP	將此 IP 的所有伺服器加入黑名單
+Nothing matches. Type part of a command's or setting's name.	沒有匹配項。請輸入命令或設定名稱的一部分。
+(alias)	（別名）
+Error	錯誤
+ERROR	錯誤
+Warning	警告
+This engine doesn't share its console text.	此引擎不共享主控台文字。
+Copy	複製
+Copy all	全部複製
+Clear console	清空主控台
+Console	主控台
+Submit	發送
+Commands	命令
+Muted	靜音
+Current players - %s1	目前玩家 - %s1
+Current players	目前玩家
+Unmute in-game voice	取消遊戲內語音靜音
+Mute in-game voice	遊戲內語音靜音
+Player name	玩家名稱
+Properties	屬性
+Really disconnect?	確定要中斷連線嗎？
+Name:	名稱：
+IP Address:	IP 位址：
+Game:	遊戲：
+Map:	地圖：
+Players:	玩家：
+Valve Anti-Cheat:	Valve 反作弊：
+Latency:	延遲：
+Downloads:	下載：
+Player Name	玩家名稱
+Score	得分
+Time	時間
+Server rules	伺服器規則
+Value	值
+Join Game	加入遊戲
+Join as soon as a slot is free	有空位時自動加入
+%d / %d  (%d bots)	%d / %d  （%d 個電腦玩家）
+Not known yet (the server sends it when you join)	尚不清楚（加入時伺服器會發送）
+%s  (not a web address: from the game server)	%s  （不是網址：來自遊戲伺服器）
+Asking the server for its players%s	正在向伺服器查詢玩家%s
+Asking the server for its settings%s	正在向伺服器查詢設定%s
+measuring%s	測量中%s
+Join as soon as a slot is free - waiting%s	有空位時自動加入 - 等待中%s
+No answer from the server (it may be down or not answer queries)	伺服器沒有回應（可能已關閉或不回應查詢）
+Nobody is playing on this server	此伺服器上沒有人在玩
+The server didn't send its settings	伺服器沒有發送設定
+Server rules (%d)	伺服器規則（%d）
+Yellow	黃
+Light blue	淺藍
+> press a key <	> 請按一個鍵 <
+Mouse left	滑鼠左鍵
+Mouse right	滑鼠右鍵
+Mouse middle	滑鼠中鍵
+Mouse 4	滑鼠 4
+Mouse 5	滑鼠 5
+Wheel up	滾輪上
+Wheel down	滾輪下
+SPACE	空格
+The name other players see. Servers may add a number if someone already uses it.	其他玩家看到的名字。如果已被佔用，伺服器可能會加上數字。
+Sent only to the servers you join, for admin or VIP rights (setinfo _pw). Leave empty if you have none.	只發送給你加入的伺服器，用於管理員或 VIP 權限（setinfo _pw）。沒有就留空。
+How big the standard crosshair is. Auto picks by screen size.	標準準星的大小。自動會按螢幕大小選擇。
+The standard crosshair's color.	標準準星的顏色。
+Draws the crosshair see-through, blended with the picture behind it.	準星半透明，與後面的畫面混合。
+Use your own crosshair shape below instead of the standard one.	使用下面你自己的準星形狀，而不是標準準星。
+How long each line of your crosshair is.	準星每條線的長度。
+How far the lines start from the middle.	線條離中心多遠開始。
+How thick the lines are.	線條的粗細。
+A dot in the middle.	中心一個點。
+No top line (a T shape).	沒有上面的線（T 形）。
+A dark outline, easier to see on bright walls.	深色描邊，在淺色牆面上更清楚。
+The crosshair opens when you move and shoot, like the standard one.	移動和射擊時準星張開，與標準準星一樣。
+How near or far your weapon looks in your hands.	武器在手中顯得多遠。
+Moves your weapon left or right.	把武器向左或向右移。
+Moves your weapon back or forward.	把武器向後或向前移。
+Moves your weapon down or up.	把武器向下或向上移。
+How the weapon sways while you walk.	走路時武器如何擺動。
+The weapon trails a little behind when you turn.	轉身時武器稍有滯後。
+AUG and SG 552 zoom in smoothly instead of at once. Sniper scopes stay instant.	AUG 和 SG 552 平滑縮放而不是瞬間切換。狙擊鏡仍然是瞬間的。
+Moving the mouse forward looks down instead of up.	向前推滑鼠時向下看，而不是向上看。
+Smooths the mouse by averaging two frames. Adds a little delay.	對兩影格取平均來平滑滑鼠。會增加一點延遲。
+Reads the mouse directly: the Mac's pointer speed and acceleration don't change your aim.	直接讀取滑鼠：Mac 的指標速度和加速度不會影響瞄準。
+Sends your moves 100 times a second, like Steam's CS (off: 72).	每秒發送 100 次你的動作，與 Steam 版 CS 相同（關閉：72）。
+How far the view turns for each move of the mouse.	滑鼠每移動一下視角轉動多少。
+Volume of the game's sounds.	遊戲音效的音量。
+Volume of the music.	音樂的音量。
+Volume of the suit voice (Half-Life). Counter-Strike doesn't use it.	防護服語音的音量（Half-Life）。Counter-Strike 不使用。
+Sound quality. High mixes the sounds more smoothly.	音質。高會更細膩地混合聲音。
+Silences radio messages ("Fire in the hole", the Z / X / C menus).	關閉無線電訊息（「Fire in the hole」、Z / X / C 選單）。
+Smooths the jagged edges of objects. Higher looks better but costs FPS. Used from the next start.	平滑鋸齒邊緣。越高越好看，但會降低 FPS。下次啟動時生效。
+Play in a window instead of full screen.	在視窗中遊戲，而不是全螢幕。
+On wide screens you see more at the sides instead of the picture being cut at the top and bottom.	在寬螢幕上兩邊能看到更多，而不是裁掉畫面上下。
+Waits for the screen before showing each frame: no tearing, but FPS stops at the screen's rate (60 on most Macs).	每影格都等待螢幕：沒有畫面撕裂，但 FPS 會停在螢幕重新整理率（多數 Mac 為 60）。
+Better lighting and textures. Uses more of the graphics card.	更好的光照和材質。顯示卡負擔更大。
+Makes the whole picture brighter.	讓整個畫面更亮。
+Lifts dark areas without making bright ones brighter.	提亮暗處，亮處不變。
+Rain and snow on maps that have them.	在有雨雪的地圖上顯示雨雪。
+How long dead bodies stay on the ground.	屍體在地上停留多久。
+Everyone on a team looks the same (the models picked below). Easier to see who is who.	全隊外觀相同（下面選擇的模型）。更容易分清誰是誰。
+The model every terrorist gets with the setting above.	按上面的設定，每個恐怖份子使用的模型。
+The model every counter-terrorist gets with the setting above.	按上面的設定，每個反恐小組使用的模型。
+Hear other players' voices and talk with your microphone.	聽到其他玩家的語音，並用麥克風說話。
+Makes your microphone twice as loud.	讓你的麥克風音量加倍。
+How loud your voice is for the others.	別人聽你的音量。
+How loud other players' voices are for you.	你聽別人的音量。
+While someone talks, the game's sounds go down to half so you hear them better.	有人說話時，遊戲聲音降低一半，方便聽清。
+Size of the health, money and ammo numbers.	生命值、金錢和彈藥數字的大小。
+Color of the health, money, ammo and timer.	生命值、金錢、彈藥和計時器的顏色。
+Size of the HUD text: chat, kill messages and names.	HUD 文字的大小：聊天、擊殺資訊和名字。
+How dark the game gets behind the menu while you play.	遊戲中開啟選單時背後的畫面變暗多少。
+Extra fine detail on walls and floors, where the map has it.	在地圖支援時，為牆面和地面增加細節。
+While you play, F1-F12 are game keys. The Mac's volume and brightness keys then need fn (or Cmd).	遊戲中 F1-F12 是遊戲按鍵。Mac 的音量和亮度需要配合 fn（或 Cmd）。
+Chat in the console shows team colors and green like in the game.	主控台中的聊天顯示與遊戲中相同的隊伍顏色和綠色。
+The buy menu shows each weapon in 3D. Drag it with the mouse to turn it.	購買選單以 3D 顯示每把武器。用滑鼠拖曳可旋轉。
+A small panel under the radar with FPS, the slowest frame, ping and packet loss.	雷達下方的小面板，顯示 FPS、最慢影格、延遲和封包遺失。
+Servers see your real Steam ID. Steam must be running. At your own risk: see the warning.	伺服器會看到你真實的 Steam ID。需要執行 Steam。風險自負：請看警告。
+Where the Internet tab's server list comes from. See "How it works".	網際網路分頁的伺服器列表來源。見「說明」。
+How many kill messages show at once.	同時顯示幾條擊殺資訊。
+Your own kills and deaths get a dark bar so you spot them.	你自己的擊殺和死亡帶深色底條，便於辨認。
+Shows who helped with a kill, when the server sends it.	伺服器發送時，顯示誰協助了擊殺。
+How much of the map the radar shows.	雷達顯示地圖的範圍。
+What the radar shows under the dots: nothing, the map's overview picture, or a map drawn by the game.	雷達點下方顯示什麼：無、地圖圖片，或遊戲繪製的地圖。
+Teammates' names next to their dots.	隊友點旁邊顯示名字。
+A small health bar under each teammate's dot, when the server sends it.	伺服器發送時，每個隊友點下方顯示小生命條。
+An X where a teammate died.	隊友陣亡處顯示一個 X。
+Discord shows your map, server and its address, so friends can join you. Needs an App ID (see How?).	Discord 顯示你的地圖、伺服器及其位址，方便好友加入。需要 App ID（見「怎麼做？」）。
+The Application ID of your Discord application. See How?	你的 Discord 應用程式的 Application ID。見「怎麼做？」
+Loads custom content from the cstrike_addon folder.	從 cstrike_addon 資料夾載入自訂內容。
+The HD models (cstrike_hd) or the original ones.	HD 模型（cstrike_hd）或原版模型。
+Lock	鎖定
+Extras	額外
+Content lock	內容鎖定
+Hides blood and gore (for younger players). Set a password: the lock can only be turned off with it.	隱藏血腥和暴力（適合年少玩家）。設定密碼後，只有它能解除鎖定。
+Game content	遊戲內容
+Allow custom addon content	允許自訂附加內容
+Enable original models	啟用原版模型
+Note: changing some content options will cause the game to exit and restart.	注意：更改某些內容選項會使遊戲退出並重新啟動。
+Language	語言
+Spray color	噴圖顏色
+Import image...	匯入圖片...
+Auto-size	自動
+Small	小
+Medium	中
+Large	大
+Crosshair color	準星顏色
+Enable HD models	啟用 HD 模型
+Admin / VIP password	管理員 / VIP 密碼
+Find:	搜尋：
+Mac tip: hold Cmd for the Mac's keys (Cmd+Tab, Cmd+Q, Cmd+F10 mute, Cmd+F11/F12 volume). Without Cmd all keys are the game's.	Mac 提示：按住 Cmd 使用 Mac 快捷鍵（Cmd+Tab、Cmd+Q、Cmd+F10 靜音、Cmd+F11/F12 音量）。不按 Cmd 時所有按鍵都歸遊戲。
+Press a key or button to bind to this action.	為此操作按一個鍵或按鈕。
+Mac tip: with Raw input on, the Mac's pointer speed and acceleration don't change your aim: set it here only. For the same feel in the menus too, turn off acceleration: System Settings > Mouse > Advanced > Pointer acceleration (trackpad: System Settings > Trackpad > Tracking speed).	Mac 提示：使用原始輸入時，Mac 的指標速度和加速度不影響瞄準，只在這裡調整。想在選單中也有相同手感，請關閉加速度：系統設定 > 滑鼠 > 進階 > 指標加速（觸控板：系統設定 > 觸控板 > 跟蹤速度）。
+Mute radio messages	關閉無線電訊息
+Metal (ANGLE, testing)	Metal（ANGLE，測試）
+Smoothing	抗鋸齒
+Off	關閉
+Normal (4:3)	普通（4:3）
+Widescreen (16:9)	寬螢幕（16:9）
+Widescreen (16:10)	寬螢幕（16:10）
+Wait for vertical sync	等待垂直同步
+High quality picture (uses more GPU)	高畫質（顯示卡負擔更大）
+In the game	遊戲中
+Weather (rain, snow)	天氣（雨、雪）
+Bodies stay	屍體停留
+A few seconds	幾秒
+Everyone looks the same:	所有人外觀相同：
+Terrorists	恐怖份子
+Counter-T.	反恐小組
+Turn the game down while someone talks	有人說話時降低遊戲音量
+HUD and menus	HUD 和選單
+HUD size	HUD 大小
+Like Windows (auto)	與 Windows 相同（自動）
+Small (screen pixels)	小（螢幕像素）
+HUD color	HUD 顏色
+HUD text size	HUD 文字大小
+Darken the game behind the menu	選單背後畫面變暗
+While playing	遊戲中
+While playing, top row keys are F1-F12 (volume etc. need fn)	遊戲中頂排為 F1-F12（音量等配合 fn）
+Chat in the console in its colors (team, green)	主控台聊天帶顏色（隊伍、綠色）
+Buy menu: the weapons in 3D (drag to turn them)	購買選單：3D 武器（拖曳旋轉）
+FPS and ping (small, under the radar)	FPS 和延遲（小面板，雷達下方）
+Servers and Steam	伺服器和 Steam
+Log in to servers with my Steam account (Steam must be running)	用我的 Steam 帳號登入伺服器（需要執行 Steam）
+Steam login: at your own risk	Steam 登入：風險自負
+This logs you in to servers with your real Steam account, so they see your own Steam ID.\n\nThis game is not made or supported by Valve. Steam can see your account playing Counter-Strike with a game that isn't Valve's, and that could get the account a VAC ban - on every VAC-secured game it owns, for good. We know of no such ban, but nobody can promise it won't happen.\n\nIf your Steam account matters to you, leave this off: most servers let you in without it.	這會用你真實的 Steam 帳號登入伺服器，伺服器會看到你自己的 Steam ID。\n\n本遊戲並非 Valve 製作，也未獲其認可。Steam 可能發現你的帳號用非 Valve 的遊戲玩 Counter-Strike，這可能導致帳號被 VAC 封禁——涉及它擁有的所有受 VAC 保護的遊戲，而且是永久的。我們沒聽說過這種情況，但沒人能保證不會發生。\n\n如果你在乎你的 Steam 帳號，請保持關閉：多數伺服器不需要它也能讓你加入。
+Turn it on	開啟
+Server list from	伺服器列表來源
+Automatic (recommended)	自動（推薦）
+Ready-made list (our server / GitHub)	現成列表（我們的伺服器 / GitHub）
+Build my own (needs a key)	自己生成（需要金鑰）
+Tsarvar's master (ms.tsarvar.com)	Tsarvar 主伺服器（ms.tsarvar.com）
+From a web address (below)	來自網址（見下方）
+Steam Web API key	Steam Web API 金鑰
+Get a key	取得金鑰
+How it works	說明
+List web address	列表網址
+Server list	伺服器列表
+Weapon in your hands	手中的武器
+Near / far	近 / 遠
+Left / right	左 / 右
+Back / fwd	後 / 前
+Down / up	下 / 上
+Walking	行走
+Swings (original)	擺動（原版）
+Side to side	左右搖
+Steady	不動
+Turning	轉身
+Stays (original)	不動（原版）
+Sways a little	稍有擺動
+Sways more	擺動更多
+Zoom	縮放
+At once (original)	瞬間（原版）
+Smooth (AUG, SG 552)	平滑（AUG、SG 552）
+As original	與原版相同
+Share these settings	分享這些設定
+Copy my code	複製我的代碼
+Paste a code	貼上代碼
+My own shape:	我的形狀：
+Length	長度
+T shape	T 形
+Outline	描邊
+Opens	張開
+Kill messages	擊殺資訊
+Lines at most	最多行數
+Dark bar on your own	自己的帶深色底條
+Who helped (if sent)	協助者（如有發送）
+Radar	雷達
+Original	原版
+Closer (1.5x)	更近（1.5x）
+Closest (2x)	最近（2x）
+Wider (0.75x)	更廣（0.75x）
+Off (original)	關閉（原版）
+Map picture	地圖圖片
+Drawn by the game	遊戲繪製
+Names	名字
+Health	生命值
+X fallen	陣亡 X
+Show my game in Discord	在 Discord 中顯示我的遊戲
+How?	怎麼做？
+Your game in Discord	在 Discord 中顯示遊戲
+Discord shows a game only through an "application" made on its website. None comes with this game: you make your own. It is free and takes a minute.\n\n1. Open discord.com/developers/applications and log in.\n2. Click "New Application" and name it Counter-Strike (your friends see "Playing Counter-Strike").\n3. Copy its Application ID (a long number) and paste it in the App ID box here.\n4. Tick "Show my game in Discord" and press Apply. The Discord app must be running.\n\nDiscord then shows the server's name, the map, the server's address (a friend types connect and the address in the console to join you), how many play and for how long. The ID is not secret: it only names the game.	Discord 只能透過在其網站上建立的「應用程式」來顯示遊戲。本遊戲沒有自帶應用程式，需要你自己建立一個。免費，只需一分鐘。\n\n1. 開啟 discord.com/developers/applications 並登入。\n2. 點選「New Application」，命名為 Counter-Strike（好友會看到「正在玩 Counter-Strike」）。\n3. 複製它的 Application ID（一長串數字），貼上到這裡的 App ID 框中。\n4. 勾選「在 Discord 中顯示我的遊戲」並點選應用程式。Discord 應用程式需要在執行。\n\n之後 Discord 會顯示伺服器名稱、地圖、伺服器位址（好友在主控台輸入 connect 和位址即可加入）、人數和已玩時間。這個 ID 不是秘密：它只是遊戲的名字。
+Copied. Send it to a friend: they paste it here.	已複製。發給好友，讓他們貼上到這裡。
+Taken from the code.	已從代碼中讀取。
+No code on the clipboard (it starts with CS16-).	剪貼簿中沒有代碼（以 CS16- 開頭）。
+None on this screen	此螢幕沒有
+%d x %d (now)	%d x %d（目前）
+Classic (yellow)	經典（黃色）
+White	白色
+Press the key or mouse button for %s (%s). Esc or a click elsewhere cancels.	為 %s（%s）按下按鍵或滑鼠按鈕。Esc 或點選其他地方取消。
+Console: %s "%s"	主控台：%s "%s"
+Back to the default ("%.40s")	恢復預設（「%.40s」）
+Back to the default	恢復預設
+(none)	（無）
+%s has no %s now.	%s 不再有 %s。
+%s is already a key for %s.	%s 已經是 %s 的按鍵。
+%s was the key for %s: now it is %s.%s	%s 原是 %s 的按鍵：現在是 %s。%s
+ That action has no key now.	 該操作現在沒有按鍵。
+%s now has %s as its %s.	%s 現在的 %s 是 %s。
+%s has no key now.	%s 現在沒有按鍵。
+Unlock	解鎖
+The content lock is ON: blood is hidden. Enter the password to turn it off.	內容鎖定已開啟：血腥已隱藏。輸入密碼以關閉。
+The content lock is off. Enter a password to turn it on.	內容鎖定已關閉。輸入密碼以開啟。
+Type a password first.	請先輸入密碼。
+Wrong password: the content lock stays on.	密碼錯誤：鎖定仍然有效。
+Go back to the previous menu	返回上一個選單
+Video options	視訊選項
+Set video options such as screen size, gamma and image quality.	螢幕大小、伽馬和畫質。
+Video modes	視訊模式
+Set video modes and configure 3D accelerators.	視訊模式和 3D 加速。
+Go back to the previous menu.	返回上一個選單。
+Keep this resolution? %i seconds remaining	保留此解析度？剩餘 %i 秒
+Windowed	視窗
+Fullscreen	全螢幕
+Borderless	無邊框
+Restart the game to apply changes	重新啟動遊戲以套用更改
+Window mode	視窗模式
+Screen size	螢幕大小
+Detail textures	細節材質
+Use VBO	使用 VBO
+Water ripples	水波紋
+Overbrights	高光
+Texture filtering	材質過濾
+Auto scale HUD	自動縮放 HUD
+^1WARNING: This is an experimental option and turning it on might break mods!^7\n\nReload the game or reconnect to the server to apply the settings.	^1警告：這是實驗性選項，開啟後可能使模組出錯！^7\n\n重新啟動遊戲或重新連線伺服器以套用。
+Not supported on your GPU	你的顯示卡不支援
+Example	範例
+Auto buy ammo	自動購買彈藥
+This server's message is a web page:\n\n%s	此伺服器的訊息是一個網頁：\n\n%s
+Open in browser	在瀏覽器中開啟
+click to copy	點選複製
+has Steam account; 	Steam 帳號；
+no bot servers; 	不含電腦玩家伺服器；
+%d countries hidden; 	已隱藏 %d 個國家；
+Helps aim at enemies. Only in single player; servers decide for themselves.	幫助瞄準敵人。僅限單人遊戲；伺服器自行決定。
+Off smooths textures; on shows sharp, blocky pixels like old software mode.	關閉時材質平滑；開啟時顯示清晰的方塊像素，像舊的軟體模式。
+(100 frames/s like Steam CS; off = old 72)	（每秒 100 影格，與 Steam 版 CS 相同；關閉 = 舊的 72）
+Game Info - %game%	遊戲資訊 - %game%
+Logging in with your Steam account	正在用你的 Steam 帳號登入
+Contacting the server	正在聯絡伺服器
+Steam isn't available: joining without it	Steam 無法使用：不透過 Steam 加入
+Server answered: getting server info (map, players, list of files)	伺服器已回應：正在取得伺服器資訊（地圖、玩家、檔案列表）
+Loading the map	正在載入地圖
+Map loaded: waiting for the server to put you in the game	地圖已載入：等待伺服器讓你進入遊戲
+Checking which of the server's files you need	正在檢查你需要伺服器的哪些檔案
+Contacting the server: no answer yet, asking again (try %d)	正在聯絡伺服器：還沒有回應，再次詢問（第 %d 次）
+Files missing on the server's download site: %d (skipped, the game plays without them)	伺服器下載網站缺少的檔案：%d 個（已略過，沒有它們也能玩）
+This step %d s, joining %d s	此步驟 %d 秒，加入共 %d 秒
+%d:%02d remaining	剩餘 %d:%02d
+%d s remaining	剩餘 %d 秒
+The Internet tab lists real Counter-Strike 1.6 servers.\n\nSteam's own list is full of fakes - servers that pretend to have players, or the same server copied under many names. So this game uses a cleaned-up list instead. The "Server list from" setting picks how you get it:\n\n1. Automatic (recommended): if you have set a Steam key (below), your Mac builds the list itself; if not, it downloads our ready-made list. If the key ever fails, it falls back to the ready-made list.\n\n2. Ready-made list: always download our list - kept updated with the fakes removed and published on our server, with a GitHub mirror as backup. Nothing to set up.\n\n3. Build my own: your Mac asks Steam directly and strips the fakes itself, once a day. Needs a free Steam Web API key - click "Get a key", sign in with Steam, type any name (for example localhost), agree, and paste the key here.\n\n4. Tsarvar's master: the list of the classic master server ms.tsarvar.com, fetched at every start, with the servers that show fake signs hidden.\n\n5. From a web address: any list on the web - one ip:port per line, or a JSON list with an "address" (ip:port) for each server. Type the address in "List web address".\n\nWhile you browse, the game also probes servers and hides any that still look fake. The ticks below the list can also hide bot servers and the countries you choose.\n\nIf a download fails - our server and the GitHub mirror both unreachable, or no internet - the game keeps the last list it had, so the Internet tab is never empty. A brand-new install that has no list yet uses a built-in list that ships with the game. Servers that stop answering for two weeks drop off.	「網際網路」分頁列出真實的 Counter-Strike 1.6 伺服器。\n\nSteam 自己的列表裡滿是假伺服器：假裝有玩家的伺服器，或同一台伺服器用許多名字複製出來。所以本遊戲改用一份清理過的列表。「伺服器列表來源」設定決定如何取得：\n\n1. 自動（推薦）：如果你填了 Steam 金鑰（見下方），你的 Mac 會自己生成列表；否則下載我們的現成列表。如果金鑰失效，會改用現成列表。\n\n2. 現成列表：總是下載我們的列表——持續更新、去掉了假伺服器，發布在我們的伺服器上，並有 GitHub 鏡像作備份。無需設定。\n\n3. 自己生成：你的 Mac 直接詢問 Steam 並自己去掉假伺服器，每天一次。需要一個免費的 Steam Web API 金鑰：點擊「取得金鑰」，用 Steam 登入，隨便輸入一個名稱（例如 localhost），同意，然後把金鑰貼到這裡。\n\n4. Tsarvar 主伺服器：經典主伺服器 ms.tsarvar.com 的列表，每次啟動時取得，並隱藏顯示出假伺服器跡象的伺服器。\n\n5. 來自網址：網路上的任意列表——每行一個 ip:連接埠，或一個 JSON 列表，每台伺服器帶一個「address」（ip:連接埠）。在「列表網址」中輸入位址。\n\n在你瀏覽時，遊戲還會探測伺服器，並隱藏仍然像假伺服器的那些。列表下方的勾選框還可以隱藏機器人伺服器和你選擇的國家。\n\n如果下載失敗（我們的伺服器和 GitHub 鏡像都無法連線，或沒有網路），遊戲會保留上一次的列表，所以「網際網路」分頁永遠不會是空的。還沒有列表的全新安裝會使用遊戲內建的列表。連續兩週沒有回應的伺服器會被移除。
+(every server with this in its name)	（名稱中含有這些的所有伺服器）
+How to spot a fake server	如何辨識假伺服器
+Fake servers make the list look busy and pull you in with made-up players. Signs to watch for:\n\n- A generic name full of flashy symbols, or a mod's name instead of a real server name.\n\n- The list shows players, but when you join it says the server is full, or sends you to another server.\n\n- Nobody chats or talks on voice. Chat messages are generic, and nobody answers your questions.\n\n- Every enemy plays the same way, with the same skill: bots made to look like people.\n\n- Player names are random or generic, or the same names show up on many servers.\n\nThis game already hides many fakes. Found another one? Right-click it in the list and choose "Add server to blacklist": it goes to the Blacklist tab, where you can also take it out again.	假伺服器讓列表看起來很熱鬧，用編造的玩家把你吸引進去。需要留意的跡象：\n\n- 名稱千篇一律、滿是花俏符號，或用模組名代替真正的伺服器名。\n\n- 列表裡顯示有玩家，但加入時卻說伺服器已滿，或把你轉到別的伺服器。\n\n- 沒有人打字，也沒有人語音。聊天訊息千篇一律，沒人回答你的問題。\n\n- 所有敵人打法都一樣、水準都一樣：這是偽裝成真人的機器人。\n\n- 玩家名字是隨機的或千篇一律，或同樣的名字出現在許多伺服器上。\n\n本遊戲已經隱藏了很多假伺服器。又發現一個？在列表中右鍵點擊它，選擇「將伺服器加入黑名單」：它會進入「黑名單」分頁，你也可以在那裡把它移出。
+How to spot a fake server?	如何辨識假伺服器？

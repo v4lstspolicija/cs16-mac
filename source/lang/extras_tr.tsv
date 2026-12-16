@@ -1,0 +1,513 @@
+No preview	Önizleme yok
+Copied	Kopyalandı
+Type to search	Aramak için yazın
+Nothing found	Hiçbir şey bulunamadı
+Password protected	Şifre korumalı
+Has bots	Bot var
+Steam only: you need Steam login (Options > Extras) to join	Yalnızca Steam: katılmak için Steam girişi gerekir (Seçenekler > Ekstralar)
+Anti-cheat (VAC secured)	Hile koruması (VAC güvenli)
+Shift+click: sort by this column too	Shift+tık: bu sütuna göre de sırala
+Cancel	İptal
+Done	Tamam
+Crosshair	Nişangâh
+Enable the weapon aiming crosshair	Silah nişangâhını aç
+Look spring	Bakış yayı
+Causes the screen to 'spring' back to looking straight ahead when you move forward	İleri yürürken bakış "yay gibi" düz karşıya döner
+Look strafe	Bakışla yan adım
+In combination with your mouse look modifier, causes left-right movements to strafe instead of turn	Fareyle bakış tuşuyla birlikte sola-sağa hareket dönmek yerine yan adım atar
+Input devices	Giriş aygıtları
+Toggle mouse, touch controls	Fare, dokunmatik kontroller
+Disable DSP effects	DSP efektlerini kapat
+Use Alpha DSP effects	Alpha DSP efektleri
+Mute when inactive	Arka plandayken sesi kapat
+Custom	Özel
+Pride	Onur
+Lesbian	Lezbiyen
+Gay	Gey
+Bi	Bi
+Trans	Trans
+Pan	Pan
+Nonbinary	Non-binary
+Vertical	Dikey
+Horizontal	Yatay
+Logo Color	Logo rengi
+Stripes:	Şeritler:
+Preset:	Hazır ayar:
+Direction:	Yön:
+No logo	Logo yok
+Check the Internet for updates?	İnternette güncellemeler denetlensin mi?
+Controls	Kontroller
+Change keyboard, mouse, touch and joystick settings.	Klavye, fare, dokunmatik ve oyun kolu ayarları.
+Change sound volume and quality.	Ses düzeyi ve kalitesi.
+Change screen size, video mode, gamme and glare reduction.	Ekran boyutu, görüntü modu, gama ve parlaklık.
+Go back to the Main Menu.	Ana menüye dön.
+Note: This server is VAC-secured.\n\nCheating will result in a permanent ban.	Not: Bu sunucu VAC korumalıdır.\n\nHile kalıcı yasakla sonuçlanır.
+Loading...	Yükleniyor...
+Disconnected	Bağlantı kesildi
+Close	Kapat
+Download address "%s" isn't a web address: files come from the game server	İndirme adresi "%s" bir web adresi değil: dosyalar oyun sunucusundan gelir
+Files download from %s (click to copy the address)	Dosyalar %s adresinden iniyor (adresi kopyalamak için tıklayın)
+\n%d file%s missing on the server's download site (skipped, the game plays without %s)	\nSunucunun indirme sitesinde eksik dosya: %d%s (atlandı, oyun %s olmadan oynanır)
+Downloading the server's files: %d s   (joining %d s)%s	Sunucu dosyaları indiriliyor: %d sn   (katılma %d sn)%s
+%s\nThis step %d s, joining %d s%s	%s\nBu adım %d sn, katılma %d sn%s
+Starting	Başlatılıyor
+Starting local game server...	Yerel oyun sunucusu başlatılıyor...
+Establishing network connection to server...	Sunucuya bağlanılıyor...
+Parsing server info...	Sunucu bilgisi okunuyor...
+Loading game resources...	Oyun kaynakları yükleniyor...
+%d:%02d remaining 	%d:%02d kaldı 
+%d second remaining 	%d saniye kaldı 
+%d seconds remaining 	%d saniye kaldı 
+Verifying and downloading resources...	Kaynaklar doğrulanıyor ve indiriliyor...
+Could not connect to server.	Sunucuya bağlanılamadı.
+Too many lost packets: the connection to the server is too bad to play.\nCheck your internet connection (Wi-Fi), or try a server nearer to you.	Çok fazla paket kaybı: sunucuyla bağlantı oynamak için çok kötü.\nİnternetinizi (Wi-Fi) kontrol edin ya da size daha yakın bir sunucu deneyin.
+Normal internet connection	Normal internet bağlantısı
+DSL or PPTP with limited packet size	Paket boyutu sınırlı DSL veya PPTP
+Slow connection mode (64kbps)	Yavaş bağlantı modu (64 kbps)
+Adv. Options	Gelişmiş seçenekler
+Connection problem	Bağlantı sorunu
+Too many lost packets while connecting!\nPlease select network settings	Bağlanırken çok fazla paket kaybı!\nLütfen ağ ayarlarını seçin
+Press a key or button	Bir tuşa veya düğmeye basın
+Adv. Controls	Gelişmiş kontroller
+Invalid maxplayers value entered.\nPlease enter a value from 2 to %d.	Geçersiz oyuncu sayısı.\nLütfen 2 ile %d arasında bir değer girin.
+end of the game	oyunun sonu
+Use NAT Bypass instead of direct mode	Doğrudan mod yerine NAT atlatma kullan
+Title	Başlık
+Starting a new game will exit any current game, OK to exit?	Yeni oyun mevcut oyunu kapatır. Çıkılsın mı?
+Credits	Emeği geçenler
+Enhanced crosshair	Gelişmiş nişangâh
+Enables enhanced crosshair	Gelişmiş nişangâhı açar
+Red	Kırmızı
+Green	Yeşil
+Blue	Mavi
+Alpha	Saydamlık
+Dynamic move	Yürürken hareket
+Gap, use weapon value	Silaha göre boşluk
+Additive	Eklemeli
+Gap	Boşluk
+Padding	Kenar
+Size	Boyut
+Thickness	Kalınlık
+Dynamic scale	Dinamik ölçek
+Dot	Nokta
+T-Shape	T şekli
+Activate	Etkinleştir
+Visit web site	Web sitesini ziyaret et
+Name	Ad
+Ver	Sürüm
+Use selected file	Seçili dosyayı kullan
+Cancel file selection	Dosya seçimini iptal et
+FPS limit	FPS sınırı
+Cap your game frame rate	Kare hızını sınırla
+Allow download	İndirmeye izin ver
+Allow download of files from servers	Sunuculardan dosya indirmeye izin ver
+Enable developer console	Geliştirici konsolunu aç
+Turns on console when engine was run without -console or -dev parameter	Oyun -console veya -dev olmadan başlatıldığında konsolu açar
+Command rate (cl_cmdrate)	Komut hızı (cl_cmdrate)
+How many commands sent to server per second	Sunucuya saniyede kaç komut gönderilir
+Update rate (cl_updaterate)	Güncelleme hızı (cl_updaterate)
+How many updates sent from server per second	Sunucu saniyede kaç güncelleme gönderir
+Network speed (rate)	Ağ hızı (rate)
+Limit traffic (bytes per second)	Trafiği sınırla (saniyede bayt)
+Select network mode:	Ağ modunu seçin:
+Delete	Sil
+Delete this saved game?	Bu kayıt silinsin mi?
+Disconnect from server.	Sunucudan ayrıl.
+View Readme	Benioku dosyasını göster
+Previews	Önizlemeler
+Save\Load Game	Kaydet/Yükle
+Internet game	İnternet oyunu
+View a list of Counter-Strike game servers and join the one of your choice.	Counter-Strike sunucularının listesi: istediğinizi seçip katılın.
+LAN game	Yerel ağ oyunu
+Set up a Counter-Strike game on a local area network.	Yerel ağda bir Counter-Strike oyunu kurun.
+Choose your player name, and select visual options for your character	Oyuncu adınızı ve karakterinizin görünümünü seçin
+Go back to the Main menu	Ana menüye dön
+Please, choose another player name	Lütfen başka bir oyuncu adı seçin
+Colors	Renkler
+Game options	Oyun seçenekleri
+Show 3D preview	3D önizlemeyi göster
+* Uses Opus Codec.\nOpen, royalty-free, highly versatile audio codec.	* Opus kodeki kullanılır.\nAçık, telifsiz ve çok yönlü bir ses kodeki.
+Choose logo color	Logo rengini seçin
+During play, you can quickly save your game by pressing %s.\nLoad this game again by pressing %s.	Oyun sırasında %s tuşuyla hızlıca kaydedebilirsiniz.\nBu oyunu %s tuşuyla yeniden yükleyin.
+This server requires a password to join.	Bu sunucuya katılmak için şifre gerekiyor.
+Password:	Şifre:
+Today %H:%M	Bugün %H:%M
+Yesterday %H:%M	Dün %H:%M
+(no name)	(adsız)
+%.f ms	%.f ms
+Add to favorites	Favorilere ekle
+Remove from favorites	Favorilerden çıkar
+(every port)	(her port)
+(this server)	(bu sunucu)
+That isn't a server address. Type it like 66.189.0.100:27015	Bu bir sunucu adresi değil. Şöyle yazın: 66.189.0.100:27015
+Server already in favorites	Sunucu zaten favorilerde
+Steam login is OFF: servers marked S (Steam only) will refuse you. Turn it on in Options > Extras.	Steam girişi KAPALI: S (yalnızca Steam) işaretli sunucular sizi reddeder. Seçenekler > Ekstralar'dan açın.
+The Steam helper isn't answering: you join without Steam. Servers marked S (Steam only) will refuse you.	Steam yardımcısı yanıt vermiyor: Steam olmadan katılıyorsunuz. S (yalnızca Steam) işaretli sunucular sizi reddeder.
+Logged in with Steam%s%s.	Steam ile giriş yapıldı%s%s.
+ as 	, kullanıcı: 
+Steam isn't running or logged in: you join without it. Servers marked S (Steam only) will refuse you.	Steam çalışmıyor veya giriş yapılmamış: onsuz katılıyorsunuz. S (yalnızca Steam) işaretli sunucular sizi reddeder.
+Servers	Sunucular
+Players	Oyuncular
+Valve's server list isn't available yet (it needs the Steam Web API key on the kit server, or steam_api_key.txt).	Valve'ın sunucu listesi henüz yok (paket sunucusunda Steam Web API anahtarı ya da steam_api_key.txt gerekir).
+Internet	İnternet
+Favorites	Favoriler
+History	Geçmiş
+Spectate	İzle
+Lan	Yerel ağ
+Friends	Arkadaşlar
+Blacklist	Kara liste
+Game	Oyun
+Map	Harita
+Country	Ülke
+Latency	Gecikme
+Filter	Filtre
+Add a server	Sunucu ekle
+Add Current Server	Mevcut sunucuyu ekle
+Remove from blacklist	Kara listeden çıkar
+Quick refresh	Hızlı yenile
+Refresh all	Tümünü yenile
+Connect	Bağlan
+View server info	Sunucu bilgisi
+Anti-cheat	Hile koruması
+Secure	Güvenli
+Not secure	Güvenli değil
+All	Tümü
+Server not full	Sunucu dolu değil
+Has users playing	Oynayan var
+Is not password protected	Şifresiz
+Hide servers with bots	Botlu sunucuları gizle
+Hide countries	Ülkeleri gizle
+Has associated Steam account	Steam hesabı bağlı
+Direct	Doğrudan
+Join a network game will exit any current game, OK to exit?	Ağ oyunu mevcut oyunu kapatır. Çıkılsın mı?
+Server Requires Password	Sunucu şifre istiyor
+Add server	Sunucu ekle
+Enter the IP address of the server you wish to add.	Eklemek istediğiniz sunucunun IP adresini girin.
+Examples:  66.189.0.100:27015   or   play.myserver.com	Örnekler:  66.189.0.100:27015   veya   play.myserver.com
+Hide filters	Filtreleri gizle
+Change filters	Filtreleri değiştir
+Refresh	Yenile
+HLTV spectator servers can't be listed in this version.	HLTV izleyici sunucuları bu sürümde listelenemez.
+No blocked servers. Right-click a server in another tab to add it here.	Engellenmiş sunucu yok. Buraya eklemek için başka bir sekmede bir sunucuya sağ tıklayın.
+Asking Steam which servers your friends are on...	Steam'e arkadaşlarınızın hangi sunucularda olduğu soruluyor...
+Steam isn't running or isn't logged in. Start Steam to see the servers your friends are on.	Steam çalışmıyor veya giriş yapılmamış. Arkadaşlarınızın sunucularını görmek için Steam'i başlatın.
+%d of your friends %s in Counter-Strike, but not on a server right now.	Counter-Strike'ta arkadaşınız: %d%s, ama şu an bir sunucuda değiller.
+None of your Steam friends is playing Counter-Strike on a server right now (%d online).	Steam arkadaşlarınızdan hiçbiri şu an bir sunucuda Counter-Strike oynamıyor (çevrimiçi: %d).
+The Steam helper didn't answer. Is Steam running? Restart the game if it keeps happening.	Steam yardımcısı yanıt vermedi. Steam çalışıyor mu? Tekrarlarsa oyunu yeniden başlatın.
+Last played	Son oynama
+Connect to server	Sunucuya bağlan
+Refresh server	Sunucuyu yenile
+Copy IP address	IP adresini kopyala
+Add server to blacklist	Sunucuyu kara listeye ekle
+Blacklist every server on this IP	Bu IP'deki tüm sunucuları kara listeye al
+Nothing matches. Type part of a command's or setting's name.	Eşleşen yok. Bir komutun veya ayarın adının bir kısmını yazın.
+(alias)	(takma ad)
+Error	Hata
+ERROR	HATA
+Warning	Uyarı
+This engine doesn't share its console text.	Bu motor konsol metnini paylaşmıyor.
+Copy	Kopyala
+Copy all	Tümünü kopyala
+Clear console	Konsolu temizle
+Console	Konsol
+Submit	Gönder
+Commands	Komutlar
+Muted	Sessiz
+Current players - %s1	Mevcut oyuncular - %s1
+Current players	Mevcut oyuncular
+Unmute in-game voice	Oyun içi sesi aç
+Mute in-game voice	Oyun içi sesi kapat
+Player name	Oyuncu adı
+Properties	Özellikler
+Really disconnect?	Gerçekten ayrılınsın mı?
+Name:	Ad:
+IP Address:	IP adresi:
+Game:	Oyun:
+Map:	Harita:
+Players:	Oyuncular:
+Valve Anti-Cheat:	Valve Anti-Cheat:
+Latency:	Gecikme:
+Downloads:	İndirmeler:
+Player Name	Oyuncu adı
+Score	Skor
+Time	Süre
+Server rules	Sunucu kuralları
+Value	Değer
+Join Game	Oyuna katıl
+Join as soon as a slot is free	Yer açılır açılmaz katıl
+%d / %d  (%d bots)	%d / %d  (%d bot)
+Not known yet (the server sends it when you join)	Henüz bilinmiyor (sunucu bunu katılınca gönderir)
+%s  (not a web address: from the game server)	%s  (web adresi değil: oyun sunucusundan)
+Asking the server for its players%s	Sunucuya oyuncuları soruluyor%s
+Asking the server for its settings%s	Sunucuya ayarları soruluyor%s
+measuring%s	ölçülüyor%s
+Join as soon as a slot is free - waiting%s	Yer açılır açılmaz katıl - bekleniyor%s
+No answer from the server (it may be down or not answer queries)	Sunucudan yanıt yok (kapalı olabilir ya da sorgulara yanıt vermiyor olabilir)
+Nobody is playing on this server	Bu sunucuda kimse oynamıyor
+The server didn't send its settings	Sunucu ayarlarını göndermedi
+Server rules (%d)	Sunucu kuralları (%d)
+Yellow	Sarı
+Light blue	Açık mavi
+> press a key <	> bir tuşa basın <
+Mouse left	Fare sol
+Mouse right	Fare sağ
+Mouse middle	Fare orta
+Mouse 4	Fare 4
+Mouse 5	Fare 5
+Wheel up	Tekerlek yukarı
+Wheel down	Tekerlek aşağı
+SPACE	BOŞLUK
+The name other players see. Servers may add a number if someone already uses it.	Diğer oyuncuların gördüğü ad. Başkası kullanıyorsa sunucu bir sayı ekleyebilir.
+Sent only to the servers you join, for admin or VIP rights (setinfo _pw). Leave empty if you have none.	Yalnızca katıldığınız sunuculara, yönetici veya VIP hakları için gönderilir (setinfo _pw). Yoksa boş bırakın.
+How big the standard crosshair is. Auto picks by screen size.	Standart nişangâhın boyutu. Otomatik, ekran boyutuna göre seçer.
+The standard crosshair's color.	Standart nişangâhın rengi.
+Draws the crosshair see-through, blended with the picture behind it.	Nişangâhı yarı saydam, arkasındaki görüntüyle karışık çizer.
+Use your own crosshair shape below instead of the standard one.	Standart yerine aşağıdaki kendi nişangâh şeklinizi kullanın.
+How long each line of your crosshair is.	Nişangâhınızın her çizgisinin uzunluğu.
+How far the lines start from the middle.	Çizgilerin ortadan ne kadar uzakta başladığı.
+How thick the lines are.	Çizgilerin kalınlığı.
+A dot in the middle.	Ortada bir nokta.
+No top line (a T shape).	Üst çizgi yok (T şekli).
+A dark outline, easier to see on bright walls.	Koyu bir dış çizgi, parlak duvarlarda daha kolay görünür.
+The crosshair opens when you move and shoot, like the standard one.	Nişangâh hareket edip ateş ederken açılır, standart olan gibi.
+How near or far your weapon looks in your hands.	Silahınızın elinizde ne kadar yakın veya uzak göründüğü.
+Moves your weapon left or right.	Silahınızı sola veya sağa kaydırır.
+Moves your weapon back or forward.	Silahınızı geriye veya ileriye kaydırır.
+Moves your weapon down or up.	Silahınızı aşağı veya yukarı kaydırır.
+How the weapon sways while you walk.	Yürürken silahın nasıl sallandığı.
+The weapon trails a little behind when you turn.	Dönerken silah biraz geriden gelir.
+AUG and SG 552 zoom in smoothly instead of at once. Sniper scopes stay instant.	AUG ve SG 552 bir anda değil yumuşakça yakınlaşır. Keskin nişancı dürbünleri anında kalır.
+Moving the mouse forward looks down instead of up.	Fareyi ileri itmek yukarı yerine aşağı baktırır.
+Smooths the mouse by averaging two frames. Adds a little delay.	Fareyi iki karenin ortalamasıyla yumuşatır. Biraz gecikme ekler.
+Reads the mouse directly: the Mac's pointer speed and acceleration don't change your aim.	Fare doğrudan okunur: Mac'in imleç hızı ve ivmesi nişanınızı değiştirmez.
+Sends your moves 100 times a second, like Steam's CS (off: 72).	Hareketlerinizi saniyede 100 kez gönderir, Steam'deki CS gibi (kapalı: 72).
+How far the view turns for each move of the mouse.	Farenin her hareketinde görüşün ne kadar döndüğü.
+Volume of the game's sounds.	Oyun seslerinin düzeyi.
+Volume of the music.	Müziğin düzeyi.
+Volume of the suit voice (Half-Life). Counter-Strike doesn't use it.	Giysi sesinin düzeyi (Half-Life). Counter-Strike kullanmaz.
+Sound quality. High mixes the sounds more smoothly.	Ses kalitesi. Yüksek, sesleri daha yumuşak karıştırır.
+Silences radio messages ("Fire in the hole", the Z / X / C menus).	Telsiz mesajlarını susturur ("Fire in the hole", Z / X / C menüleri).
+Smooths the jagged edges of objects. Higher looks better but costs FPS. Used from the next start.	Nesnelerin tırtıklı kenarlarını yumuşatır. Yüksek daha iyi görünür ama FPS'e mal olur. Sonraki başlatmada geçerli.
+Play in a window instead of full screen.	Tam ekran yerine pencerede oyna.
+On wide screens you see more at the sides instead of the picture being cut at the top and bottom.	Geniş ekranlarda görüntü üstten ve alttan kesilmek yerine yanlarda daha fazlasını görürsünüz.
+Waits for the screen before showing each frame: no tearing, but FPS stops at the screen's rate (60 on most Macs).	Her kareden önce ekranı bekler: yırtılma olmaz ama FPS ekranın hızında durur (çoğu Mac'te 60).
+Better lighting and textures. Uses more of the graphics card.	Daha iyi ışık ve dokular. Ekran kartını daha çok kullanır.
+Makes the whole picture brighter.	Tüm görüntüyü daha parlak yapar.
+Lifts dark areas without making bright ones brighter.	Parlak yerleri parlatmadan karanlık yerleri aydınlatır.
+Rain and snow on maps that have them.	Olan haritalarda yağmur ve kar.
+How long dead bodies stay on the ground.	Cesetlerin yerde ne kadar kaldığı.
+Everyone on a team looks the same (the models picked below). Easier to see who is who.	Takımdaki herkes aynı görünür (aşağıda seçilen modeller). Kimin kim olduğunu görmek kolaylaşır.
+The model every terrorist gets with the setting above.	Yukarıdaki ayarla her teröristin aldığı model.
+The model every counter-terrorist gets with the setting above.	Yukarıdaki ayarla her terörle mücadele askerinin aldığı model.
+Hear other players' voices and talk with your microphone.	Diğer oyuncuların seslerini duyun ve mikrofonunuzla konuşun.
+Makes your microphone twice as loud.	Mikrofonunuzu iki kat daha yüksek yapar.
+How loud your voice is for the others.	Sesinizin diğerlerine ne kadar yüksek geldiği.
+How loud other players' voices are for you.	Diğer oyuncuların seslerinin size ne kadar yüksek geldiği.
+While someone talks, the game's sounds go down to half so you hear them better.	Biri konuşurken oyunun sesleri yarıya iner, onu daha iyi duyarsınız.
+Size of the health, money and ammo numbers.	Can, para ve cephane sayılarının boyutu.
+Color of the health, money, ammo and timer.	Can, para, cephane ve sayacın rengi.
+Size of the HUD text: chat, kill messages and names.	HUD metninin boyutu: sohbet, öldürme mesajları ve adlar.
+How dark the game gets behind the menu while you play.	Oynarken menünün arkasında oyunun ne kadar karardığı.
+Extra fine detail on walls and floors, where the map has it.	Haritada varsa duvarlarda ve zeminlerde ekstra ince ayrıntı.
+While you play, F1-F12 are game keys. The Mac's volume and brightness keys then need fn (or Cmd).	Oynarken F1-F12 oyun tuşlarıdır. Mac'in ses ve parlaklık tuşları o zaman fn (veya Cmd) ister.
+Chat in the console shows team colors and green like in the game.	Konsoldaki sohbet, oyundaki gibi takım renklerini ve yeşili gösterir.
+The buy menu shows each weapon in 3D. Drag it with the mouse to turn it.	Satın alma menüsü her silahı 3D gösterir. Döndürmek için fareyle sürükleyin.
+A small panel under the radar with FPS, the slowest frame, ping and packet loss.	Radarın altında FPS, en yavaş kare, ping ve paket kaybını gösteren küçük bir panel.
+Servers see your real Steam ID. Steam must be running. At your own risk: see the warning.	Sunucular gerçek Steam ID'nizi görür. Steam çalışıyor olmalı. Riski size ait: uyarıya bakın.
+Where the Internet tab's server list comes from. See "How it works".	İnternet sekmesinin sunucu listesinin nereden geldiği. "Nasıl çalışır"a bakın.
+How many kill messages show at once.	Aynı anda kaç öldürme mesajı görünür.
+Your own kills and deaths get a dark bar so you spot them.	Kendi öldürmeleriniz ve ölümleriniz fark edilsin diye koyu bir şerit alır.
+Shows who helped with a kill, when the server sends it.	Sunucu gönderiyorsa öldürmeye kimin yardım ettiğini gösterir.
+How much of the map the radar shows.	Radarın haritanın ne kadarını gösterdiği.
+What the radar shows under the dots: nothing, the map's overview picture, or a map drawn by the game.	Radarın noktaların altında gösterdiği: hiçbir şey, haritanın genel görünümü ya da oyunun çizdiği bir harita.
+Teammates' names next to their dots.	Takım arkadaşlarının adları noktalarının yanında.
+A small health bar under each teammate's dot, when the server sends it.	Sunucu gönderiyorsa her takım arkadaşının noktası altında küçük bir can çubuğu.
+An X where a teammate died.	Bir takım arkadaşının öldüğü yerde bir X.
+Discord shows your map, server and its address, so friends can join you. Needs an App ID (see How?).	Discord haritanızı, sunucuyu ve adresini gösterir, arkadaşlarınız size katılabilir. App ID gerekir (Nasıl?'a bakın).
+The Application ID of your Discord application. See How?	Discord uygulamanızın Application ID'si. Nasıl?'a bakın
+Loads custom content from the cstrike_addon folder.	cstrike_addon klasöründen özel içerik yükler.
+The HD models (cstrike_hd) or the original ones.	HD modeller (cstrike_hd) veya orijinalleri.
+Lock	Kilit
+Extras	Ekstralar
+Content lock	İçerik kilidi
+Hides blood and gore (for younger players). Set a password: the lock can only be turned off with it.	Kanı ve vahşeti gizler (küçük oyuncular için). Bir şifre belirleyin: kilit yalnızca onunla kapatılabilir.
+Game content	Oyun içeriği
+Allow custom addon content	Özel addon içeriğine izin ver
+Enable original models	Orijinal modelleri aç
+Note: changing some content options will cause the game to exit and restart.	Not: bazı içerik seçeneklerini değiştirmek oyunun kapanıp yeniden başlamasına neden olur.
+Language	Dil
+Spray color	Sprey rengi
+Import image...	Resim içe aktar...
+Auto-size	Otomatik
+Small	Küçük
+Medium	Orta
+Large	Büyük
+Crosshair color	Nişangâh rengi
+Enable HD models	HD modelleri aç
+Admin / VIP password	Yönetici / VIP şifresi
+Find:	Bul:
+Mac tip: hold Cmd for the Mac's keys (Cmd+Tab, Cmd+Q, Cmd+F10 mute, Cmd+F11/F12 volume). Without Cmd all keys are the game's.	Mac ipucu: Mac tuşları için Cmd'yi basılı tutun (Cmd+Tab, Cmd+Q, Cmd+F10 sessiz, Cmd+F11/F12 ses). Cmd olmadan tüm tuşlar oyunundur.
+Press a key or button to bind to this action.	Bu eyleme atamak için bir tuşa veya düğmeye basın.
+Mac tip: with Raw input on, the Mac's pointer speed and acceleration don't change your aim: set it here only. For the same feel in the menus too, turn off acceleration: System Settings > Mouse > Advanced > Pointer acceleration (trackpad: System Settings > Trackpad > Tracking speed).	Mac ipucu: ham giriş açıkken Mac'in imleç hızı ve ivmesi nişanınızı değiştirmez: yalnızca burada ayarlayın. Menülerde de aynı his için ivmeyi kapatın: Sistem Ayarları > Fare > İleri Düzey > İmleç ivmesi (izleme dörtgeni: Sistem Ayarları > İzleme Dörtgeni > İzleme hızı).
+Mute radio messages	Telsiz mesajlarını sustur
+Metal (ANGLE, testing)	Metal (ANGLE, test)
+Smoothing	Yumuşatma
+Off	Kapalı
+Normal (4:3)	Normal (4:3)
+Widescreen (16:9)	Geniş ekran (16:9)
+Widescreen (16:10)	Geniş ekran (16:10)
+Wait for vertical sync	Dikey eşitlemeyi bekle
+High quality picture (uses more GPU)	Yüksek kaliteli görüntü (GPU'yu daha çok kullanır)
+In the game	Oyunda
+Weather (rain, snow)	Hava (yağmur, kar)
+Bodies stay	Cesetler kalır
+A few seconds	Birkaç saniye
+Everyone looks the same:	Herkes aynı görünür:
+Terrorists	Teröristler
+Counter-T.	Terörle müc.
+Turn the game down while someone talks	Biri konuşurken oyunun sesini kıs
+HUD and menus	HUD ve menüler
+HUD size	HUD boyutu
+Like Windows (auto)	Windows'taki gibi (otomatik)
+Small (screen pixels)	Küçük (ekran pikselleri)
+HUD color	HUD rengi
+HUD text size	HUD metin boyutu
+Darken the game behind the menu	Menünün arkasında oyunu karart
+While playing	Oynarken
+While playing, top row keys are F1-F12 (volume etc. need fn)	Oynarken üst sıra tuşları F1-F12'dir (ses vb. fn ister)
+Chat in the console in its colors (team, green)	Konsolda sohbet kendi renklerinde (takım, yeşil)
+Buy menu: the weapons in 3D (drag to turn them)	Satın alma menüsü: silahlar 3D (döndürmek için sürükleyin)
+FPS and ping (small, under the radar)	FPS ve ping (küçük, radarın altında)
+Servers and Steam	Sunucular ve Steam
+Log in to servers with my Steam account (Steam must be running)	Sunuculara Steam hesabımla giriş yap (Steam çalışıyor olmalı)
+Steam login: at your own risk	Steam girişi: riski size ait
+This logs you in to servers with your real Steam account, so they see your own Steam ID.\n\nThis game is not made or supported by Valve. Steam can see your account playing Counter-Strike with a game that isn't Valve's, and that could get the account a VAC ban - on every VAC-secured game it owns, for good. We know of no such ban, but nobody can promise it won't happen.\n\nIf your Steam account matters to you, leave this off: most servers let you in without it.	Bu, sunuculara gerçek Steam hesabınızla giriş yapar, böylece kendi Steam ID'nizi görürler.\n\nBu oyun Valve tarafından yapılmamıştır ve desteklenmez. Steam, hesabınızın Valve'a ait olmayan bir oyunla Counter-Strike oynadığını görebilir ve bu, hesaba VAC yasağı getirebilir - sahip olduğu her VAC korumalı oyunda, kalıcı olarak. Böyle bir yasak bilmiyoruz ama kimse olmayacağına söz veremez.\n\nSteam hesabınız sizin için önemliyse bunu kapalı bırakın: çoğu sunucu onsuz da içeri alır.
+Turn it on	Aç
+Server list from	Sunucu listesi kaynağı
+Automatic (recommended)	Otomatik (önerilir)
+Ready-made list (our server / GitHub)	Hazır liste (sunucumuz / GitHub)
+Build my own (needs a key)	Kendim oluşturayım (anahtar gerekir)
+Tsarvar's master (ms.tsarvar.com)	Tsarvar'ın ana sunucusu (ms.tsarvar.com)
+From a web address (below)	Bir web adresinden (aşağıda)
+Steam Web API key	Steam Web API anahtarı
+Get a key	Anahtar al
+How it works	Nasıl çalışır
+List web address	Liste web adresi
+Server list	Sunucu listesi
+Weapon in your hands	Elinizdeki silah
+Near / far	Yakın / uzak
+Left / right	Sol / sağ
+Back / fwd	Geri / ileri
+Down / up	Aşağı / yukarı
+Walking	Yürürken
+Swings (original)	Sallanır (orijinal)
+Side to side	Yandan yana
+Steady	Sabit
+Turning	Dönerken
+Stays (original)	Yerinde kalır (orijinal)
+Sways a little	Biraz sallanır
+Sways more	Daha çok sallanır
+Zoom	Yakınlaştırma
+At once (original)	Anında (orijinal)
+Smooth (AUG, SG 552)	Yumuşak (AUG, SG 552)
+As original	Orijinal gibi
+Share these settings	Bu ayarları paylaş
+Copy my code	Kodumu kopyala
+Paste a code	Kod yapıştır
+My own shape:	Kendi şeklim:
+Length	Uzunluk
+T shape	T şekli
+Outline	Dış çizgi
+Opens	Açılır
+Kill messages	Öldürme mesajları
+Lines at most	En çok satır
+Dark bar on your own	Kendinize koyu şerit
+Who helped (if sent)	Kim yardım etti (gönderilirse)
+Radar	Radar
+Original	Orijinal
+Closer (1.5x)	Daha yakın (1,5x)
+Closest (2x)	En yakın (2x)
+Wider (0.75x)	Daha geniş (0,75x)
+Off (original)	Kapalı (orijinal)
+Map picture	Harita resmi
+Drawn by the game	Oyunun çizdiği
+Names	Adlar
+Health	Can
+X fallen	Ölenlere X
+Show my game in Discord	Oyunumu Discord'da göster
+How?	Nasıl?
+Your game in Discord	Oyununuz Discord'da
+Discord shows a game only through an "application" made on its website. None comes with this game: you make your own. It is free and takes a minute.\n\n1. Open discord.com/developers/applications and log in.\n2. Click "New Application" and name it Counter-Strike (your friends see "Playing Counter-Strike").\n3. Copy its Application ID (a long number) and paste it in the App ID box here.\n4. Tick "Show my game in Discord" and press Apply. The Discord app must be running.\n\nDiscord then shows the server's name, the map, the server's address (a friend types connect and the address in the console to join you), how many play and for how long. The ID is not secret: it only names the game.	Discord bir oyunu yalnızca kendi sitesinde yapılmış bir "uygulama" ile gösterir. Bu oyunla birlikte gelmez: kendiniz yaparsınız. Ücretsizdir ve bir dakika sürer.\n\n1. discord.com/developers/applications adresini açın ve giriş yapın.\n2. "New Application"a tıklayın ve adını Counter-Strike koyun (arkadaşlarınız "Counter-Strike oynuyor" görür).\n3. Application ID'sini (uzun bir sayı) kopyalayın ve buradaki App ID kutusuna yapıştırın.\n4. "Oyunumu Discord'da göster"i işaretleyip Uygula'ya basın. Discord uygulaması çalışıyor olmalı.\n\nDiscord sonra sunucunun adını, haritayı, sunucunun adresini (bir arkadaş size katılmak için konsola connect ve adresi yazar), kaç kişinin ne kadar süredir oynadığını gösterir. ID gizli değildir: yalnızca oyunu adlandırır.
+Copied. Send it to a friend: they paste it here.	Kopyalandı. Bir arkadaşa gönderin: buraya yapıştırsın.
+Taken from the code.	Koddan alındı.
+No code on the clipboard (it starts with CS16-).	Panoda kod yok (CS16- ile başlar).
+None on this screen	Bu ekranda yok
+%d x %d (now)	%d x %d (şimdi)
+Classic (yellow)	Klasik (sarı)
+White	Beyaz
+Press the key or mouse button for %s (%s). Esc or a click elsewhere cancels.	%s (%s) için tuşa veya fare düğmesine basın. Esc veya başka yere tıklamak iptal eder.
+Console: %s "%s"	Konsol: %s "%s"
+Back to the default ("%.40s")	Varsayılana dön ("%.40s")
+Back to the default	Varsayılana dön
+(none)	(yok)
+%s has no %s now.	%s artık %s içermiyor.
+%s is already a key for %s.	%s zaten %s için bir tuş.
+%s was the key for %s: now it is %s.%s	%s, %s için tuştu: şimdi %s.%s
+ That action has no key now.	 O eylemin artık tuşu yok.
+%s now has %s as its %s.	%s artık %s tuşuna %s olarak sahip.
+%s has no key now.	%s artık tuşa sahip değil.
+Unlock	Kilidi aç
+The content lock is ON: blood is hidden. Enter the password to turn it off.	İçerik kilidi AÇIK: kan gizli. Kapatmak için şifreyi girin.
+The content lock is off. Enter a password to turn it on.	İçerik kilidi kapalı. Açmak için bir şifre girin.
+Type a password first.	Önce bir şifre yazın.
+Wrong password: the content lock stays on.	Yanlış şifre: içerik kilidi açık kalır.
+Go back to the previous menu	Önceki menüye dön
+Video options	Görüntü seçenekleri
+Set video options such as screen size, gamma and image quality.	Ekran boyutu, gama ve görüntü kalitesi.
+Video modes	Görüntü modları
+Set video modes and configure 3D accelerators.	Görüntü modları ve 3D hızlandırıcılar.
+Go back to the previous menu.	Önceki menüye dön.
+Keep this resolution? %i seconds remaining	Bu çözünürlük kalsın mı? %i saniye kaldı
+Windowed	Pencere
+Fullscreen	Tam ekran
+Borderless	Kenarlıksız
+Restart the game to apply changes	Değişiklikleri uygulamak için oyunu yeniden başlatın
+Window mode	Pencere modu
+Screen size	Ekran boyutu
+Detail textures	Ayrıntı dokuları
+Use VBO	VBO kullan
+Water ripples	Su dalgaları
+Overbrights	Aşırı parlaklık
+Texture filtering	Doku filtreleme
+Auto scale HUD	HUD'u otomatik ölçekle
+^1WARNING: This is an experimental option and turning it on might break mods!^7\n\nReload the game or reconnect to the server to apply the settings.	^1UYARI: Bu deneysel bir seçenektir ve açmak modları bozabilir!^7\n\nAyarları uygulamak için oyunu yeniden yükleyin veya sunucuya yeniden bağlanın.
+Not supported on your GPU	Ekran kartınızda desteklenmiyor
+Example	Örnek
+Auto buy ammo	Cephaneyi otomatik satın al
+This server's message is a web page:\n\n%s	Bu sunucunun mesajı bir web sayfası:\n\n%s
+Open in browser	Tarayıcıda aç
+click to copy	kopyalamak için tıklayın
+has Steam account; 	Steam hesabı var; 
+no bot servers; 	botlu sunucu yok; 
+%d countries hidden; 	%d ülke gizli; 
+Helps aim at enemies. Only in single player; servers decide for themselves.	Düşmanlara nişan almaya yardım eder. Yalnızca tek oyunculuda; sunucular kendisi karar verir.
+Off smooths textures; on shows sharp, blocky pixels like old software mode.	Kapalı dokuları yumuşatır; açık, eski yazılım modu gibi keskin, köşeli pikseller gösterir.
+(100 frames/s like Steam CS; off = old 72)	(Steam'deki CS gibi saniyede 100 kare; kapalı = eski 72)
+Game Info - %game%	Oyun bilgisi - %game%
+Logging in with your Steam account	Steam hesabınla giriş yapılıyor
+Contacting the server	Sunucuyla bağlantı kuruluyor
+Steam isn't available: joining without it	Steam kullanılamıyor: Steam olmadan katılınıyor
+Server answered: getting server info (map, players, list of files)	Sunucu yanıt verdi: sunucu bilgisi alınıyor (harita, oyuncular, dosya listesi)
+Loading the map	Harita yükleniyor
+Map loaded: waiting for the server to put you in the game	Harita yüklendi: sunucunun seni oyuna alması bekleniyor
+Checking which of the server's files you need	Sunucunun hangi dosyalarına ihtiyacın olduğu kontrol ediliyor
+Contacting the server: no answer yet, asking again (try %d)	Sunucuyla bağlantı kuruluyor: henüz yanıt yok, yeniden soruluyor (deneme %d)
+Files missing on the server's download site: %d (skipped, the game plays without them)	Sunucunun indirme sitesinde eksik dosya: %d (atlandı, oyun onlarsız çalışır)
+This step %d s, joining %d s	Bu adım %d sn, katılma %d sn
+%d:%02d remaining	%d:%02d kaldı
+%d s remaining	%d sn kaldı
+The Internet tab lists real Counter-Strike 1.6 servers.\n\nSteam's own list is full of fakes - servers that pretend to have players, or the same server copied under many names. So this game uses a cleaned-up list instead. The "Server list from" setting picks how you get it:\n\n1. Automatic (recommended): if you have set a Steam key (below), your Mac builds the list itself; if not, it downloads our ready-made list. If the key ever fails, it falls back to the ready-made list.\n\n2. Ready-made list: always download our list - kept updated with the fakes removed and published on our server, with a GitHub mirror as backup. Nothing to set up.\n\n3. Build my own: your Mac asks Steam directly and strips the fakes itself, once a day. Needs a free Steam Web API key - click "Get a key", sign in with Steam, type any name (for example localhost), agree, and paste the key here.\n\n4. Tsarvar's master: the list of the classic master server ms.tsarvar.com, fetched at every start, with the servers that show fake signs hidden.\n\n5. From a web address: any list on the web - one ip:port per line, or a JSON list with an "address" (ip:port) for each server. Type the address in "List web address".\n\nWhile you browse, the game also probes servers and hides any that still look fake. The ticks below the list can also hide bot servers and the countries you choose.\n\nIf a download fails - our server and the GitHub mirror both unreachable, or no internet - the game keeps the last list it had, so the Internet tab is never empty. A brand-new install that has no list yet uses a built-in list that ships with the game. Servers that stop answering for two weeks drop off.	İnternet sekmesi gerçek Counter-Strike 1.6 sunucularını listeler.\n\nSteam'in kendi listesi sahtelerle dolu: oyuncusu varmış gibi görünen sunucular ya da birçok adla kopyalanmış aynı sunucu. Bu yüzden bu oyun temizlenmiş bir liste kullanır. "Sunucu listesi kaynağı" ayarı listeyi nasıl alacağını seçer:\n\n1. Otomatik (önerilir): bir Steam anahtarı girdiysen (aşağıda) Mac listeyi kendisi oluşturur; girmediysen hazır listemizi indirir. Anahtar çalışmazsa hazır listeye döner.\n\n2. Hazır liste: her zaman listemizi indir; sahteleri ayıklanarak güncel tutulur, sunucumuzda yayınlanır, yedek olarak GitHub'da bir kopyası vardır. Ayarlanacak bir şey yok.\n\n3. Kendim oluşturayım: Mac doğrudan Steam'e sorar ve sahteleri kendisi ayıklar, günde bir kez. Ücretsiz bir Steam Web API anahtarı gerekir: "Anahtar al"a tıkla, Steam ile giriş yap, herhangi bir ad yaz (örneğin localhost), kabul et ve anahtarı buraya yapıştır.\n\n4. Tsarvar'ın ana sunucusu: klasik ana sunucu ms.tsarvar.com'un listesi, her açılışta alınır; sahte belirtisi gösteren sunucular gizlenir.\n\n5. Bir web adresinden: web'deki herhangi bir liste; her satırda bir ip:port ya da her sunucu için bir "address" (ip:port) içeren bir JSON listesi. Adresi "Liste web adresi"ne yaz.\n\nSen gezinirken oyun sunucuları ayrıca yoklar ve hâlâ sahte görünenleri gizler. Listenin altındaki kutular bot sunucularını ve seçtiğin ülkeleri de gizleyebilir.\n\nBir indirme başarısız olursa (sunucumuza ve GitHub kopyasına ulaşılamıyorsa ya da internet yoksa) oyun elindeki son listeyi tutar, yani İnternet sekmesi asla boş kalmaz. Henüz listesi olmayan yeni bir kurulum, oyunla gelen yerleşik listeyi kullanır. İki hafta yanıt vermeyen sunucular listeden düşer.
+(every server with this in its name)	(adında bu geçen her sunucu)
+How to spot a fake server	Sahte sunucu nasıl anlaşılır
+Fake servers make the list look busy and pull you in with made-up players. Signs to watch for:\n\n- A generic name full of flashy symbols, or a mod's name instead of a real server name.\n\n- The list shows players, but when you join it says the server is full, or sends you to another server.\n\n- Nobody chats or talks on voice. Chat messages are generic, and nobody answers your questions.\n\n- Every enemy plays the same way, with the same skill: bots made to look like people.\n\n- Player names are random or generic, or the same names show up on many servers.\n\nThis game already hides many fakes. Found another one? Right-click it in the list and choose "Add server to blacklist": it goes to the Blacklist tab, where you can also take it out again.	Sahte sunucular listeyi kalabalık gösterir ve seni uydurma oyuncularla içeri çeker. Dikkat edilecek işaretler:\n\n- Gösterişli sembollerle dolu sıradan bir ad ya da gerçek bir sunucu adı yerine bir modun adı.\n\n- Listede oyuncular görünür ama katılınca sunucunun dolu olduğu söylenir ya da başka bir sunucuya gönderilirsin.\n\n- Kimse yazmaz, sesli konuşmaz. Sohbet mesajları sıradandır ve kimse sorularına cevap vermez.\n\n- Bütün düşmanlar aynı şekilde, aynı beceriyle oynar: insan gibi gösterilen botlar.\n\n- Oyuncu adları rastgele ya da sıradandır veya aynı adlar birçok sunucuda görünür.\n\nBu oyun zaten birçok sahte sunucuyu gizler. Bir tane daha mı buldun? Listede ona sağ tıkla ve "Sunucuyu kara listeye ekle"yi seç: Kara liste sekmesine gider, oradan geri de alabilirsin.
+How to spot a fake server?	Sahte sunucu nasıl anlaşılır?

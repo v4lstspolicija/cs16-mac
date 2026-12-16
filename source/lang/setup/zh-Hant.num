@@ -1,0 +1,79 @@
+1	Counter-Strike 安裝
+2	Counter-Strike Mac 版
+3	把遊戲檔案放到遊戲需要的位置。大約需要一分鐘。你的設定永遠不會被更改。
+4	你的遊戲檔案在哪裡？
+5	這台 Mac 上的 Steam
+6	已包含在此下載中
+7	遊戲檔案（.zip 或資料夾）
+8	其他資料夾
+9	選擇 .zip…
+10	選擇資料夾…
+11	下載
+12	尋找 Steam…
+13	下載…
+14	取消
+15	新增到 Steam…
+16	可選：把 Counter-Strike 加入你的 Steam 庫，這樣可以從 Steam 啟動並顯示你正在遊戲。如果 Steam 已開啟，它會短暫關閉後重新開啟。
+17	語言
+18	遊戲也會以這個語言啟動。之後可以在遊戲中更改：選項 > 多人遊戲 > 語言。
+19	音樂：開
+20	下一首 ▸
+21	退出
+22	安裝
+23	已找到。Counter-Strike 已安裝在 Steam 中。遊戲中會開啟 Steam 登入。
+24	在這台 Mac 上未找到。如果你在 Steam 上擁有 Counter-Strike，「下載…」會從那裡取得。
+25	所有內容都已包含，無需其他東西。
+26	音樂：關
+27	就緒：%@（資料夾）
+28	就緒：%@
+29	遊戲檔案包（下載），或 Half-Life / CS 1.6 資料夾，來自 Windows 的也可以。
+30	遊戲檔案包（.zip），或 Half-Life / CS 1.6 資料夾，來自 Windows 的也可以。
+31	就緒。點選「安裝」。
+32	選擇你的遊戲檔案所在位置。
+33	選擇 Counter-Strike 遊戲檔案包（.zip）
+34	選擇 Steam 的 Half-Life 資料夾（steamapps/common/Half-Life），或包含它的 Steam 庫資料夾
+35	就緒：%@。遊戲中會開啟 Steam 登入。
+36	那裡沒有 Counter-Strike。請選擇 Half-Life 資料夾（裡面有「cstrike」和「valve」）。
+37	選擇 Half-Life（或 Counter-Strike 1.6）資料夾：裡面有「cstrike」和「valve」的那個
+38	該資料夾中沒有 Counter-Strike（需要「cstrike」和「valve」）。
+39	這裡的 Steam 非 Steam 遊戲列表看起來不尋常：請在 Steam 中手動新增 Counter-Strike（遊戲 > 新增非 Steam 遊戲）。
+40	無法寫入 Steam 的非 Steam 遊戲列表。
+41	這台 Mac 上還沒有 Steam 帳戶：請先登入一次 Steam，然後重試。
+42	Steam 將短暫關閉
+43	Steam 只有在關閉時才會把新遊戲加入列表。之後會立即重新開啟。
+44	新增到 Steam
+45	正在關閉 Steam…
+46	正在新增…
+47	Steam 沒有關閉。請自行退出 Steam（Steam > 退出 Steam），然後再次點選「新增到 Steam」。
+48	已新增！Counter-Strike 現在在你的 Steam 庫中（在「非 Steam」下）。
+49	Counter-Strike 已經在你的 Steam 庫中。
+50	從 Steam 下載
+51	正在停止…
+52	適用於在 Steam 上擁有 Counter-Strike 的玩家。\n\n正在取得下載工具（DepotDownloader，32 MB）…
+53	Steam 沒有發送 Counter-Strike 檔案。請稍後再試。
+54	無法建立臨時資料夾。
+55	可用空間不足：下載和遊戲需要約 2.5 GB。
+56	無法從 GitHub 下載工具。請檢查網路連線。
+57	下載的工具不是預期的那個，因此沒有啟動。
+58	無法儲存工具。
+59	無法解壓工具。
+60	無法在這台 Mac 上啟動工具。
+61	適用於在 Steam 上擁有 Counter-Strike 的玩家。\n\n1. 在手機上開啟 Steam 應用程式\n2. 點按 Steam 令牌，然後點按「掃描QR 碼」\n3. 對準此QR 碼並確認\n\n這裡不需要輸入使用者名稱或密碼，登入資訊也不會儲存。
+62	正在等待 Steam 應用程式…
+63	這個 Steam 帳戶沒有 Counter-Strike。
+64	已登入。Steam 正在發送遊戲檔案（約 350 MB）。\n\n之後會自動複製到位。
+65	正在下載… %d%%
+66	Steam 下載已停止：%@
+67	正在解壓檔案包…
+68	完成！Counter-Strike 已就緒。
+69	點選「開始遊戲」即可開始。下次直接開啟 Counter-Strike 就行。
+70	開始遊戲
+71	關閉
+72	這個 .zip 不是 Counter-Strike 遊戲檔案包（或已損壞）。請重新下載。
+73	無法複製 %@：%@
+74	無法寫入 %@
+75	正在複製… %llu / %llu MB
+76	缺少部分遊戲檔案（沒有 cstrike/liblist.gam）。請選擇其他位置。
+77	退出安裝
+78	Steam 登入：風險自負
+79	伺服器會看到你真實的 Steam ID。本遊戲並非由 Valve 製作或支援：Steam 可能會看到你在用非 Valve 的遊戲玩 Counter-Strike，這可能導致你的帳號被 VAC 封鎖——涉及它擁有的每一款受 VAC 保護的遊戲，而且是永久的。我們沒聽說過這樣的情況，但沒人能保證不會發生。關閉 Steam 登入：遊戲中的「選項 > 額外」。

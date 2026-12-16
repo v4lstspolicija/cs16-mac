@@ -1,0 +1,79 @@
+1	Counter-Strike Setup
+2	Counter-Strike for Mac
+3	This puts the game files where the game needs them. It takes about a minute. Your settings are never changed.
+4	Where are your game files?
+5	Steam on this Mac
+6	Included with this download
+7	Game files (.zip or folder)
+8	Another folder
+9	Choose .zip…
+10	Choose folder…
+11	Download
+12	Find Steam…
+13	Download…
+14	Cancel
+15	Add to Steam…
+16	Optional: puts Counter-Strike in your Steam library, so it starts from Steam and shows you as playing. If Steam is open, it closes for a moment and opens again.
+17	Language
+18	Also the language the game starts in. You can change it later in the game: Options > Multiplayer > Language.
+19	Music: on
+20	Next ▸
+21	Quit
+22	Install
+23	Found. Counter-Strike is installed in Steam. Steam login gets turned on in the game.
+24	Not found on this Mac. If you own Counter-Strike on Steam, Download… gets it from there.
+25	Everything is already inside. Nothing else needed.
+26	Music: off
+27	Ready: %@ (folder)
+28	Ready: %@
+29	The game files package (Download), or a Half-Life / CS 1.6 folder, also one from Windows.
+30	The game files package (.zip), or a Half-Life / CS 1.6 folder, also one from Windows.
+31	Ready. Click Install.
+32	Pick where your game files are.
+33	Pick the Counter-Strike game files package (.zip)
+34	Pick Steam's Half-Life folder (steamapps/common/Half-Life), or the Steam library folder it is in
+35	Ready: %@. Steam login gets turned on in the game.
+36	No Counter-Strike there. Pick the Half-Life folder (it has "cstrike" and "valve" in it).
+37	Pick the Half-Life (or Counter-Strike 1.6) folder: the one with "cstrike" and "valve" in it
+38	That folder has no Counter-Strike in it (it needs "cstrike" and "valve").
+39	Steam's list of non-Steam games looks unusual here: add Counter-Strike in Steam by hand (Games > Add a Non-Steam Game).
+40	Couldn't write Steam's list of non-Steam games.
+41	No Steam account on this Mac yet: log in to Steam once, then try again.
+42	Steam will close for a moment
+43	Steam only takes a new game in its list while it is closed. It opens again right after.
+44	Add to Steam
+45	Closing Steam…
+46	Adding…
+47	Steam didn't close. Quit Steam yourself (Steam > Quit Steam), then click Add to Steam again.
+48	Added! Counter-Strike is in your Steam library now (under Non-Steam).
+49	Counter-Strike is already in your Steam library.
+50	Download from Steam
+51	Stopping…
+52	For players who own Counter-Strike on Steam.\n\nGetting the download tool (DepotDownloader, 32 MB)…
+53	Steam sent no Counter-Strike files. Try again later.
+54	Couldn't make a temporary folder.
+55	Not enough free space: the download and the game need about 2.5 GB.
+56	Couldn't download the tool from GitHub. Check the internet connection.
+57	The downloaded tool isn't the one expected, so it was not started.
+58	Couldn't save the tool.
+59	Couldn't unpack the tool.
+60	Couldn't start the tool on this Mac.
+61	For players who own Counter-Strike on Steam.\n\n1. Open the Steam app on your phone\n2. Tap Steam Guard, then Scan a QR code\n3. Point it at this code and confirm\n\nNo name or password is typed here, and the login isn't kept.
+62	Waiting for the Steam app…
+63	This Steam account doesn't own Counter-Strike.
+64	Logged in. Steam is sending the game files (about 350 MB).\n\nThey are copied into place by themselves after that.
+65	Downloading… %d%%
+66	The Steam download stopped: %@
+67	Unpacking the package…
+68	Done! Counter-Strike is ready.
+69	Click Play to start. Next time just open Counter-Strike.
+70	Play
+71	Close
+72	That .zip isn't the Counter-Strike game files package (or it's damaged). Download it again.
+73	Couldn't copy %@: %@
+74	Couldn't write %@
+75	Copying… %llu of %llu MB
+76	Some game files are missing (no cstrike/liblist.gam). Pick another place.
+77	Quit Setup
+78	Steam login: at your own risk
+79	Servers see your real Steam ID. This game isn't made or supported by Valve: Steam can see you play Counter-Strike with a game that isn't Valve's, and that could get your account a VAC ban, on every VAC-protected game it has, forever. We know of no such case, but nobody can promise it won't happen. To turn Steam login off: Options > Extra in the game.

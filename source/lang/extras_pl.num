@@ -1,0 +1,513 @@
+1	Brak podglądu
+2	Skopiowano
+3	Wpisz, aby wyszukać
+4	Nic nie znaleziono
+5	Chroniony hasłem
+6	Są boty
+7	Tylko Steam: potrzebne logowanie przez Steam (Opcje > Dodatki)
+8	Anti-cheat (zabezpieczony VAC)
+9	Shift+klik: sortuj też według tej kolumny
+10	Anuluj
+11	Gotowe
+12	Celownik
+13	Włącz celownik broni
+14	Powrót widoku
+15	Widok „sprężynuje” z powrotem na wprost, gdy idziesz do przodu
+16	Strafe widokiem
+17	Razem z klawiszem widoku myszą ruchy w lewo i prawo dają strafe zamiast obrotu
+18	Urządzenia wejścia
+19	Mysz, sterowanie dotykowe
+20	Wyłącz efekty DSP
+21	Efekty Alpha DSP
+22	Wycisz w tle
+25	Własny
+26	Pride
+27	Lesbijska
+28	Gejowska
+29	Bi
+30	Trans
+31	Pan
+32	Niebinarna
+33	Pionowo
+34	Poziomo
+35	Kolor logo
+36	Paski:
+37	Szablon:
+38	Kierunek:
+39	Bez logo
+40	Sprawdzić aktualizacje w Internecie?
+41	Sterowanie
+42	Ustawienia klawiatury, myszy, dotyku i joysticka.
+43	Głośność i jakość dźwięku.
+44	Rozmiar ekranu, tryb wideo, gamma i jasność.
+45	Wróć do menu głównego.
+46	Uwaga: ten serwer jest zabezpieczony VAC.\n\nZa oszukiwanie grozi stały ban.
+47	Wczytywanie...
+48	Rozłączono
+49	Zamknij
+50	Adres pobierania „%s” nie jest adresem WWW: pliki idą z serwera gry
+51	Pliki pobierane z %s (kliknij, aby skopiować adres)
+52	\nBrak plików na stronie pobierania serwera: %d%s (pominięte, gra działa bez %s)
+53	Pobieranie plików serwera: %d s   (łączenie %d s)%s
+54	%s\nTen krok %d s, łączenie %d s%s
+55	Uruchamianie
+56	Uruchamianie lokalnego serwera...
+57	Łączenie z serwerem...
+58	Odczyt danych serwera...
+59	Wczytywanie zasobów gry...
+60	zostało %d:%02d 
+61	została %d sekunda 
+62	zostało sekund: %d 
+63	Sprawdzanie i pobieranie zasobów...
+64	Nie udało się połączyć z serwerem.
+65	Zbyt wiele utraconych pakietów: połączenie z serwerem jest za słabe do gry.\nSprawdź internet (Wi-Fi) albo wybierz serwer bliżej ciebie.
+66	Zwykłe połączenie internetowe
+67	DSL lub PPTP z ograniczonym rozmiarem pakietu
+68	Wolne połączenie (64 kb/s)
+69	Opcje zaaw.
+70	Problem z połączeniem
+71	Zbyt wiele utraconych pakietów podczas łączenia!\nWybierz ustawienia sieci
+72	Naciśnij klawisz lub przycisk
+73	Sterowanie zaaw.
+77	Nieprawidłowa liczba graczy.\nPodaj wartość od 2 do %d.
+78	koniec gry
+79	Omijanie NAT zamiast trybu bezpośredniego
+80	Tytuł
+81	Nowa gra zakończy obecną. Wyjść z niej?
+82	Twórcy
+83	Ulepszony celownik
+84	Włącza ulepszony celownik
+85	Czerwony
+86	Zielony
+87	Niebieski
+88	Przezroczystość
+89	Ruch podczas chodzenia
+90	Odstęp według broni
+91	Addytywny
+92	Odstęp
+93	Margines
+94	Rozmiar
+95	Grubość
+96	Skala dynamiczna
+97	Kropka
+98	Kształt T
+99	Aktywuj
+100	Odwiedź stronę
+101	Nazwa
+102	Wersja
+103	Wybierz plik
+104	Anuluj wybór pliku
+105	Limit FPS
+106	Ogranicz liczbę klatek
+107	Zezwól na pobieranie
+108	Zezwól na pobieranie plików z serwerów
+109	Włącz konsolę deweloperską
+110	Włącza konsolę, gdy gra uruchomiona bez -console lub -dev
+111	Częstotliwość komend (cl_cmdrate)
+112	Ile komend na sekundę wysyłać do serwera
+113	Częstotliwość aktualizacji (cl_updaterate)
+114	Ile aktualizacji na sekundę wysyła serwer
+115	Prędkość sieci (rate)
+116	Ogranicz ruch (bajty na sekundę)
+117	Wybierz tryb sieci:
+169	Usuń
+170	Usunąć ten zapis gry?
+171	Rozłącz z serwerem.
+172	Pokaż Readme
+173	Podglądy
+174	Zapisz/Wczytaj grę
+175	Gra przez Internet
+176	Lista serwerów Counter-Strike: wybierz dowolny i dołącz.
+177	Gra w sieci LAN
+178	Utwórz grę Counter-Strike w sieci lokalnej.
+179	Wybierz nazwę gracza i wygląd postaci
+180	Wróć do menu głównego
+182	Wybierz inną nazwę gracza
+183	Kolory
+184	Opcje gry
+185	Pokaż podgląd 3D
+186	* Używa kodeka Opus.\nOtwarty, darmowy i wszechstronny kodek audio.
+187	Wybierz kolor logo
+188	W trakcie gry szybko zapiszesz grę klawiszem %s.\nWczytasz ją ponownie klawiszem %s.
+189	Ten serwer wymaga hasła.
+190	Hasło:
+191	Dziś %H:%M
+192	Wczoraj %H:%M
+193	(bez nazwy)
+194	%.f ms
+195	Dodaj do ulubionych
+196	Usuń z ulubionych
+197	(każdy port)
+198	(ten serwer)
+199	To nie jest adres serwera. Wpisz np. 66.189.0.100:27015
+200	Serwer jest już w ulubionych
+201	Logowanie przez Steam jest WYŁĄCZONE: serwery oznaczone S (tylko Steam) cię odrzucą. Włącz je w Opcje > Dodatki.
+202	Pomocnik Steam nie odpowiada: dołączasz bez Steam. Serwery oznaczone S (tylko Steam) cię odrzucą.
+203	Zalogowano przez Steam%s%s.
+204	 jako 
+205	Steam nie działa lub nie jesteś zalogowany: dołączasz bez niego. Serwery oznaczone S (tylko Steam) cię odrzucą.
+206	Serwery
+207	Gracze
+208	Lista serwerów Valve nie jest jeszcze dostępna (potrzebny klucz Steam Web API na serwerze zestawu albo steam_api_key.txt).
+209	Internet
+210	Ulubione
+211	Historia
+212	Obserwuj
+213	LAN
+214	Znajomi
+215	Czarna lista
+216	Gra
+217	Mapa
+218	Kraj
+219	Opóźnienie
+220	Filtr
+221	Dodaj serwer
+222	Dodaj obecny serwer
+223	Usuń z czarnej listy
+224	Szybkie odświeżenie
+225	Odśwież wszystko
+226	Połącz
+227	Informacje o serwerze
+228	Anti-cheat
+229	Zabezpieczony
+230	Niezabezpieczony
+231	Wszystkie
+232	Serwer niepełny
+233	Są gracze
+234	Bez hasła
+235	Ukryj serwery z botami
+236	Ukryj kraje
+237	Powiązane konto Steam
+238	Bezpośrednio
+239	Gra sieciowa zakończy obecną. Wyjść z niej?
+240	Serwer wymaga hasła
+241	Dodaj serwer
+242	Wpisz adres IP serwera, który chcesz dodać.
+243	Przykłady:  66.189.0.100:27015   lub   play.myserver.com
+244	Ukryj filtry
+245	Zmień filtry
+246	Odśwież
+247	Serwery obserwatorów HLTV nie są wyświetlane w tej wersji.
+248	Brak zablokowanych serwerów. Kliknij serwer prawym przyciskiem w innej karcie, aby go tu dodać.
+249	Pytam Steam, na jakich serwerach są twoi znajomi...
+250	Steam nie działa lub nie jesteś zalogowany. Uruchom Steam, aby widzieć serwery znajomych.
+251	Znajomi w Counter-Strike: %d%s, ale teraz nie na serwerze.
+252	Żaden z twoich znajomych ze Steam nie gra teraz w Counter-Strike na serwerze (online: %d).
+253	Pomocnik Steam nie odpowiedział. Czy Steam działa? Jeśli to się powtarza, uruchom grę ponownie.
+254	Ostatnia gra
+255	Połącz z serwerem
+256	Odśwież serwer
+257	Kopiuj adres IP
+258	Dodaj serwer do czarnej listy
+259	Na czarną listę wszystkie serwery na tym IP
+260	Nic nie pasuje. Wpisz część nazwy komendy lub ustawienia.
+261	(alias)
+262	Błąd
+263	BŁĄD
+264	Ostrzeżenie
+265	Ten silnik nie udostępnia tekstu konsoli.
+266	Kopiuj
+267	Kopiuj wszystko
+268	Wyczyść konsolę
+269	Konsola
+270	Wyślij
+271	Komendy
+272	Wyciszony
+273	Obecni gracze - %s1
+274	Obecni gracze
+275	Włącz głos w grze
+276	Wycisz głos w grze
+277	Nazwa gracza
+278	Właściwości
+279	Na pewno rozłączyć?
+280	Nazwa:
+281	Adres IP:
+282	Gra:
+283	Mapa:
+284	Gracze:
+285	Valve Anti-Cheat:
+286	Opóźnienie:
+287	Pobieranie:
+288	Nazwa gracza
+289	Wynik
+290	Czas
+291	Zasady serwera
+292	Wartość
+293	Dołącz do gry
+294	Dołącz, gdy zwolni się miejsce
+295	%d / %d  (botów: %d)
+296	Jeszcze nieznane (serwer wysyła to przy dołączaniu)
+297	%s  (nie adres WWW: z serwera gry)
+298	Pytam serwer o graczy%s
+299	Pytam serwer o ustawienia%s
+300	mierzę%s
+301	Dołącz, gdy zwolni się miejsce - czekam%s
+302	Brak odpowiedzi serwera (może być wyłączony albo nie odpowiada na zapytania)
+303	Nikt nie gra na tym serwerze
+304	Serwer nie wysłał swoich ustawień
+305	Zasady serwera (%d)
+306	Żółty
+307	Jasnoniebieski
+308	> naciśnij klawisz <
+309	Lewy przycisk myszy
+310	Prawy przycisk myszy
+311	Środkowy przycisk myszy
+312	Przycisk myszy 4
+313	Przycisk myszy 5
+314	Kółko w górę
+315	Kółko w dół
+316	SPACJA
+317	Nazwa, którą widzą inni gracze. Serwer może dodać numer, jeśli ktoś już jej używa.
+318	Wysyłane tylko do serwerów, na które wchodzisz, dla uprawnień admina lub VIP (setinfo _pw). Zostaw puste, jeśli ich nie masz.
+319	Rozmiar standardowego celownika. Auto dobiera według ekranu.
+320	Kolor standardowego celownika.
+321	Celownik półprzezroczysty, zmieszany z obrazem za nim.
+322	Używaj własnego kształtu celownika poniżej zamiast standardowego.
+323	Długość każdej linii celownika.
+324	Jak daleko od środka zaczynają się linie.
+325	Grubość linii.
+326	Kropka na środku.
+327	Bez górnej linii (kształt T).
+328	Ciemny obrys, lepiej widoczny na jasnych ścianach.
+329	Celownik rozchodzi się w ruchu i podczas strzelania, jak standardowy.
+330	Jak blisko lub daleko broń jest w dłoniach.
+331	Przesuwa broń w lewo lub w prawo.
+332	Przesuwa broń do tyłu lub do przodu.
+333	Przesuwa broń w dół lub w górę.
+334	Jak broń kołysze się podczas chodzenia.
+335	Broń lekko zostaje w tyle przy obrocie.
+336	AUG i SG 552 przybliżają płynnie, nie od razu. Lunety snajperskie działają od razu.
+337	Ruch myszy do przodu patrzy w dół zamiast w górę.
+338	Wygładza mysz, uśredniając dwie klatki. Dodaje małe opóźnienie.
+339	Mysz odczytywana bezpośrednio: szybkość i przyspieszenie kursora Maca nie zmieniają celowania.
+340	Wysyła ruchy 100 razy na sekundę, jak CS ze Steam (wył.: 72).
+341	Jak daleko obraca się widok przy każdym ruchu myszy.
+342	Głośność dźwięków gry.
+343	Głośność muzyki.
+344	Głośność głosu kombinezonu (Half-Life). Counter-Strike go nie używa.
+345	Jakość dźwięku. Wysoka miksuje dźwięki płynniej.
+346	Wycisza komunikaty radiowe („Fire in the hole”, menu Z / X / C).
+347	Wygładza poszarpane krawędzie. Wyżej wygląda lepiej, ale kosztuje FPS. Działa od następnego uruchomienia.
+348	Graj w oknie zamiast na pełnym ekranie.
+349	Na szerokim ekranie widzisz więcej po bokach, zamiast obrazu uciętego u góry i dołu.
+350	Czeka na ekran przed każdą klatką: bez rozrywania, ale FPS nie przekroczy odświeżania ekranu (60 na większości Maców).
+351	Lepsze oświetlenie i tekstury. Bardziej obciąża kartę graficzną.
+352	Rozjaśnia cały obraz.
+353	Rozjaśnia ciemne miejsca bez rozjaśniania jasnych.
+354	Deszcz i śnieg na mapach, które je mają.
+355	Jak długo ciała zostają na ziemi.
+356	Wszyscy w drużynie wyglądają tak samo (modele wybrane niżej). Łatwiej poznać, kto jest kim.
+357	Model, który dostaje każdy terrorysta przy ustawieniu powyżej.
+358	Model, który dostaje każdy antyterrorysta przy ustawieniu powyżej.
+359	Słysz głosy innych graczy i mów przez mikrofon.
+360	Mikrofon dwa razy głośniejszy.
+361	Jak głośno słyszą cię inni.
+362	Jak głośno słyszysz innych.
+363	Gdy ktoś mówi, dźwięki gry są o połowę cichsze, żeby lepiej go słyszeć.
+364	Rozmiar liczb zdrowia, pieniędzy i amunicji.
+365	Kolor zdrowia, pieniędzy, amunicji i czasu.
+366	Rozmiar tekstu HUD: czat, komunikaty o zabójstwach i nazwy.
+367	Jak bardzo gra ciemnieje za menu podczas gry.
+368	Drobne detale na ścianach i podłogach, tam gdzie mapa je ma.
+369	Podczas gry F1-F12 to klawisze gry. Głośność i jasność Maca wtedy z fn (albo Cmd).
+370	Czat w konsoli z kolorami drużyn i zielonym, jak w grze.
+371	Menu zakupów pokazuje każdą broń w 3D. Przeciągnij myszą, aby ją obrócić.
+372	Mały panel pod radarem: FPS, najwolniejsza klatka, ping i utrata pakietów.
+373	Serwery widzą twój prawdziwy Steam ID. Steam musi działać. Na własne ryzyko: patrz ostrzeżenie.
+374	Skąd pochodzi lista serwerów w karcie Internet. Patrz „Jak to działa”.
+375	Ile komunikatów o zabójstwach naraz.
+376	Twoje zabójstwa i śmierci mają ciemny pasek, żeby je zauważyć.
+377	Pokazuje, kto pomógł w zabójstwie, jeśli serwer to wysyła.
+378	Jaką część mapy pokazuje radar.
+379	Co radar pokazuje pod kropkami: nic, obraz podglądu mapy albo mapę rysowaną przez grę.
+380	Nazwy sojuszników obok ich kropek.
+381	Mały pasek zdrowia pod kropką sojusznika, jeśli serwer to wysyła.
+382	X tam, gdzie zginął sojusznik.
+383	Discord pokazuje twoją mapę, serwer i jego adres, żeby znajomi mogli dołączyć. Potrzebny App ID (patrz Jak?).
+384	Application ID twojej aplikacji Discord. Patrz Jak?
+385	Wczytuje własną zawartość z folderu cstrike_addon.
+386	Modele HD (cstrike_hd) albo oryginalne.
+387	Blokada
+388	Dodatki
+389	Blokada treści
+390	Ukrywa krew i przemoc (dla młodszych graczy). Ustaw hasło: tylko nim można wyłączyć blokadę.
+391	Zawartość gry
+392	Zezwól na własną zawartość (addon)
+393	Oryginalne modele
+394	Uwaga: zmiana niektórych opcji zawartości spowoduje zamknięcie i ponowne uruchomienie gry.
+395	Język
+396	Kolor sprayu
+397	Importuj obraz...
+398	Auto
+399	Mały
+400	Średni
+401	Duży
+402	Kolor celownika
+403	Modele HD
+404	Hasło admina / VIP
+405	Znajdź:
+406	Wskazówka dla Maca: przytrzymaj Cmd dla klawiszy Maca (Cmd+Tab, Cmd+Q, Cmd+F10 wycisz, Cmd+F11/F12 głośność). Bez Cmd wszystkie klawisze należą do gry.
+407	Naciśnij klawisz lub przycisk dla tej akcji.
+408	Wskazówka dla Maca: przy surowym wejściu szybkość i przyspieszenie kursora Maca nie zmieniają celowania: ustawiaj je tylko tutaj. Aby w menu było tak samo, wyłącz przyspieszenie: Ustawienia systemowe > Mysz > Zaawansowane > Przyspieszenie wskaźnika (gładzik: Ustawienia systemowe > Gładzik > Szybkość śledzenia).
+409	Wycisz komunikaty radiowe
+410	Metal (ANGLE, test)
+411	Wygładzanie
+412	Wył.
+413	Normalny (4:3)
+414	Panoramiczny (16:9)
+415	Panoramiczny (16:10)
+416	Synchronizacja pionowa
+417	Obraz wysokiej jakości (bardziej obciąża GPU)
+418	W grze
+419	Pogoda (deszcz, śnieg)
+420	Ciała zostają
+421	Kilka sekund
+422	Wszyscy wyglądają tak samo:
+423	Terroryści
+429	Antyterr.
+431	Ścisz grę, gdy ktoś mówi
+432	HUD i menu
+433	Rozmiar HUD
+434	Jak w Windows (auto)
+435	Mały (piksele ekranu)
+436	Kolor HUD
+437	Rozmiar tekstu HUD
+438	Przyciemnij grę za menu
+439	Podczas gry
+440	Podczas gry górny rząd to F1-F12 (głośność itp. z fn)
+441	Czat w konsoli w kolorach (drużyna, zielony)
+442	Menu zakupów: broń w 3D (przeciągnij, aby obrócić)
+443	FPS i ping (małe, pod radarem)
+444	Serwery i Steam
+445	Loguj na serwery moim kontem Steam (Steam musi działać)
+446	Logowanie przez Steam: na własne ryzyko
+447	To loguje cię na serwery prawdziwym kontem Steam, więc widzą twój Steam ID.\n\nTa gra nie jest stworzona ani wspierana przez Valve. Steam może zobaczyć, że twoje konto gra w Counter-Strike w grze, która nie jest od Valve, a to może dać kontu bana VAC - we wszystkich jego grach zabezpieczonych VAC, na zawsze. Nie znamy takiego bana, ale nikt nie może obiecać, że się nie zdarzy.\n\nJeśli zależy ci na koncie Steam, zostaw to wyłączone: większość serwerów wpuszcza bez tego.
+448	Włącz
+449	Lista serwerów z
+450	Automatycznie (zalecane)
+451	Gotowa lista (nasz serwer / GitHub)
+452	Zbuduj własną (potrzebny klucz)
+453	Master Tsarvara (ms.tsarvar.com)
+454	Z adresu WWW (poniżej)
+455	Klucz Steam Web API
+456	Zdobądź klucz
+457	Jak to działa
+458	Adres WWW listy
+459	Lista serwerów
+460	Broń w dłoniach
+461	Bliżej / dalej
+462	Lewo / prawo
+463	Tył / przód
+464	Dół / góra
+465	Chodzenie
+466	Kołysze (oryginał)
+467	Na boki
+468	Stabilnie
+469	Obrót
+470	Zostaje (oryginał)
+471	Lekko się kołysze
+472	Kołysze bardziej
+473	Przybliżenie
+474	Od razu (oryginał)
+475	Płynnie (AUG, SG 552)
+476	Jak w oryginale
+477	Udostępnij te ustawienia
+478	Kopiuj mój kod
+479	Wklej kod
+480	Własny kształt:
+481	Długość
+482	Kształt T
+483	Obrys
+484	Rozchodzi się
+485	Komunikaty o zabójstwach
+486	Maks. linii
+487	Ciemny pasek dla twoich
+488	Kto pomógł (jeśli wysłane)
+489	Radar
+490	Oryginalny
+491	Bliżej (1,5x)
+492	Najbliżej (2x)
+493	Szerzej (0,75x)
+494	Wył. (oryginał)
+495	Obraz mapy
+496	Rysowana przez grę
+497	Nazwy
+498	Zdrowie
+499	X poległych
+500	Pokaż moją grę w Discordzie
+501	Jak?
+502	Twoja gra w Discordzie
+503	Discord pokazuje grę tylko przez „aplikację” utworzoną na jego stronie. Ta gra jej nie ma: tworzysz własną. To darmowe i zajmuje minutę.\n\n1. Otwórz discord.com/developers/applications i zaloguj się.\n2. Kliknij „New Application” i nazwij ją Counter-Strike (znajomi zobaczą „Gra w Counter-Strike”).\n3. Skopiuj jej Application ID (długa liczba) i wklej w pole App ID tutaj.\n4. Zaznacz „Pokaż moją grę w Discordzie” i naciśnij Zastosuj. Aplikacja Discord musi działać.\n\nDiscord pokaże nazwę serwera, mapę, adres serwera (znajomy wpisuje w konsoli connect i adres, aby dołączyć), ile osób gra i jak długo. ID nie jest tajny: tylko nazywa grę.
+504	Skopiowano. Wyślij znajomemu: wklei to tutaj.
+505	Wzięte z kodu.
+506	Brak kodu w schowku (zaczyna się od CS16-).
+507	Brak na tym ekranie
+508	%d x %d (teraz)
+509	Klasyczny (żółty)
+510	Biały
+511	Naciśnij klawisz lub przycisk myszy dla „%s” (%s). Esc lub klik gdzie indziej anuluje.
+512	Konsola: %s "%s"
+513	Domyślnie („%.40s”)
+514	Domyślnie
+515	(brak)
+516	„%s” nie ma już %s.
+517	%s to już klawisz dla „%s”.
+518	%s był klawiszem dla „%s”: teraz to %s.%s
+519	 Ta akcja nie ma teraz klawisza.
+520	„%s” ma teraz %s jako %s.
+521	„%s” nie ma teraz klawisza.
+522	Odblokuj
+523	Blokada treści WŁĄCZONA: krew jest ukryta. Wpisz hasło, aby ją wyłączyć.
+524	Blokada treści wyłączona. Wpisz hasło, aby ją włączyć.
+525	Najpierw wpisz hasło.
+526	Złe hasło: blokada zostaje.
+532	Wróć do poprzedniego menu
+589	Opcje wideo
+590	Rozmiar ekranu, gamma i jakość obrazu.
+591	Tryby wideo
+592	Tryby wideo i akceleratory 3D.
+593	Wróć do poprzedniego menu.
+594	Zachować tę rozdzielczość? Zostało sekund: %i
+595	W oknie
+596	Pełny ekran
+597	Bez ramki
+598	Uruchom grę ponownie, aby zastosować zmiany
+599	Tryb okna
+600	Rozmiar ekranu
+601	Tekstury szczegółów
+602	Używaj VBO
+603	Fale na wodzie
+604	Prześwietlenia
+605	Filtrowanie tekstur
+606	Autoskalowanie HUD
+607	^1UWAGA: to opcja eksperymentalna i może zepsuć mody!^7\n\nUruchom grę ponownie lub połącz się z serwerem ponownie, aby zastosować.
+608	Nieobsługiwane przez twoją kartę graficzną
+609	Przykład
+610	Automatyczny zakup amunicji
+611	Wiadomość serwera to strona WWW:\n\n%s
+612	Otwórz w przeglądarce
+613	kliknij, aby skopiować
+614	ma konto Steam; 
+615	bez serwerów z botami; 
+616	ukryte kraje: %d; 
+617	Pomaga celować we wrogów. Tylko w grze jednoosobowej: serwery decydują same.
+618	Wył. wygładza tekstury; wł. pokazuje ostre, kanciaste piksele jak stary tryb programowy.
+619	(100 klatek/s jak CS ze Steam; wył. = stare 72)
+620	Informacje o grze - %game%
+621	Logowanie kontem Steam
+622	Łączenie z serwerem
+623	Steam jest niedostępny: dołączanie bez niego
+624	Serwer odpowiedział: pobieranie informacji o serwerze (mapa, gracze, lista plików)
+625	Wczytywanie mapy
+626	Mapa wczytana: czekanie, aż serwer wpuści cię do gry
+627	Sprawdzanie, których plików serwera potrzebujesz
+628	Łączenie z serwerem: brak odpowiedzi, ponowna próba (próba %d)
+629	Brakujące pliki na stronie pobierania serwera: %d (pominięte, gra działa bez nich)
+630	Ten krok %d s, dołączanie %d s
+631	Pozostało %d:%02d
+632	Pozostało %d s
+633	Zakładka Internet pokazuje prawdziwe serwery Counter-Strike 1.6.\n\nLista Steam jest pełna fałszywek: serwerów udających, że mają graczy, albo tego samego serwera skopiowanego pod wieloma nazwami. Dlatego ta gra używa oczyszczonej listy. Ustawienie „Lista serwerów z” wybiera, skąd ją brać:\n\n1. Automatycznie (zalecane): jeśli wpisano klucz Steam (poniżej), Mac sam buduje listę; jeśli nie, pobiera naszą gotową listę. Gdy klucz przestanie działać, wraca do gotowej listy.\n\n2. Gotowa lista: zawsze pobieraj naszą listę, aktualizowaną bez fałszywek i publikowaną na naszym serwerze, z kopią na GitHubie jako zapasem. Nic do ustawiania.\n\n3. Zbuduj własną: Mac pyta Steam bezpośrednio i sam usuwa fałszywki, raz dziennie. Potrzebny darmowy klucz Steam Web API: kliknij „Zdobądź klucz”, zaloguj się przez Steam, wpisz dowolną nazwę (np. localhost), zaakceptuj i wklej tu klucz.\n\n4. Master Tsarvara: lista klasycznego master servera ms.tsarvar.com, pobierana przy każdym starcie, bez serwerów z oznakami fałszywek.\n\n5. Z adresu WWW: dowolna lista z sieci, jeden ip:port w linii, albo lista JSON z „address” (ip:port) dla każdego serwera. Wpisz adres w „Adres WWW listy”.\n\nPodczas przeglądania gra też sprawdza serwery i ukrywa te, które nadal wyglądają na fałszywe. Pola pod listą mogą też ukryć serwery z botami i wybrane kraje.\n\nJeśli pobieranie się nie uda (nasz serwer i kopia na GitHubie nieosiągalne albo brak internetu), gra zachowuje ostatnią listę, więc zakładka Internet nigdy nie jest pusta. Nowa instalacja bez listy używa listy wbudowanej w grę. Serwery, które nie odpowiadają przez dwa tygodnie, znikają z listy.
+634	(każdy serwer z tym w nazwie)
+635	Jak rozpoznać fałszywy serwer
+636	Fałszywe serwery sprawiają, że lista wygląda na pełną, i wabią cię zmyślonymi graczami. Na co uważać:\n\n- Ogólnikowa nazwa pełna krzykliwych symboli albo nazwa moda zamiast prawdziwej nazwy serwera.\n\n- Lista pokazuje graczy, ale po dołączeniu słyszysz, że serwer jest pełny, albo trafiasz na inny serwer.\n\n- Nikt nie pisze ani nie mówi na głosowym. Wiadomości na czacie są ogólnikowe i nikt nie odpowiada na pytania.\n\n- Każdy przeciwnik gra tak samo, na tym samym poziomie: boty udające ludzi.\n\n- Nicki graczy są losowe lub ogólnikowe albo te same nicki pojawiają się na wielu serwerach.\n\nTa gra już ukrywa wiele fałszywek. Znalazłeś kolejną? Kliknij ją prawym przyciskiem na liście i wybierz „Dodaj serwer do czarnej listy”: trafi do zakładki Czarna lista, skąd możesz ją też usunąć.
+637	Jak rozpoznać fałszywy serwer?

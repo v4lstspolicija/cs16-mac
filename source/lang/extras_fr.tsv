@@ -1,0 +1,513 @@
+No preview	Pas d'aperçu
+Copied	Copié
+Type to search	Tapez pour chercher
+Nothing found	Aucun résultat
+Password protected	Protégé par mot de passe
+Has bots	Avec bots
+Steam only: you need Steam login (Options > Extras) to join	Steam uniquement : connexion Steam requise (Options > Extras)
+Anti-cheat (VAC secured)	Anti-triche (sécurisé VAC)
+Shift+click: sort by this column too	Maj+clic : trier aussi par cette colonne
+Cancel	Annuler
+Done	Terminé
+Crosshair	Viseur
+Enable the weapon aiming crosshair	Activer le viseur de l'arme
+Look spring	Recentrage de la vue
+Causes the screen to 'spring' back to looking straight ahead when you move forward	La vue revient d'elle-même droit devant quand vous avancez
+Look strafe	Mitraillage avec la vue
+In combination with your mouse look modifier, causes left-right movements to strafe instead of turn	Avec la touche de vue souris, les mouvements gauche-droite font un pas de côté au lieu de tourner
+Input devices	Périphériques d'entrée
+Toggle mouse, touch controls	Souris, commandes tactiles
+Disable DSP effects	Désactiver les effets DSP
+Use Alpha DSP effects	Effets Alpha DSP
+Mute when inactive	Couper le son en arrière-plan
+Custom	Personnalisé
+Pride	Pride
+Lesbian	Lesbienne
+Gay	Gay
+Bi	Bi
+Trans	Trans
+Pan	Pan
+Nonbinary	Non binaire
+Vertical	Vertical
+Horizontal	Horizontal
+Logo Color	Couleur du logo
+Stripes:	Bandes :
+Preset:	Préréglage :
+Direction:	Direction :
+No logo	Pas de logo
+Check the Internet for updates?	Rechercher des mises à jour sur Internet ?
+Controls	Commandes
+Change keyboard, mouse, touch and joystick settings.	Réglages du clavier, de la souris, du tactile et de la manette.
+Change sound volume and quality.	Volume et qualité du son.
+Change screen size, video mode, gamme and glare reduction.	Taille d'écran, mode vidéo, gamma et luminosité.
+Go back to the Main Menu.	Revenir au menu principal.
+Note: This server is VAC-secured.\n\nCheating will result in a permanent ban.	Note : ce serveur est sécurisé par VAC.\n\nLa triche entraîne un bannissement définitif.
+Loading...	Chargement...
+Disconnected	Déconnecté
+Close	Fermer
+Download address "%s" isn't a web address: files come from the game server	L'adresse de téléchargement « %s » n'est pas une adresse web : les fichiers viennent du serveur de jeu
+Files download from %s (click to copy the address)	Fichiers téléchargés depuis %s (cliquez pour copier l'adresse)
+\n%d file%s missing on the server's download site (skipped, the game plays without %s)	\nFichiers absents du site de téléchargement du serveur : %d%s (ignorés, la partie se joue sans %s)
+Downloading the server's files: %d s   (joining %d s)%s	Téléchargement des fichiers du serveur : %d s   (connexion %d s)%s
+%s\nThis step %d s, joining %d s%s	%s\nCette étape %d s, connexion %d s%s
+Starting	Démarrage
+Starting local game server...	Démarrage du serveur local...
+Establishing network connection to server...	Connexion au serveur...
+Parsing server info...	Lecture des infos du serveur...
+Loading game resources...	Chargement des ressources du jeu...
+%d:%02d remaining 	%d:%02d restantes 
+%d second remaining 	%d seconde restante 
+%d seconds remaining 	%d secondes restantes 
+Verifying and downloading resources...	Vérification et téléchargement des ressources...
+Could not connect to server.	Impossible de se connecter au serveur.
+Too many lost packets: the connection to the server is too bad to play.\nCheck your internet connection (Wi-Fi), or try a server nearer to you.	Trop de paquets perdus : la connexion au serveur est trop mauvaise pour jouer.\nVérifiez votre connexion (Wi-Fi) ou essayez un serveur plus proche.
+Normal internet connection	Connexion Internet normale
+DSL or PPTP with limited packet size	DSL ou PPTP avec taille de paquet limitée
+Slow connection mode (64kbps)	Mode connexion lente (64 kbit/s)
+Adv. Options	Options avancées
+Connection problem	Problème de connexion
+Too many lost packets while connecting!\nPlease select network settings	Trop de paquets perdus pendant la connexion !\nChoisissez les réglages réseau
+Press a key or button	Appuyez sur une touche ou un bouton
+Adv. Controls	Commandes avancées
+Invalid maxplayers value entered.\nPlease enter a value from 2 to %d.	Nombre de joueurs invalide.\nEntrez une valeur de 2 à %d.
+end of the game	fin de la partie
+Use NAT Bypass instead of direct mode	Contournement NAT au lieu du mode direct
+Title	Titre
+Starting a new game will exit any current game, OK to exit?	Une nouvelle partie quittera la partie en cours. Quitter ?
+Credits	Crédits
+Enhanced crosshair	Viseur amélioré
+Enables enhanced crosshair	Active le viseur amélioré
+Red	Rouge
+Green	Vert
+Blue	Bleu
+Alpha	Transparence
+Dynamic move	Mouvement dynamique
+Gap, use weapon value	Écart selon l'arme
+Additive	Additif
+Gap	Écart
+Padding	Marge
+Size	Taille
+Thickness	Épaisseur
+Dynamic scale	Échelle dynamique
+Dot	Point
+T-Shape	Forme en T
+Activate	Activer
+Visit web site	Visiter le site web
+Name	Nom
+Ver	Version
+Use selected file	Utiliser le fichier choisi
+Cancel file selection	Annuler le choix du fichier
+FPS limit	Limite de FPS
+Cap your game frame rate	Limiter le nombre d'images par seconde
+Allow download	Autoriser le téléchargement
+Allow download of files from servers	Autoriser le téléchargement de fichiers depuis les serveurs
+Enable developer console	Activer la console développeur
+Turns on console when engine was run without -console or -dev parameter	Active la console si le jeu est lancé sans -console ou -dev
+Command rate (cl_cmdrate)	Fréquence des commandes (cl_cmdrate)
+How many commands sent to server per second	Nombre de commandes envoyées au serveur par seconde
+Update rate (cl_updaterate)	Fréquence des mises à jour (cl_updaterate)
+How many updates sent from server per second	Nombre de mises à jour envoyées par le serveur par seconde
+Network speed (rate)	Vitesse réseau (rate)
+Limit traffic (bytes per second)	Limiter le trafic (octets par seconde)
+Select network mode:	Choisissez le mode réseau :
+Delete	Supprimer
+Delete this saved game?	Supprimer cette sauvegarde ?
+Disconnect from server.	Se déconnecter du serveur.
+View Readme	Voir le Lisez-moi
+Previews	Aperçus
+Save\Load Game	Sauvegarder/Charger
+Internet game	Partie Internet
+View a list of Counter-Strike game servers and join the one of your choice.	Liste des serveurs Counter-Strike : choisissez-en un et rejoignez-le.
+LAN game	Partie en réseau local
+Set up a Counter-Strike game on a local area network.	Créer une partie Counter-Strike sur un réseau local.
+Choose your player name, and select visual options for your character	Choisissez votre nom de joueur et l'apparence de votre personnage
+Go back to the Main menu	Revenir au menu principal
+Please, choose another player name	Choisissez un autre nom de joueur
+Colors	Couleurs
+Game options	Options de jeu
+Show 3D preview	Afficher l'aperçu 3D
+* Uses Opus Codec.\nOpen, royalty-free, highly versatile audio codec.	* Utilise le codec Opus.\nCodec audio ouvert, libre de droits et très polyvalent.
+Choose logo color	Choisir la couleur du logo
+During play, you can quickly save your game by pressing %s.\nLoad this game again by pressing %s.	En jeu, sauvegardez rapidement avec %s.\nRechargez cette partie avec %s.
+This server requires a password to join.	Ce serveur demande un mot de passe.
+Password:	Mot de passe :
+Today %H:%M	Aujourd'hui %H:%M
+Yesterday %H:%M	Hier %H:%M
+(no name)	(sans nom)
+%.f ms	%.f ms
+Add to favorites	Ajouter aux favoris
+Remove from favorites	Retirer des favoris
+(every port)	(tous les ports)
+(this server)	(ce serveur)
+That isn't a server address. Type it like 66.189.0.100:27015	Ce n'est pas une adresse de serveur. Tapez par exemple 66.189.0.100:27015
+Server already in favorites	Serveur déjà dans les favoris
+Steam login is OFF: servers marked S (Steam only) will refuse you. Turn it on in Options > Extras.	La connexion Steam est DÉSACTIVÉE : les serveurs marqués S (Steam uniquement) vous refuseront. Activez-la dans Options > Extras.
+The Steam helper isn't answering: you join without Steam. Servers marked S (Steam only) will refuse you.	L'assistant Steam ne répond pas : vous rejoignez sans Steam. Les serveurs marqués S (Steam uniquement) vous refuseront.
+Logged in with Steam%s%s.	Connecté avec Steam%s%s.
+ as 	 en tant que 
+Steam isn't running or logged in: you join without it. Servers marked S (Steam only) will refuse you.	Steam n'est pas lancé ou pas connecté : vous rejoignez sans lui. Les serveurs marqués S (Steam uniquement) vous refuseront.
+Servers	Serveurs
+Players	Joueurs
+Valve's server list isn't available yet (it needs the Steam Web API key on the kit server, or steam_api_key.txt).	La liste des serveurs de Valve n'est pas encore disponible (il faut la clé Steam Web API sur le serveur du kit, ou steam_api_key.txt).
+Internet	Internet
+Favorites	Favoris
+History	Historique
+Spectate	Spectateur
+Lan	LAN
+Friends	Amis
+Blacklist	Liste noire
+Game	Jeu
+Map	Carte
+Country	Pays
+Latency	Latence
+Filter	Filtre
+Add a server	Ajouter un serveur
+Add Current Server	Ajouter le serveur actuel
+Remove from blacklist	Retirer de la liste noire
+Quick refresh	Actualisation rapide
+Refresh all	Tout actualiser
+Connect	Rejoindre
+View server info	Infos du serveur
+Anti-cheat	Anti-triche
+Secure	Sécurisé
+Not secure	Non sécurisé
+All	Tous
+Server not full	Serveur non plein
+Has users playing	Avec des joueurs
+Is not password protected	Sans mot de passe
+Hide servers with bots	Masquer les serveurs avec bots
+Hide countries	Masquer des pays
+Has associated Steam account	Compte Steam associé
+Direct	Direct
+Join a network game will exit any current game, OK to exit?	Rejoindre une partie réseau quittera la partie en cours. Quitter ?
+Server Requires Password	Le serveur demande un mot de passe
+Add server	Ajouter un serveur
+Enter the IP address of the server you wish to add.	Entrez l'adresse IP du serveur à ajouter.
+Examples:  66.189.0.100:27015   or   play.myserver.com	Exemples :  66.189.0.100:27015   ou   play.myserver.com
+Hide filters	Masquer les filtres
+Change filters	Modifier les filtres
+Refresh	Actualiser
+HLTV spectator servers can't be listed in this version.	Les serveurs spectateurs HLTV ne sont pas listés dans cette version.
+No blocked servers. Right-click a server in another tab to add it here.	Aucun serveur bloqué. Faites un clic droit sur un serveur dans un autre onglet pour l'ajouter ici.
+Asking Steam which servers your friends are on...	On demande à Steam sur quels serveurs sont vos amis...
+Steam isn't running or isn't logged in. Start Steam to see the servers your friends are on.	Steam n'est pas lancé ou pas connecté. Lancez Steam pour voir les serveurs de vos amis.
+%d of your friends %s in Counter-Strike, but not on a server right now.	Amis dans Counter-Strike : %d%s, mais pas sur un serveur en ce moment.
+None of your Steam friends is playing Counter-Strike on a server right now (%d online).	Aucun de vos amis Steam ne joue à Counter-Strike sur un serveur en ce moment (%d en ligne).
+The Steam helper didn't answer. Is Steam running? Restart the game if it keeps happening.	L'assistant Steam n'a pas répondu. Steam est-il lancé ? Relancez le jeu si cela se répète.
+Last played	Dernière partie
+Connect to server	Rejoindre le serveur
+Refresh server	Actualiser le serveur
+Copy IP address	Copier l'adresse IP
+Add server to blacklist	Ajouter le serveur à la liste noire
+Blacklist every server on this IP	Liste noire pour tous les serveurs de cette IP
+Nothing matches. Type part of a command's or setting's name.	Aucun résultat. Tapez une partie du nom d'une commande ou d'un réglage.
+(alias)	(alias)
+Error	Erreur
+ERROR	ERREUR
+Warning	Avertissement
+This engine doesn't share its console text.	Ce moteur ne partage pas le texte de sa console.
+Copy	Copier
+Copy all	Tout copier
+Clear console	Effacer la console
+Console	Console
+Submit	Envoyer
+Commands	Commandes
+Muted	Muet
+Current players - %s1	Joueurs actuels - %s1
+Current players	Joueurs actuels
+Unmute in-game voice	Réactiver la voix en jeu
+Mute in-game voice	Couper la voix en jeu
+Player name	Nom du joueur
+Properties	Propriétés
+Really disconnect?	Vraiment se déconnecter ?
+Name:	Nom :
+IP Address:	Adresse IP :
+Game:	Jeu :
+Map:	Carte :
+Players:	Joueurs :
+Valve Anti-Cheat:	Valve Anti-Cheat :
+Latency:	Latence :
+Downloads:	Téléchargements :
+Player Name	Nom du joueur
+Score	Score
+Time	Temps
+Server rules	Règles du serveur
+Value	Valeur
+Join Game	Rejoindre la partie
+Join as soon as a slot is free	Rejoindre dès qu'une place se libère
+%d / %d  (%d bots)	%d / %d  (%d bots)
+Not known yet (the server sends it when you join)	Pas encore connu (le serveur l'envoie quand vous rejoignez)
+%s  (not a web address: from the game server)	%s  (pas une adresse web : depuis le serveur de jeu)
+Asking the server for its players%s	On demande au serveur ses joueurs%s
+Asking the server for its settings%s	On demande au serveur ses réglages%s
+measuring%s	mesure%s
+Join as soon as a slot is free - waiting%s	Rejoindre dès qu'une place se libère - en attente%s
+No answer from the server (it may be down or not answer queries)	Pas de réponse du serveur (il est peut-être éteint ou ne répond pas aux requêtes)
+Nobody is playing on this server	Personne ne joue sur ce serveur
+The server didn't send its settings	Le serveur n'a pas envoyé ses réglages
+Server rules (%d)	Règles du serveur (%d)
+Yellow	Jaune
+Light blue	Bleu clair
+> press a key <	> appuyez sur une touche <
+Mouse left	Clic gauche
+Mouse right	Clic droit
+Mouse middle	Clic milieu
+Mouse 4	Souris 4
+Mouse 5	Souris 5
+Wheel up	Molette haut
+Wheel down	Molette bas
+SPACE	ESPACE
+The name other players see. Servers may add a number if someone already uses it.	Le nom que voient les autres joueurs. Le serveur peut ajouter un numéro s'il est déjà pris.
+Sent only to the servers you join, for admin or VIP rights (setinfo _pw). Leave empty if you have none.	Envoyé seulement aux serveurs que vous rejoignez, pour les droits admin ou VIP (setinfo _pw). Laissez vide si vous n'en avez pas.
+How big the standard crosshair is. Auto picks by screen size.	Taille du viseur standard. Auto choisit selon la taille de l'écran.
+The standard crosshair's color.	Couleur du viseur standard.
+Draws the crosshair see-through, blended with the picture behind it.	Le viseur est semi-transparent, mélangé à l'image derrière.
+Use your own crosshair shape below instead of the standard one.	Utiliser votre propre forme de viseur ci-dessous au lieu du standard.
+How long each line of your crosshair is.	Longueur de chaque trait du viseur.
+How far the lines start from the middle.	Distance entre le centre et le début des traits.
+How thick the lines are.	Épaisseur des traits.
+A dot in the middle.	Un point au centre.
+No top line (a T shape).	Pas de trait du haut (forme en T).
+A dark outline, easier to see on bright walls.	Un contour sombre, plus visible sur les murs clairs.
+The crosshair opens when you move and shoot, like the standard one.	Le viseur s'ouvre quand vous bougez et tirez, comme le standard.
+How near or far your weapon looks in your hands.	À quelle distance l'arme semble être dans vos mains.
+Moves your weapon left or right.	Déplace votre arme à gauche ou à droite.
+Moves your weapon back or forward.	Déplace votre arme en arrière ou en avant.
+Moves your weapon down or up.	Déplace votre arme en bas ou en haut.
+How the weapon sways while you walk.	Comment l'arme se balance quand vous marchez.
+The weapon trails a little behind when you turn.	L'arme suit avec un léger retard quand vous tournez.
+AUG and SG 552 zoom in smoothly instead of at once. Sniper scopes stay instant.	L'AUG et le SG 552 zooment en douceur au lieu d'un coup. Les lunettes de sniper restent instantanées.
+Moving the mouse forward looks down instead of up.	Pousser la souris vers l'avant fait regarder en bas au lieu d'en haut.
+Smooths the mouse by averaging two frames. Adds a little delay.	Lisse la souris en faisant la moyenne de deux images. Ajoute un léger délai.
+Reads the mouse directly: the Mac's pointer speed and acceleration don't change your aim.	La souris est lue directement : la vitesse et l'accélération du pointeur du Mac ne changent pas votre visée.
+Sends your moves 100 times a second, like Steam's CS (off: 72).	Envoie vos mouvements 100 fois par seconde, comme CS sur Steam (désactivé : 72).
+How far the view turns for each move of the mouse.	De combien la vue tourne à chaque mouvement de la souris.
+Volume of the game's sounds.	Volume des sons du jeu.
+Volume of the music.	Volume de la musique.
+Volume of the suit voice (Half-Life). Counter-Strike doesn't use it.	Volume de la voix de la combinaison (Half-Life). Counter-Strike ne l'utilise pas.
+Sound quality. High mixes the sounds more smoothly.	Qualité du son. Haute mélange les sons plus finement.
+Silences radio messages ("Fire in the hole", the Z / X / C menus).	Coupe les messages radio (« Fire in the hole », menus Z / X / C).
+Smooths the jagged edges of objects. Higher looks better but costs FPS. Used from the next start.	Lisse les bords crénelés. Plus haut est plus joli mais coûte des FPS. Pris en compte au prochain lancement.
+Play in a window instead of full screen.	Jouer dans une fenêtre au lieu du plein écran.
+On wide screens you see more at the sides instead of the picture being cut at the top and bottom.	Sur écran large, vous voyez plus sur les côtés au lieu d'une image coupée en haut et en bas.
+Waits for the screen before showing each frame: no tearing, but FPS stops at the screen's rate (60 on most Macs).	Attend l'écran avant chaque image : pas de déchirure, mais les FPS s'arrêtent à la fréquence de l'écran (60 sur la plupart des Mac).
+Better lighting and textures. Uses more of the graphics card.	Meilleurs éclairages et textures. Sollicite plus la carte graphique.
+Makes the whole picture brighter.	Rend toute l'image plus claire.
+Lifts dark areas without making bright ones brighter.	Éclaircit les zones sombres sans rendre les claires plus claires.
+Rain and snow on maps that have them.	Pluie et neige sur les cartes qui en ont.
+How long dead bodies stay on the ground.	Combien de temps les corps restent au sol.
+Everyone on a team looks the same (the models picked below). Easier to see who is who.	Toute l'équipe a la même apparence (modèles choisis ci-dessous). Plus facile de savoir qui est qui.
+The model every terrorist gets with the setting above.	Le modèle de chaque terroriste avec le réglage ci-dessus.
+The model every counter-terrorist gets with the setting above.	Le modèle de chaque antiterroriste avec le réglage ci-dessus.
+Hear other players' voices and talk with your microphone.	Entendre la voix des autres joueurs et parler avec votre micro.
+Makes your microphone twice as loud.	Rend votre micro deux fois plus fort.
+How loud your voice is for the others.	À quel volume les autres vous entendent.
+How loud other players' voices are for you.	À quel volume vous entendez les autres.
+While someone talks, the game's sounds go down to half so you hear them better.	Quand quelqu'un parle, les sons du jeu baissent de moitié pour mieux l'entendre.
+Size of the health, money and ammo numbers.	Taille des chiffres de santé, d'argent et de munitions.
+Color of the health, money, ammo and timer.	Couleur de la santé, de l'argent, des munitions et du chrono.
+Size of the HUD text: chat, kill messages and names.	Taille du texte du HUD : chat, messages de frags et noms.
+How dark the game gets behind the menu while you play.	À quel point le jeu s'assombrit derrière le menu en partie.
+Extra fine detail on walls and floors, where the map has it.	Détails fins en plus sur les murs et les sols, quand la carte en a.
+While you play, F1-F12 are game keys. The Mac's volume and brightness keys then need fn (or Cmd).	En jeu, F1-F12 sont des touches du jeu. Le volume et la luminosité du Mac demandent alors fn (ou Cmd).
+Chat in the console shows team colors and green like in the game.	Le chat dans la console a les couleurs d'équipe et le vert comme dans le jeu.
+The buy menu shows each weapon in 3D. Drag it with the mouse to turn it.	Le menu d'achat montre chaque arme en 3D. Faites-la glisser à la souris pour la tourner.
+A small panel under the radar with FPS, the slowest frame, ping and packet loss.	Un petit panneau sous le radar : FPS, image la plus lente, ping et perte de paquets.
+Servers see your real Steam ID. Steam must be running. At your own risk: see the warning.	Les serveurs voient votre vrai Steam ID. Steam doit être lancé. À vos risques : voir l'avertissement.
+Where the Internet tab's server list comes from. See "How it works".	D'où vient la liste de serveurs de l'onglet Internet. Voir « Comment ça marche ».
+How many kill messages show at once.	Nombre de messages de frags affichés à la fois.
+Your own kills and deaths get a dark bar so you spot them.	Vos propres frags et morts ont une barre sombre pour les repérer.
+Shows who helped with a kill, when the server sends it.	Montre qui a aidé à un frag, quand le serveur l'envoie.
+How much of the map the radar shows.	Quelle part de la carte le radar montre.
+What the radar shows under the dots: nothing, the map's overview picture, or a map drawn by the game.	Ce que le radar montre sous les points : rien, l'image de la carte, ou une carte dessinée par le jeu.
+Teammates' names next to their dots.	Noms des coéquipiers à côté de leurs points.
+A small health bar under each teammate's dot, when the server sends it.	Une petite barre de santé sous le point de chaque coéquipier, quand le serveur l'envoie.
+An X where a teammate died.	Un X là où un coéquipier est mort.
+Discord shows your map, server and its address, so friends can join you. Needs an App ID (see How?).	Discord montre votre carte, le serveur et son adresse, pour que vos amis vous rejoignent. Il faut un App ID (voir Comment ?).
+The Application ID of your Discord application. See How?	L'Application ID de votre application Discord. Voir Comment ?
+Loads custom content from the cstrike_addon folder.	Charge du contenu personnalisé depuis le dossier cstrike_addon.
+The HD models (cstrike_hd) or the original ones.	Les modèles HD (cstrike_hd) ou les originaux.
+Lock	Verrou
+Extras	Extras
+Content lock	Verrou de contenu
+Hides blood and gore (for younger players). Set a password: the lock can only be turned off with it.	Masque le sang et la violence (pour les plus jeunes). Définissez un mot de passe : lui seul peut retirer le verrou.
+Game content	Contenu du jeu
+Allow custom addon content	Autoriser le contenu addon
+Enable original models	Activer les modèles originaux
+Note: changing some content options will cause the game to exit and restart.	Note : modifier certaines options de contenu fera quitter et relancer le jeu.
+Language	Langue
+Spray color	Couleur du spray
+Import image...	Importer une image...
+Auto-size	Auto
+Small	Petit
+Medium	Moyen
+Large	Grand
+Crosshair color	Couleur du viseur
+Enable HD models	Activer les modèles HD
+Admin / VIP password	Mot de passe admin / VIP
+Find:	Chercher :
+Mac tip: hold Cmd for the Mac's keys (Cmd+Tab, Cmd+Q, Cmd+F10 mute, Cmd+F11/F12 volume). Without Cmd all keys are the game's.	Astuce Mac : maintenez Cmd pour les touches du Mac (Cmd+Tab, Cmd+Q, Cmd+F10 muet, Cmd+F11/F12 volume). Sans Cmd, toutes les touches sont au jeu.
+Press a key or button to bind to this action.	Appuyez sur une touche ou un bouton pour cette action.
+Mac tip: with Raw input on, the Mac's pointer speed and acceleration don't change your aim: set it here only. For the same feel in the menus too, turn off acceleration: System Settings > Mouse > Advanced > Pointer acceleration (trackpad: System Settings > Trackpad > Tracking speed).	Astuce Mac : avec l'entrée brute, la vitesse et l'accélération du pointeur du Mac ne changent pas votre visée : réglez-la ici seulement. Pour le même ressenti dans les menus, désactivez l'accélération : Réglages Système > Souris > Avancé > Accélération du pointeur (trackpad : Réglages Système > Trackpad > Vitesse de déplacement).
+Mute radio messages	Couper les messages radio
+Metal (ANGLE, testing)	Metal (ANGLE, test)
+Smoothing	Lissage
+Off	Désactivé
+Normal (4:3)	Normal (4:3)
+Widescreen (16:9)	Écran large (16:9)
+Widescreen (16:10)	Écran large (16:10)
+Wait for vertical sync	Attendre la synchro verticale
+High quality picture (uses more GPU)	Image haute qualité (sollicite plus le GPU)
+In the game	En jeu
+Weather (rain, snow)	Météo (pluie, neige)
+Bodies stay	Les corps restent
+A few seconds	Quelques secondes
+Everyone looks the same:	Tout le monde a la même apparence :
+Terrorists	Terroristes
+Counter-T.	Antiterr.
+Turn the game down while someone talks	Baisser le jeu quand quelqu'un parle
+HUD and menus	HUD et menus
+HUD size	Taille du HUD
+Like Windows (auto)	Comme sur Windows (auto)
+Small (screen pixels)	Petit (pixels de l'écran)
+HUD color	Couleur du HUD
+HUD text size	Taille du texte du HUD
+Darken the game behind the menu	Assombrir le jeu derrière le menu
+While playing	En jeu
+While playing, top row keys are F1-F12 (volume etc. need fn)	En jeu, la rangée du haut est F1-F12 (volume etc. avec fn)
+Chat in the console in its colors (team, green)	Chat dans la console en couleurs (équipe, vert)
+Buy menu: the weapons in 3D (drag to turn them)	Menu d'achat : armes en 3D (glissez pour les tourner)
+FPS and ping (small, under the radar)	FPS et ping (petit, sous le radar)
+Servers and Steam	Serveurs et Steam
+Log in to servers with my Steam account (Steam must be running)	Me connecter aux serveurs avec mon compte Steam (Steam doit être lancé)
+Steam login: at your own risk	Connexion Steam : à vos risques
+This logs you in to servers with your real Steam account, so they see your own Steam ID.\n\nThis game is not made or supported by Valve. Steam can see your account playing Counter-Strike with a game that isn't Valve's, and that could get the account a VAC ban - on every VAC-secured game it owns, for good. We know of no such ban, but nobody can promise it won't happen.\n\nIf your Steam account matters to you, leave this off: most servers let you in without it.	Cela vous connecte aux serveurs avec votre vrai compte Steam : ils voient votre propre Steam ID.\n\nCe jeu n'est ni fait ni soutenu par Valve. Steam peut voir votre compte jouer à Counter-Strike avec un jeu qui n'est pas celui de Valve, ce qui pourrait valoir au compte un bannissement VAC - sur chaque jeu protégé par VAC qu'il possède, définitivement. Nous ne connaissons aucun cas, mais personne ne peut promettre que ça n'arrivera pas.\n\nSi votre compte Steam compte pour vous, laissez ceci désactivé : la plupart des serveurs vous acceptent sans.
+Turn it on	L'activer
+Server list from	Liste des serveurs
+Automatic (recommended)	Automatique (recommandé)
+Ready-made list (our server / GitHub)	Liste prête (notre serveur / GitHub)
+Build my own (needs a key)	Créer la mienne (clé requise)
+Tsarvar's master (ms.tsarvar.com)	Master de Tsarvar (ms.tsarvar.com)
+From a web address (below)	Depuis une adresse web (ci-dessous)
+Steam Web API key	Clé Steam Web API
+Get a key	Obtenir une clé
+How it works	Comment ça marche
+List web address	Adresse web de la liste
+Server list	Liste des serveurs
+Weapon in your hands	Arme en main
+Near / far	Près / loin
+Left / right	Gauche / droite
+Back / fwd	Arrière / avant
+Down / up	Bas / haut
+Walking	Marche
+Swings (original)	Se balance (original)
+Side to side	De côté
+Steady	Stable
+Turning	Rotation
+Stays (original)	Fixe (original)
+Sways a little	Se balance un peu
+Sways more	Se balance plus
+Zoom	Zoom
+At once (original)	D'un coup (original)
+Smooth (AUG, SG 552)	En douceur (AUG, SG 552)
+As original	Comme l'original
+Share these settings	Partager ces réglages
+Copy my code	Copier mon code
+Paste a code	Coller un code
+My own shape:	Ma propre forme :
+Length	Longueur
+T shape	Forme en T
+Outline	Contour
+Opens	S'ouvre
+Kill messages	Messages de frags
+Lines at most	Lignes au maximum
+Dark bar on your own	Barre sombre pour les vôtres
+Who helped (if sent)	Qui a aidé (si envoyé)
+Radar	Radar
+Original	Original
+Closer (1.5x)	Plus près (1,5x)
+Closest (2x)	Au plus près (2x)
+Wider (0.75x)	Plus large (0,75x)
+Off (original)	Désactivé (original)
+Map picture	Image de la carte
+Drawn by the game	Dessinée par le jeu
+Names	Noms
+Health	Santé
+X fallen	X des morts
+Show my game in Discord	Afficher ma partie dans Discord
+How?	Comment ?
+Your game in Discord	Votre partie dans Discord
+Discord shows a game only through an "application" made on its website. None comes with this game: you make your own. It is free and takes a minute.\n\n1. Open discord.com/developers/applications and log in.\n2. Click "New Application" and name it Counter-Strike (your friends see "Playing Counter-Strike").\n3. Copy its Application ID (a long number) and paste it in the App ID box here.\n4. Tick "Show my game in Discord" and press Apply. The Discord app must be running.\n\nDiscord then shows the server's name, the map, the server's address (a friend types connect and the address in the console to join you), how many play and for how long. The ID is not secret: it only names the game.	Discord n'affiche un jeu qu'au travers d'une « application » créée sur son site. Ce jeu n'en a pas : vous créez la vôtre. C'est gratuit et prend une minute.\n\n1. Ouvrez discord.com/developers/applications et connectez-vous.\n2. Cliquez sur « New Application » et nommez-la Counter-Strike (vos amis voient « Joue à Counter-Strike »).\n3. Copiez son Application ID (un long nombre) et collez-le dans le champ App ID ici.\n4. Cochez « Afficher ma partie dans Discord » et cliquez sur Appliquer. L'application Discord doit être lancée.\n\nDiscord montre alors le nom du serveur, la carte, l'adresse du serveur (un ami tape connect et l'adresse dans la console pour vous rejoindre), combien jouent et depuis combien de temps. L'ID n'est pas secret : il nomme seulement le jeu.
+Copied. Send it to a friend: they paste it here.	Copié. Envoyez-le à un ami : il le colle ici.
+Taken from the code.	Repris du code.
+No code on the clipboard (it starts with CS16-).	Pas de code dans le presse-papiers (il commence par CS16-).
+None on this screen	Aucun sur cet écran
+%d x %d (now)	%d x %d (actuel)
+Classic (yellow)	Classique (jaune)
+White	Blanc
+Press the key or mouse button for %s (%s). Esc or a click elsewhere cancels.	Appuyez sur la touche ou le bouton de souris pour %s (%s). Échap ou un clic ailleurs annule.
+Console: %s "%s"	Console : %s "%s"
+Back to the default ("%.40s")	Retour à la valeur par défaut (« %.40s »)
+Back to the default	Retour à la valeur par défaut
+(none)	(aucune)
+%s has no %s now.	%s n'a plus de %s.
+%s is already a key for %s.	%s est déjà une touche pour %s.
+%s was the key for %s: now it is %s.%s	%s était la touche de %s : c'est maintenant %s.%s
+ That action has no key now.	 Cette action n'a plus de touche.
+%s now has %s as its %s.	%s a maintenant %s comme %s.
+%s has no key now.	%s n'a plus de touche.
+Unlock	Déverrouiller
+The content lock is ON: blood is hidden. Enter the password to turn it off.	Le verrou de contenu est ACTIVÉ : le sang est masqué. Entrez le mot de passe pour le désactiver.
+The content lock is off. Enter a password to turn it on.	Le verrou de contenu est désactivé. Entrez un mot de passe pour l'activer.
+Type a password first.	Tapez d'abord un mot de passe.
+Wrong password: the content lock stays on.	Mauvais mot de passe : le verrou reste actif.
+Go back to the previous menu	Revenir au menu précédent
+Video options	Options vidéo
+Set video options such as screen size, gamma and image quality.	Taille d'écran, gamma et qualité d'image.
+Video modes	Modes vidéo
+Set video modes and configure 3D accelerators.	Modes vidéo et accélérateurs 3D.
+Go back to the previous menu.	Revenir au menu précédent.
+Keep this resolution? %i seconds remaining	Garder cette résolution ? %i secondes restantes
+Windowed	Fenêtré
+Fullscreen	Plein écran
+Borderless	Sans bordure
+Restart the game to apply changes	Relancez le jeu pour appliquer les changements
+Window mode	Mode fenêtre
+Screen size	Taille d'écran
+Detail textures	Textures de détail
+Use VBO	Utiliser les VBO
+Water ripples	Ondulations de l'eau
+Overbrights	Surbrillances
+Texture filtering	Filtrage des textures
+Auto scale HUD	HUD à l'échelle auto
+^1WARNING: This is an experimental option and turning it on might break mods!^7\n\nReload the game or reconnect to the server to apply the settings.	^1ATTENTION : cette option est expérimentale et peut casser des mods !^7\n\nRelancez le jeu ou reconnectez-vous au serveur pour appliquer.
+Not supported on your GPU	Non pris en charge par votre GPU
+Example	Exemple
+Auto buy ammo	Achat auto des munitions
+This server's message is a web page:\n\n%s	Le message de ce serveur est une page web :\n\n%s
+Open in browser	Ouvrir dans le navigateur
+click to copy	cliquez pour copier
+has Steam account; 	compte Steam ; 
+no bot servers; 	sans serveurs à bots ; 
+%d countries hidden; 	%d pays masqués ; 
+Helps aim at enemies. Only in single player; servers decide for themselves.	Aide à viser les ennemis. En solo seulement ; les serveurs décident eux-mêmes.
+Off smooths textures; on shows sharp, blocky pixels like old software mode.	Désactivé lisse les textures ; activé montre des pixels nets et carrés comme l'ancien mode logiciel.
+(100 frames/s like Steam CS; off = old 72)	(100 images/s comme CS sur Steam ; désactivé = ancien 72)
+Game Info - %game%	Infos du jeu - %game%
+Logging in with your Steam account	Connexion avec votre compte Steam
+Contacting the server	Contact du serveur
+Steam isn't available: joining without it	Steam n'est pas disponible : connexion sans Steam
+Server answered: getting server info (map, players, list of files)	Le serveur a répondu : récupération des infos du serveur (carte, joueurs, liste des fichiers)
+Loading the map	Chargement de la carte
+Map loaded: waiting for the server to put you in the game	Carte chargée : attente que le serveur vous mette en jeu
+Checking which of the server's files you need	Vérification des fichiers du serveur dont vous avez besoin
+Contacting the server: no answer yet, asking again (try %d)	Contact du serveur : pas encore de réponse, nouvel essai (essai %d)
+Files missing on the server's download site: %d (skipped, the game plays without them)	Fichiers absents du site de téléchargement du serveur : %d (ignorés, le jeu fonctionne sans eux)
+This step %d s, joining %d s	Cette étape %d s, connexion %d s
+%d:%02d remaining	%d:%02d restantes
+%d s remaining	%d s restantes
+The Internet tab lists real Counter-Strike 1.6 servers.\n\nSteam's own list is full of fakes - servers that pretend to have players, or the same server copied under many names. So this game uses a cleaned-up list instead. The "Server list from" setting picks how you get it:\n\n1. Automatic (recommended): if you have set a Steam key (below), your Mac builds the list itself; if not, it downloads our ready-made list. If the key ever fails, it falls back to the ready-made list.\n\n2. Ready-made list: always download our list - kept updated with the fakes removed and published on our server, with a GitHub mirror as backup. Nothing to set up.\n\n3. Build my own: your Mac asks Steam directly and strips the fakes itself, once a day. Needs a free Steam Web API key - click "Get a key", sign in with Steam, type any name (for example localhost), agree, and paste the key here.\n\n4. Tsarvar's master: the list of the classic master server ms.tsarvar.com, fetched at every start, with the servers that show fake signs hidden.\n\n5. From a web address: any list on the web - one ip:port per line, or a JSON list with an "address" (ip:port) for each server. Type the address in "List web address".\n\nWhile you browse, the game also probes servers and hides any that still look fake. The ticks below the list can also hide bot servers and the countries you choose.\n\nIf a download fails - our server and the GitHub mirror both unreachable, or no internet - the game keeps the last list it had, so the Internet tab is never empty. A brand-new install that has no list yet uses a built-in list that ships with the game. Servers that stop answering for two weeks drop off.	L'onglet Internet liste de vrais serveurs Counter-Strike 1.6.\n\nLa liste de Steam est pleine de faux : des serveurs qui font croire qu'ils ont des joueurs, ou le même serveur copié sous plusieurs noms. Ce jeu utilise donc une liste nettoyée. Le réglage « Liste des serveurs » choisit comment l'obtenir :\n\n1. Automatique (recommandé) : si vous avez saisi une clé Steam (ci-dessous), votre Mac crée la liste lui-même ; sinon, il télécharge notre liste prête. Si la clé ne marche plus, il revient à la liste prête.\n\n2. Liste prête : toujours télécharger notre liste, tenue à jour sans les faux et publiée sur notre serveur, avec un miroir GitHub en secours. Rien à configurer.\n\n3. Créer la mienne : votre Mac interroge Steam directement et retire les faux lui-même, une fois par jour. Il faut une clé Steam Web API gratuite : cliquez sur « Obtenir une clé », connectez-vous avec Steam, tapez un nom quelconque (par exemple localhost), acceptez et collez la clé ici.\n\n4. Master de Tsarvar : la liste du master server classique ms.tsarvar.com, récupérée à chaque démarrage, sans les serveurs qui montrent des signes de faux.\n\n5. Depuis une adresse web : n'importe quelle liste sur le web, une adresse ip:port par ligne, ou une liste JSON avec une « address » (ip:port) par serveur. Tapez l'adresse dans « Adresse web de la liste ».\n\nPendant que vous parcourez la liste, le jeu teste aussi les serveurs et cache ceux qui semblent encore faux. Les cases sous la liste peuvent aussi cacher les serveurs à bots et les pays de votre choix.\n\nSi un téléchargement échoue (notre serveur et le miroir GitHub injoignables, ou pas d'internet), le jeu garde la dernière liste qu'il avait : l'onglet Internet n'est donc jamais vide. Une toute nouvelle installation sans liste utilise une liste intégrée fournie avec le jeu. Les serveurs qui ne répondent plus pendant deux semaines sont retirés.
+(every server with this in its name)	(tout serveur qui a ceci dans son nom)
+How to spot a fake server	Comment repérer un faux serveur
+Fake servers make the list look busy and pull you in with made-up players. Signs to watch for:\n\n- A generic name full of flashy symbols, or a mod's name instead of a real server name.\n\n- The list shows players, but when you join it says the server is full, or sends you to another server.\n\n- Nobody chats or talks on voice. Chat messages are generic, and nobody answers your questions.\n\n- Every enemy plays the same way, with the same skill: bots made to look like people.\n\n- Player names are random or generic, or the same names show up on many servers.\n\nThis game already hides many fakes. Found another one? Right-click it in the list and choose "Add server to blacklist": it goes to the Blacklist tab, where you can also take it out again.	Les faux serveurs donnent l'impression d'une liste animée et vous attirent avec des joueurs inventés. Signes à surveiller :\n\n- Un nom générique plein de symboles tape-à-l'œil, ou le nom d'un mod au lieu d'un vrai nom de serveur.\n\n- La liste montre des joueurs, mais en rejoignant on vous dit que le serveur est plein, ou on vous envoie sur un autre serveur.\n\n- Personne n'écrit ni ne parle au micro. Les messages du chat sont génériques et personne ne répond à vos questions.\n\n- Tous les ennemis jouent de la même façon, avec le même niveau : des bots déguisés en joueurs.\n\n- Les noms des joueurs sont aléatoires ou génériques, ou les mêmes noms apparaissent sur beaucoup de serveurs.\n\nCe jeu cache déjà beaucoup de faux serveurs. Vous en trouvez un autre ? Faites un clic droit dessus dans la liste et choisissez « Ajouter le serveur à la liste noire » : il passe dans l'onglet Liste noire, d'où vous pouvez aussi le retirer.
+How to spot a fake server?	Comment repérer un faux serveur ?

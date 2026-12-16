@@ -1,0 +1,79 @@
+1	Counter-Strike Kurulumu
+2	Mac için Counter-Strike
+3	Oyun dosyalarını oyunun ihtiyaç duyduğu yere koyar. Yaklaşık bir dakika sürer. Ayarlarınız asla değiştirilmez.
+4	Oyun dosyalarınız nerede?
+5	Bu Mac'teki Steam
+6	Bu indirmeye dahil
+7	Oyun dosyaları (.zip veya klasör)
+8	Başka bir klasör
+9	.zip seç…
+10	Klasör seç…
+11	İndir
+12	Steam'i bul…
+13	İndir…
+14	İptal
+15	Steam'e ekle…
+16	İsteğe bağlı: Counter-Strike'ı Steam kütüphanenize ekler; böylece Steam'den başlar ve oynadığınız görünür. Steam açıksa bir anlığına kapanır ve yeniden açılır.
+17	Dil
+18	Oyunun başladığı dil de budur. Daha sonra oyunda değiştirebilirsiniz: Seçenekler > Çok Oyunculu > Dil.
+19	Müzik: açık
+20	Sonraki ▸
+21	Çık
+22	Kur
+23	Bulundu. Counter-Strike Steam'de kurulu. Oyunda Steam girişi açılacak.
+24	Bu Mac'te bulunamadı. Steam'de Counter-Strike'a sahipseniz İndir… onu oradan alır.
+25	Her şey zaten içinde. Başka bir şey gerekmiyor.
+26	Müzik: kapalı
+27	Hazır: %@ (klasör)
+28	Hazır: %@
+29	Oyun dosyaları paketi (İndir) ya da bir Half-Life / CS 1.6 klasörü, Windows'tan olan da olur.
+30	Oyun dosyaları paketi (.zip) ya da bir Half-Life / CS 1.6 klasörü, Windows'tan olan da olur.
+31	Hazır. Kur'a tıklayın.
+32	Oyun dosyalarınızın nerede olduğunu seçin.
+33	Counter-Strike oyun dosyaları paketini seçin (.zip)
+34	Steam'in Half-Life klasörünü (steamapps/common/Half-Life) ya da onu içeren Steam kütüphane klasörünü seçin
+35	Hazır: %@. Oyunda Steam girişi açılacak.
+36	Orada Counter-Strike yok. Half-Life klasörünü seçin (içinde "cstrike" ve "valve" var).
+37	Half-Life (veya Counter-Strike 1.6) klasörünü seçin: içinde "cstrike" ve "valve" olanı
+38	O klasörde Counter-Strike yok ("cstrike" ve "valve" gerekli).
+39	Steam'in Steam dışı oyunlar listesi burada alışılmadık görünüyor: Counter-Strike'ı Steam'e elle ekleyin (Oyunlar > Steam Dışı Bir Oyun Ekle).
+40	Steam dışı oyunlar listesi yazılamadı.
+41	Bu Mac'te henüz Steam hesabı yok: Steam'e bir kez giriş yapın, sonra tekrar deneyin.
+42	Steam bir anlığına kapanacak
+43	Steam listesine yeni bir oyunu yalnızca kapalıyken alır. Hemen ardından yeniden açılır.
+44	Steam'e ekle
+45	Steam kapatılıyor…
+46	Ekleniyor…
+47	Steam kapanmadı. Steam'i kendiniz kapatın (Steam > Steam'den Çık), sonra yeniden Steam'e ekle'ye tıklayın.
+48	Eklendi! Counter-Strike artık Steam kütüphanenizde (Steam Dışı altında).
+49	Counter-Strike zaten Steam kütüphanenizde.
+50	Steam'den indir
+51	Durduruluyor…
+52	Steam'de Counter-Strike'a sahip oyuncular için.\n\nİndirme aracı alınıyor (DepotDownloader, 32 MB)…
+53	Steam hiç Counter-Strike dosyası göndermedi. Daha sonra tekrar deneyin.
+54	Geçici klasör oluşturulamadı.
+55	Yeterli boş alan yok: indirme ve oyun için yaklaşık 2,5 GB gerekli.
+56	Araç GitHub'dan indirilemedi. İnternet bağlantısını kontrol edin.
+57	İndirilen araç beklenen araç değil, bu yüzden başlatılmadı.
+58	Araç kaydedilemedi.
+59	Araç açılamadı.
+60	Araç bu Mac'te başlatılamadı.
+61	Steam'de Counter-Strike'a sahip oyuncular için.\n\n1. Telefonunuzda Steam uygulamasını açın\n2. Steam Guard'a, sonra QR kodu tara'ya dokunun\n3. Bu koda tutun ve onaylayın\n\nBurada hiçbir ad veya şifre yazılmaz ve giriş saklanmaz.
+62	Steam uygulaması bekleniyor…
+63	Bu Steam hesabında Counter-Strike yok.
+64	Giriş yapıldı. Steam oyun dosyalarını gönderiyor (yaklaşık 350 MB).\n\nArdından kendiliğinden yerlerine kopyalanır.
+65	İndiriliyor… %%%d
+66	Steam indirmesi durdu: %@
+67	Paket açılıyor…
+68	Tamam! Counter-Strike hazır.
+69	Başlamak için Oyna'ya tıklayın. Bir dahaki sefere sadece Counter-Strike'ı açın.
+70	Oyna
+71	Kapat
+72	Bu .zip Counter-Strike oyun dosyaları paketi değil (ya da bozuk). Yeniden indirin.
+73	%@ kopyalanamadı: %@
+74	%@ yazılamadı
+75	Kopyalanıyor… %llu / %llu MB
+76	Bazı oyun dosyaları eksik (cstrike/liblist.gam yok). Başka bir yer seçin.
+77	Kurulumdan çık
+78	Steam girişi: riski size ait
+79	Sunucular gerçek Steam kimliğinizi görür. Bu oyun Valve tarafından yapılmadı ve desteklenmiyor: Steam, Counter-Strike'ı Valve'a ait olmayan bir oyunla oynadığınızı görebilir ve bu, hesabınıza VAC yasağı getirebilir; sahip olduğu VAC korumalı her oyunda, kalıcı olarak. Böyle bir olay bilmiyoruz ama kimse olmayacağına söz veremez. Steam girişini kapatmak için: oyunda Seçenekler > Ekstralar.

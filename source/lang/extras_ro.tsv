@@ -1,0 +1,513 @@
+No preview	Fără previzualizare
+Copied	Copiat
+Type to search	Scrie ca să cauți
+Nothing found	Nu s-a găsit nimic
+Password protected	Protejat cu parolă
+Has bots	Are boți
+Steam only: you need Steam login (Options > Extras) to join	Doar Steam: trebuie să te conectezi cu Steam (Opțiuni > Extra) ca să intri
+Anti-cheat (VAC secured)	Anti-cheat (protejat de VAC)
+Shift+click: sort by this column too	Shift+clic: sortează și după această coloană
+Cancel	Anulează
+Done	Gata
+Crosshair	Ținta
+Enable the weapon aiming crosshair	Activează ținta armei
+Look spring	Privire cu arc
+Causes the screen to 'spring' back to looking straight ahead when you move forward	Privirea revine singură înainte când mergi în față
+Look strafe	Deplasare laterală cu privirea
+In combination with your mouse look modifier, causes left-right movements to strafe instead of turn	Împreună cu tasta de privire cu mouse-ul, mișcările stânga-dreapta te deplasează lateral în loc să te rotească
+Input devices	Dispozitive de intrare
+Toggle mouse, touch controls	Mouse, comenzi tactile
+Disable DSP effects	Dezactivează efectele DSP
+Use Alpha DSP effects	Efecte Alpha DSP
+Mute when inactive	Fără sunet în fundal
+Custom	Personalizat
+Pride	Pride
+Lesbian	Lesbian
+Gay	Gay
+Bi	Bi
+Trans	Trans
+Pan	Pan
+Nonbinary	Non-binar
+Vertical	Vertical
+Horizontal	Orizontal
+Logo Color	Culoarea logo-ului
+Stripes:	Dungi:
+Preset:	Presetare:
+Direction:	Direcție:
+No logo	Fără logo
+Check the Internet for updates?	Cauți actualizări pe internet?
+Controls	Comenzi
+Change keyboard, mouse, touch and joystick settings.	Tastatură, mouse, comenzi tactile și controller.
+Change sound volume and quality.	Volumul și calitatea sunetului.
+Change screen size, video mode, gamme and glare reduction.	Mărimea ecranului, modul video, gamma și luminozitatea.
+Go back to the Main Menu.	Înapoi la meniul principal.
+Note: This server is VAC-secured.\n\nCheating will result in a permanent ban.	Notă: acest server este protejat de VAC.\n\nTrișatul aduce ban permanent.
+Loading...	Se încarcă...
+Disconnected	Deconectat
+Close	Închide
+Download address "%s" isn't a web address: files come from the game server	Adresa de descărcare „%s” nu este o adresă web: fișierele vin de la serverul de joc
+Files download from %s (click to copy the address)	Fișiere descărcate de la %s (clic pentru a copia adresa)
+\n%d file%s missing on the server's download site (skipped, the game plays without %s)	\nFișiere care lipsesc de pe site-ul de descărcare al serverului: %d%s (sărite, jocul merge fără %s)
+Downloading the server's files: %d s   (joining %d s)%s	Se descarcă fișierele serverului: %d s   (conectare %d s)%s
+%s\nThis step %d s, joining %d s%s	%s\nPasul acesta %d s, conectare %d s%s
+Starting	Pornire
+Starting local game server...	Se pornește serverul local...
+Establishing network connection to server...	Conectare la server...
+Parsing server info...	Se citesc informațiile serverului...
+Loading game resources...	Se încarcă resursele jocului...
+%d:%02d remaining 	mai sunt %d:%02d 
+%d second remaining 	mai este %d secundă 
+%d seconds remaining 	mai sunt %d secunde 
+Verifying and downloading resources...	Se verifică și se descarcă resursele...
+Could not connect to server.	Nu s-a putut conecta la server.
+Too many lost packets: the connection to the server is too bad to play.\nCheck your internet connection (Wi-Fi), or try a server nearer to you.	Prea multe pachete pierdute: conexiunea cu serverul e prea slabă pentru joc.\nVerifică-ți conexiunea (Wi-Fi) sau încearcă un server mai apropiat.
+Normal internet connection	Conexiune normală la internet
+DSL or PPTP with limited packet size	DSL sau PPTP cu mărime de pachet limitată
+Slow connection mode (64kbps)	Mod conexiune lentă (64 kbps)
+Adv. Options	Opțiuni avansate
+Connection problem	Problemă de conexiune
+Too many lost packets while connecting!\nPlease select network settings	Prea multe pachete pierdute la conectare!\nAlege setările de rețea
+Press a key or button	Apasă o tastă sau un buton
+Adv. Controls	Comenzi avansate
+Invalid maxplayers value entered.\nPlease enter a value from 2 to %d.	Număr de jucători nevalid.\nIntrodu o valoare de la 2 la %d.
+end of the game	sfârșitul jocului
+Use NAT Bypass instead of direct mode	Folosește NAT Bypass în loc de modul direct
+Title	Titlu
+Starting a new game will exit any current game, OK to exit?	Un joc nou va închide jocul curent. Ieși?
+Credits	Credite
+Enhanced crosshair	Țintă îmbunătățită
+Enables enhanced crosshair	Activează ținta îmbunătățită
+Red	Roșu
+Green	Verde
+Blue	Albastru
+Alpha	Transparență
+Dynamic move	Mișcare dinamică
+Gap, use weapon value	Spațiu după armă
+Additive	Aditiv
+Gap	Spațiu
+Padding	Margine
+Size	Mărime
+Thickness	Grosime
+Dynamic scale	Scalare dinamică
+Dot	Punct
+T-Shape	Formă de T
+Activate	Activează
+Visit web site	Vizitează site-ul
+Name	Nume
+Ver	Versiune
+Use selected file	Folosește fișierul ales
+Cancel file selection	Anulează alegerea fișierului
+FPS limit	Limită FPS
+Cap your game frame rate	Limitează cadrele pe secundă
+Allow download	Permite descărcarea
+Allow download of files from servers	Permite descărcarea fișierelor de pe servere
+Enable developer console	Activează consola de dezvoltator
+Turns on console when engine was run without -console or -dev parameter	Activează consola dacă jocul a pornit fără -console sau -dev
+Command rate (cl_cmdrate)	Rata comenzilor (cl_cmdrate)
+How many commands sent to server per second	Câte comenzi se trimit serverului pe secundă
+Update rate (cl_updaterate)	Rata actualizărilor (cl_updaterate)
+How many updates sent from server per second	Câte actualizări trimite serverul pe secundă
+Network speed (rate)	Viteza rețelei (rate)
+Limit traffic (bytes per second)	Limitează traficul (octeți pe secundă)
+Select network mode:	Alege modul de rețea:
+Delete	Șterge
+Delete this saved game?	Ștergi această salvare?
+Disconnect from server.	Deconectare de la server.
+View Readme	Vezi Citește-mă
+Previews	Previzualizări
+Save\Load Game	Salvează/Încarcă
+Internet game	Joc pe internet
+View a list of Counter-Strike game servers and join the one of your choice.	Lista serverelor de Counter-Strike: alege unul și intră.
+LAN game	Joc în rețea locală
+Set up a Counter-Strike game on a local area network.	Creează un joc de Counter-Strike într-o rețea locală.
+Choose your player name, and select visual options for your character	Alege-ți numele de jucător și înfățișarea personajului
+Go back to the Main menu	Înapoi la meniul principal
+Please, choose another player name	Alege alt nume de jucător
+Colors	Culori
+Game options	Opțiuni de joc
+Show 3D preview	Arată previzualizarea 3D
+* Uses Opus Codec.\nOpen, royalty-free, highly versatile audio codec.	* Folosește codecul Opus.\nCodec audio deschis, fără drepturi de autor și foarte versatil.
+Choose logo color	Alege culoarea logo-ului
+During play, you can quickly save your game by pressing %s.\nLoad this game again by pressing %s.	În timpul jocului salvezi rapid cu %s.\nÎncarci din nou jocul acesta cu %s.
+This server requires a password to join.	Serverul acesta cere parolă pentru a intra.
+Password:	Parolă:
+Today %H:%M	Azi %H:%M
+Yesterday %H:%M	Ieri %H:%M
+(no name)	(fără nume)
+%.f ms	%.f ms
+Add to favorites	Adaugă la favorite
+Remove from favorites	Scoate din favorite
+(every port)	(orice port)
+(this server)	(acest server)
+That isn't a server address. Type it like 66.189.0.100:27015	Aceasta nu e o adresă de server. Scrie-o așa: 66.189.0.100:27015
+Server already in favorites	Serverul e deja la favorite
+Steam login is OFF: servers marked S (Steam only) will refuse you. Turn it on in Options > Extras.	Conectarea Steam e OPRITĂ: serverele marcate cu S (doar Steam) te vor refuza. Pornește-o în Opțiuni > Extra.
+The Steam helper isn't answering: you join without Steam. Servers marked S (Steam only) will refuse you.	Ajutorul Steam nu răspunde: intri fără Steam. Serverele marcate cu S (doar Steam) te vor refuza.
+Logged in with Steam%s%s.	Conectat cu Steam%s%s.
+ as 	 ca 
+Steam isn't running or logged in: you join without it. Servers marked S (Steam only) will refuse you.	Steam nu rulează sau nu ești conectat: intri fără el. Serverele marcate cu S (doar Steam) te vor refuza.
+Servers	Servere
+Players	Jucători
+Valve's server list isn't available yet (it needs the Steam Web API key on the kit server, or steam_api_key.txt).	Lista serverelor Valve nu e încă disponibilă (are nevoie de cheia Steam Web API pe serverul kitului, sau de steam_api_key.txt).
+Internet	Internet
+Favorites	Favorite
+History	Istoric
+Spectate	Spectator
+Lan	LAN
+Friends	Prieteni
+Blacklist	Lista neagră
+Game	Joc
+Map	Hartă
+Country	Țară
+Latency	Latență
+Filter	Filtru
+Add a server	Adaugă un server
+Add Current Server	Adaugă serverul curent
+Remove from blacklist	Scoate din lista neagră
+Quick refresh	Reîmprospătare rapidă
+Refresh all	Reîmprospătează tot
+Connect	Intră
+View server info	Informații server
+Anti-cheat	Anti-cheat
+Secure	Securizat
+Not secure	Nesecurizat
+All	Toate
+Server not full	Server neplin
+Has users playing	Cu jucători
+Is not password protected	Fără parolă
+Hide servers with bots	Ascunde serverele cu boți
+Hide countries	Ascunde țări
+Has associated Steam account	Cont Steam asociat
+Direct	Direct
+Join a network game will exit any current game, OK to exit?	Intrarea într-un joc în rețea va închide jocul curent. Ieși?
+Server Requires Password	Serverul cere parolă
+Add server	Adaugă server
+Enter the IP address of the server you wish to add.	Introdu adresa IP a serverului pe care vrei să-l adaugi.
+Examples:  66.189.0.100:27015   or   play.myserver.com	Exemple:  66.189.0.100:27015   sau   play.myserver.com
+Hide filters	Ascunde filtrele
+Change filters	Schimbă filtrele
+Refresh	Reîmprospătează
+HLTV spectator servers can't be listed in this version.	Serverele de spectatori HLTV nu apar în această versiune.
+No blocked servers. Right-click a server in another tab to add it here.	Niciun server blocat. Clic dreapta pe un server din alt tab ca să-l adaugi aici.
+Asking Steam which servers your friends are on...	Se întreabă Steam pe ce servere sunt prietenii tăi...
+Steam isn't running or isn't logged in. Start Steam to see the servers your friends are on.	Steam nu rulează sau nu ești conectat. Pornește Steam ca să vezi serverele prietenilor.
+%d of your friends %s in Counter-Strike, but not on a server right now.	Prieteni în Counter-Strike: %d%s, dar acum nu sunt pe niciun server.
+None of your Steam friends is playing Counter-Strike on a server right now (%d online).	Niciun prieten de pe Steam nu joacă acum Counter-Strike pe un server (%d online).
+The Steam helper didn't answer. Is Steam running? Restart the game if it keeps happening.	Ajutorul Steam n-a răspuns. Rulează Steam? Repornește jocul dacă se repetă.
+Last played	Ultimul joc
+Connect to server	Conectare la server
+Refresh server	Reîmprospătează serverul
+Copy IP address	Copiază adresa IP
+Add server to blacklist	Pune serverul pe lista neagră
+Blacklist every server on this IP	Pune pe lista neagră toate serverele acestui IP
+Nothing matches. Type part of a command's or setting's name.	Nu se potrivește nimic. Scrie o parte din numele unei comenzi sau setări.
+(alias)	(alias)
+Error	Eroare
+ERROR	EROARE
+Warning	Avertisment
+This engine doesn't share its console text.	Acest motor nu împarte textul consolei.
+Copy	Copiază
+Copy all	Copiază tot
+Clear console	Golește consola
+Console	Consolă
+Submit	Trimite
+Commands	Comenzi
+Muted	Fără sunet
+Current players - %s1	Jucători acum - %s1
+Current players	Jucători acum
+Unmute in-game voice	Pornește vocea în joc
+Mute in-game voice	Oprește vocea în joc
+Player name	Numele jucătorului
+Properties	Proprietăți
+Really disconnect?	Sigur te deconectezi?
+Name:	Nume:
+IP Address:	Adresă IP:
+Game:	Joc:
+Map:	Hartă:
+Players:	Jucători:
+Valve Anti-Cheat:	Valve Anti-Cheat:
+Latency:	Latență:
+Downloads:	Descărcări:
+Player Name	Numele jucătorului
+Score	Scor
+Time	Timp
+Server rules	Regulile serverului
+Value	Valoare
+Join Game	Intră în joc
+Join as soon as a slot is free	Intră imediat ce se eliberează un loc
+%d / %d  (%d bots)	%d / %d  (%d boți)
+Not known yet (the server sends it when you join)	Încă nu se știe (serverul îl trimite când intri)
+%s  (not a web address: from the game server)	%s  (nu e adresă web: de la serverul de joc)
+Asking the server for its players%s	Se cer jucătorii serverului%s
+Asking the server for its settings%s	Se cer setările serverului%s
+measuring%s	se măsoară%s
+Join as soon as a slot is free - waiting%s	Intră imediat ce se eliberează un loc - se așteaptă%s
+No answer from the server (it may be down or not answer queries)	Serverul nu răspunde (poate e oprit sau nu răspunde la interogări)
+Nobody is playing on this server	Nimeni nu joacă pe acest server
+The server didn't send its settings	Serverul nu și-a trimis setările
+Server rules (%d)	Regulile serverului (%d)
+Yellow	Galben
+Light blue	Albastru deschis
+> press a key <	> apasă o tastă <
+Mouse left	Clic stânga
+Mouse right	Clic dreapta
+Mouse middle	Clic mijloc
+Mouse 4	Mouse 4
+Mouse 5	Mouse 5
+Wheel up	Rotiță sus
+Wheel down	Rotiță jos
+SPACE	SPAȚIU
+The name other players see. Servers may add a number if someone already uses it.	Numele pe care îl văd ceilalți jucători. Serverul poate adăuga un număr dacă e deja folosit.
+Sent only to the servers you join, for admin or VIP rights (setinfo _pw). Leave empty if you have none.	Se trimite doar serverelor în care intri, pentru drepturi de admin sau VIP (setinfo _pw). Lasă gol dacă nu ai.
+How big the standard crosshair is. Auto picks by screen size.	Mărimea țintei standard. Auto alege după mărimea ecranului.
+The standard crosshair's color.	Culoarea țintei standard.
+Draws the crosshair see-through, blended with the picture behind it.	Ținta e semitransparentă, amestecată cu imaginea din spate.
+Use your own crosshair shape below instead of the standard one.	Folosește forma ta de țintă de mai jos în locul celei standard.
+How long each line of your crosshair is.	Lungimea fiecărei linii a țintei.
+How far the lines start from the middle.	La ce distanță de centru încep liniile.
+How thick the lines are.	Grosimea liniilor.
+A dot in the middle.	Un punct în centru.
+No top line (a T shape).	Fără linia de sus (formă de T).
+A dark outline, easier to see on bright walls.	Un contur închis, mai ușor de văzut pe pereți deschiși.
+The crosshair opens when you move and shoot, like the standard one.	Ținta se deschide când te miști și tragi, ca cea standard.
+How near or far your weapon looks in your hands.	Cât de departe pare arma în mâinile tale.
+Moves your weapon left or right.	Mută arma la stânga sau la dreapta.
+Moves your weapon back or forward.	Mută arma înapoi sau înainte.
+Moves your weapon down or up.	Mută arma în jos sau în sus.
+How the weapon sways while you walk.	Cum se leagănă arma când mergi.
+The weapon trails a little behind when you turn.	Arma rămâne puțin în urmă când te întorci.
+AUG and SG 552 zoom in smoothly instead of at once. Sniper scopes stay instant.	AUG și SG 552 fac zoom lin în loc de dintr-odată. Lunetele de lunetist rămân instant.
+Moving the mouse forward looks down instead of up.	Împingerea mouse-ului înainte privește în jos în loc de sus.
+Smooths the mouse by averaging two frames. Adds a little delay.	Netezește mouse-ul făcând media a două cadre. Adaugă o mică întârziere.
+Reads the mouse directly: the Mac's pointer speed and acceleration don't change your aim.	Mouse-ul e citit direct: viteza și accelerarea cursorului de pe Mac nu-ți schimbă ținta.
+Sends your moves 100 times a second, like Steam's CS (off: 72).	Trimite mișcările tale de 100 de ori pe secundă, ca CS de pe Steam (oprit: 72).
+How far the view turns for each move of the mouse.	Cât se rotește privirea la fiecare mișcare a mouse-ului.
+Volume of the game's sounds.	Volumul sunetelor din joc.
+Volume of the music.	Volumul muzicii.
+Volume of the suit voice (Half-Life). Counter-Strike doesn't use it.	Volumul vocii costumului (Half-Life). Counter-Strike nu o folosește.
+Sound quality. High mixes the sounds more smoothly.	Calitatea sunetului. Înaltă amestecă sunetele mai fin.
+Silences radio messages ("Fire in the hole", the Z / X / C menus).	Oprește mesajele radio („Fire in the hole”, meniurile Z / X / C).
+Smooths the jagged edges of objects. Higher looks better but costs FPS. Used from the next start.	Netezește marginile zimțate. Mai mare arată mai bine, dar costă FPS. Se aplică la următoarea pornire.
+Play in a window instead of full screen.	Joacă într-o fereastră în loc de ecran complet.
+On wide screens you see more at the sides instead of the picture being cut at the top and bottom.	Pe ecrane late vezi mai mult în lateral, în loc să se taie imaginea sus și jos.
+Waits for the screen before showing each frame: no tearing, but FPS stops at the screen's rate (60 on most Macs).	Așteaptă ecranul înaintea fiecărui cadru: fără rupturi, dar FPS-ul se oprește la frecvența ecranului (60 pe majoritatea Mac-urilor).
+Better lighting and textures. Uses more of the graphics card.	Iluminare și texturi mai bune. Solicită mai mult placa video.
+Makes the whole picture brighter.	Face toată imaginea mai luminoasă.
+Lifts dark areas without making bright ones brighter.	Luminează zonele întunecate fără să le schimbe pe cele luminoase.
+Rain and snow on maps that have them.	Ploaie și zăpadă pe hărțile care le au.
+How long dead bodies stay on the ground.	Cât timp rămân cadavrele pe jos.
+Everyone on a team looks the same (the models picked below). Easier to see who is who.	Toată echipa arată la fel (modelele alese mai jos). Mai ușor de văzut cine e cine.
+The model every terrorist gets with the setting above.	Modelul fiecărui terorist cu setarea de mai sus.
+The model every counter-terrorist gets with the setting above.	Modelul fiecărui CT cu setarea de mai sus.
+Hear other players' voices and talk with your microphone.	Auzi vocea celorlalți jucători și vorbește cu microfonul tău.
+Makes your microphone twice as loud.	Îți face microfonul de două ori mai tare.
+How loud your voice is for the others.	Cât de tare te aud ceilalți.
+How loud other players' voices are for you.	Cât de tare îi auzi pe ceilalți.
+While someone talks, the game's sounds go down to half so you hear them better.	Când vorbește cineva, sunetele jocului scad la jumătate ca să-l auzi mai bine.
+Size of the health, money and ammo numbers.	Mărimea cifrelor de viață, bani și muniție.
+Color of the health, money, ammo and timer.	Culoarea vieții, banilor, muniției și ceasului.
+Size of the HUD text: chat, kill messages and names.	Mărimea textului din HUD: chat, mesaje de kill și nume.
+How dark the game gets behind the menu while you play.	Cât de mult se întunecă jocul în spatele meniului în timpul jocului.
+Extra fine detail on walls and floors, where the map has it.	Detalii fine în plus pe pereți și podele, unde harta le are.
+While you play, F1-F12 are game keys. The Mac's volume and brightness keys then need fn (or Cmd).	În timpul jocului, F1-F12 sunt taste ale jocului. Volumul și luminozitatea Mac-ului cer atunci fn (sau Cmd).
+Chat in the console shows team colors and green like in the game.	Chatul din consolă are culorile echipei și verdele ca în joc.
+The buy menu shows each weapon in 3D. Drag it with the mouse to turn it.	Meniul de cumpărare arată fiecare armă în 3D. Trage-o cu mouse-ul ca s-o rotești.
+A small panel under the radar with FPS, the slowest frame, ping and packet loss.	Un panou mic sub radar cu FPS, cel mai lent cadru, ping și pierdere de pachete.
+Servers see your real Steam ID. Steam must be running. At your own risk: see the warning.	Serverele îți văd Steam ID-ul real. Steam trebuie să ruleze. Pe propriul risc: vezi avertismentul.
+Where the Internet tab's server list comes from. See "How it works".	De unde vine lista de servere din tabul Internet. Vezi „Cum funcționează”.
+How many kill messages show at once.	Câte mesaje de kill se văd deodată.
+Your own kills and deaths get a dark bar so you spot them.	Kill-urile și morțile tale au o bară închisă ca să le găsești ușor.
+Shows who helped with a kill, when the server sends it.	Arată cine a ajutat la un kill, când serverul trimite asta.
+How much of the map the radar shows.	Cât din hartă arată radarul.
+What the radar shows under the dots: nothing, the map's overview picture, or a map drawn by the game.	Ce arată radarul sub puncte: nimic, imaginea hărții sau o hartă desenată de joc.
+Teammates' names next to their dots.	Numele coechipierilor lângă punctele lor.
+A small health bar under each teammate's dot, when the server sends it.	O mică bară de viață sub punctul fiecărui coechipier, când serverul o trimite.
+An X where a teammate died.	Un X unde a murit un coechipier.
+Discord shows your map, server and its address, so friends can join you. Needs an App ID (see How?).	Discord îți arată harta, serverul și adresa lui, ca prietenii să intre. Trebuie un App ID (vezi Cum?).
+The Application ID of your Discord application. See How?	Application ID-ul aplicației tale Discord. Vezi Cum?
+Loads custom content from the cstrike_addon folder.	Încarcă conținut propriu din folderul cstrike_addon.
+The HD models (cstrike_hd) or the original ones.	Modelele HD (cstrike_hd) sau cele originale.
+Lock	Blocare
+Extras	Extra
+Content lock	Blocare conținut
+Hides blood and gore (for younger players). Set a password: the lock can only be turned off with it.	Ascunde sângele și violența (pentru cei mai mici). Setează o parolă: doar ea scoate blocarea.
+Game content	Conținutul jocului
+Allow custom addon content	Permite conținut addon propriu
+Enable original models	Activează modelele originale
+Note: changing some content options will cause the game to exit and restart.	Notă: schimbarea unor opțiuni de conținut va închide și reporni jocul.
+Language	Limbă
+Spray color	Culoarea spray-ului
+Import image...	Importă imagine...
+Auto-size	Auto
+Small	Mică
+Medium	Medie
+Large	Mare
+Crosshair color	Culoarea țintei
+Enable HD models	Activează modelele HD
+Admin / VIP password	Parolă de admin / VIP
+Find:	Caută:
+Mac tip: hold Cmd for the Mac's keys (Cmd+Tab, Cmd+Q, Cmd+F10 mute, Cmd+F11/F12 volume). Without Cmd all keys are the game's.	Sfat pentru Mac: ține Cmd pentru tastele Mac-ului (Cmd+Tab, Cmd+Q, Cmd+F10 mut, Cmd+F11/F12 volum). Fără Cmd, toate tastele sunt ale jocului.
+Press a key or button to bind to this action.	Apasă o tastă sau un buton pentru această acțiune.
+Mac tip: with Raw input on, the Mac's pointer speed and acceleration don't change your aim: set it here only. For the same feel in the menus too, turn off acceleration: System Settings > Mouse > Advanced > Pointer acceleration (trackpad: System Settings > Trackpad > Tracking speed).	Sfat pentru Mac: cu intrarea directă, viteza și accelerarea cursorului Mac-ului nu-ți schimbă ținta: reglează doar aici. Pentru aceeași senzație în meniuri, oprește accelerarea: Configurări sistem > Mouse > Avansat > Accelerarea cursorului (trackpad: Configurări sistem > Trackpad > Viteză de urmărire).
+Mute radio messages	Oprește mesajele radio
+Metal (ANGLE, testing)	Metal (ANGLE, test)
+Smoothing	Anti-aliasing
+Off	Oprit
+Normal (4:3)	Normal (4:3)
+Widescreen (16:9)	Ecran lat (16:9)
+Widescreen (16:10)	Ecran lat (16:10)
+Wait for vertical sync	Așteaptă sincronizarea verticală
+High quality picture (uses more GPU)	Imagine de calitate înaltă (solicită mai mult GPU-ul)
+In the game	În joc
+Weather (rain, snow)	Vreme (ploaie, zăpadă)
+Bodies stay	Cadavrele rămân
+A few seconds	Câteva secunde
+Everyone looks the same:	Toți arată la fel:
+Terrorists	Teroriști
+Counter-T.	CT
+Turn the game down while someone talks	Coboară jocul când vorbește cineva
+HUD and menus	HUD și meniuri
+HUD size	Mărimea HUD-ului
+Like Windows (auto)	Ca pe Windows (auto)
+Small (screen pixels)	Mic (pixeli de ecran)
+HUD color	Culoarea HUD-ului
+HUD text size	Mărimea textului din HUD
+Darken the game behind the menu	Întunecă jocul în spatele meniului
+While playing	În timpul jocului
+While playing, top row keys are F1-F12 (volume etc. need fn)	În joc, rândul de sus e F1-F12 (volum etc. cu fn)
+Chat in the console in its colors (team, green)	Chat colorat în consolă (echipă, verde)
+Buy menu: the weapons in 3D (drag to turn them)	Meniul de cumpărare: arme 3D (trage ca să le rotești)
+FPS and ping (small, under the radar)	FPS și ping (mic, sub radar)
+Servers and Steam	Servere și Steam
+Log in to servers with my Steam account (Steam must be running)	Intră pe servere cu contul meu Steam (Steam trebuie să ruleze)
+Steam login: at your own risk	Conectare Steam: pe propriul risc
+This logs you in to servers with your real Steam account, so they see your own Steam ID.\n\nThis game is not made or supported by Valve. Steam can see your account playing Counter-Strike with a game that isn't Valve's, and that could get the account a VAC ban - on every VAC-secured game it owns, for good. We know of no such ban, but nobody can promise it won't happen.\n\nIf your Steam account matters to you, leave this off: most servers let you in without it.	Asta te conectează la servere cu contul tău Steam real, deci ei îți văd propriul Steam ID.\n\nAcest joc nu e făcut și nici susținut de Valve. Steam poate vedea că joci Counter-Strike cu un joc care nu e de la Valve, și asta ar putea aduce contului un ban VAC - pe fiecare joc protejat de VAC pe care îl are, pentru totdeauna. Nu știm de niciun caz, dar nimeni nu poate promite că nu se va întâmpla.\n\nDacă ții la contul tău Steam, lasă asta oprit: majoritatea serverelor te primesc și fără.
+Turn it on	Pornește
+Server list from	Lista de servere din
+Automatic (recommended)	Automat (recomandat)
+Ready-made list (our server / GitHub)	Listă gata făcută (serverul nostru / GitHub)
+Build my own (needs a key)	Făcută de mine (cere cheie)
+Tsarvar's master (ms.tsarvar.com)	Master-ul Tsarvar (ms.tsarvar.com)
+From a web address (below)	De la o adresă web (mai jos)
+Steam Web API key	Cheie Steam Web API
+Get a key	Obține cheie
+How it works	Cum funcționează
+List web address	Adresa web a listei
+Server list	Lista de servere
+Weapon in your hands	Arma din mâini
+Near / far	Aproape / departe
+Left / right	Stânga / dreapta
+Back / fwd	Înapoi / înainte
+Down / up	Jos / sus
+Walking	Mers
+Swings (original)	Se leagănă (original)
+Side to side	Dintr-o parte în alta
+Steady	Nemișcată
+Turning	Rotire
+Stays (original)	Rămâne (original)
+Sways a little	Se leagănă puțin
+Sways more	Se leagănă mai mult
+Zoom	Zoom
+At once (original)	Dintr-odată (original)
+Smooth (AUG, SG 552)	Lin (AUG, SG 552)
+As original	Ca originalul
+Share these settings	Împarte aceste setări
+Copy my code	Copiază codul meu
+Paste a code	Lipește un cod
+My own shape:	Forma mea:
+Length	Lungime
+T shape	Formă de T
+Outline	Contur
+Opens	Se deschide
+Kill messages	Mesaje de kill
+Lines at most	Rânduri maxim
+Dark bar on your own	Bară închisă la ale tale
+Who helped (if sent)	Cine a ajutat (dacă e trimis)
+Radar	Radar
+Original	Original
+Closer (1.5x)	Mai aproape (1,5x)
+Closest (2x)	Cel mai aproape (2x)
+Wider (0.75x)	Mai larg (0,75x)
+Off (original)	Oprit (original)
+Map picture	Imaginea hărții
+Drawn by the game	Desenată de joc
+Names	Nume
+Health	Viață
+X fallen	X la morți
+Show my game in Discord	Arată jocul meu în Discord
+How?	Cum?
+Your game in Discord	Jocul tău în Discord
+Discord shows a game only through an "application" made on its website. None comes with this game: you make your own. It is free and takes a minute.\n\n1. Open discord.com/developers/applications and log in.\n2. Click "New Application" and name it Counter-Strike (your friends see "Playing Counter-Strike").\n3. Copy its Application ID (a long number) and paste it in the App ID box here.\n4. Tick "Show my game in Discord" and press Apply. The Discord app must be running.\n\nDiscord then shows the server's name, the map, the server's address (a friend types connect and the address in the console to join you), how many play and for how long. The ID is not secret: it only names the game.	Discord arată un joc doar printr-o „aplicație” creată pe site-ul lui. Jocul acesta nu are una: ți-o faci pe a ta. E gratuit și durează un minut.\n\n1. Deschide discord.com/developers/applications și conectează-te.\n2. Apasă „New Application” și numește-o Counter-Strike (prietenii tăi văd „Se joacă Counter-Strike”).\n3. Copiază Application ID-ul ei (un număr lung) și lipește-l în câmpul App ID de aici.\n4. Bifează „Arată jocul meu în Discord” și apasă Aplică. Aplicația Discord trebuie să ruleze.\n\nDiscord arată atunci numele serverului, harta, adresa serverului (un prieten scrie connect și adresa în consolă ca să intre), câți joacă și de cât timp. ID-ul nu e secret: doar numește jocul.
+Copied. Send it to a friend: they paste it here.	Copiat. Trimite-l unui prieten: îl lipește aici.
+Taken from the code.	Preluat din cod.
+No code on the clipboard (it starts with CS16-).	Niciun cod în clipboard (începe cu CS16-).
+None on this screen	Niciuna pe acest ecran
+%d x %d (now)	%d x %d (actual)
+Classic (yellow)	Clasică (galbenă)
+White	Albă
+Press the key or mouse button for %s (%s). Esc or a click elsewhere cancels.	Apasă tasta sau butonul mouse-ului pentru %s (%s). Esc sau un clic în altă parte anulează.
+Console: %s "%s"	Consolă: %s "%s"
+Back to the default ("%.40s")	Înapoi la implicit („%.40s”)
+Back to the default	Înapoi la implicit
+(none)	(niciuna)
+%s has no %s now.	%s nu mai are %s.
+%s is already a key for %s.	%s este deja o tastă pentru %s.
+%s was the key for %s: now it is %s.%s	%s era tasta pentru %s: acum e %s.%s
+ That action has no key now.	 Acțiunea aceea nu mai are tastă.
+%s now has %s as its %s.	%s are acum %s ca %s.
+%s has no key now.	%s nu mai are tastă.
+Unlock	Deblochează
+The content lock is ON: blood is hidden. Enter the password to turn it off.	Blocarea conținutului e PORNITĂ: sângele e ascuns. Introdu parola ca s-o oprești.
+The content lock is off. Enter a password to turn it on.	Blocarea conținutului e oprită. Introdu o parolă ca s-o pornești.
+Type a password first.	Scrie mai întâi o parolă.
+Wrong password: the content lock stays on.	Parolă greșită: blocarea rămâne pornită.
+Go back to the previous menu	Înapoi la meniul anterior
+Video options	Opțiuni video
+Set video options such as screen size, gamma and image quality.	Mărimea ecranului, gamma și calitatea imaginii.
+Video modes	Moduri video
+Set video modes and configure 3D accelerators.	Moduri video și acceleratoare 3D.
+Go back to the previous menu.	Înapoi la meniul anterior.
+Keep this resolution? %i seconds remaining	Păstrezi rezoluția aceasta? Mai sunt %i secunde
+Windowed	Fereastră
+Fullscreen	Ecran complet
+Borderless	Fără margini
+Restart the game to apply changes	Repornește jocul ca să aplici schimbările
+Window mode	Mod fereastră
+Screen size	Mărimea ecranului
+Detail textures	Texturi de detaliu
+Use VBO	Folosește VBO
+Water ripples	Valuri pe apă
+Overbrights	Supraluminozitate
+Texture filtering	Filtrarea texturilor
+Auto scale HUD	Scalează HUD-ul automat
+^1WARNING: This is an experimental option and turning it on might break mods!^7\n\nReload the game or reconnect to the server to apply the settings.	^1AVERTISMENT: aceasta e o opțiune experimentală și pornirea ei poate strica moduri!^7\n\nRepornește jocul sau reconectează-te la server ca să aplici.
+Not supported on your GPU	Nu e suportat de GPU-ul tău
+Example	Exemplu
+Auto buy ammo	Cumpără muniție automat
+This server's message is a web page:\n\n%s	Mesajul acestui server e o pagină web:\n\n%s
+Open in browser	Deschide în browser
+click to copy	clic pentru a copia
+has Steam account; 	cont Steam; 
+no bot servers; 	fără servere cu boți; 
+%d countries hidden; 	%d țări ascunse; 
+Helps aim at enemies. Only in single player; servers decide for themselves.	Ajută la țintirea inamicilor. Doar în single player; serverele decid singure.
+Off smooths textures; on shows sharp, blocky pixels like old software mode.	Oprit netezește texturile; pornit arată pixeli clari, pătrați, ca vechiul mod software.
+(100 frames/s like Steam CS; off = old 72)	(100 de cadre/s ca CS de pe Steam; oprit = vechiul 72)
+Game Info - %game%	Informații joc - %game%
+Logging in with your Steam account	Autentificare cu contul Steam
+Contacting the server	Se contactează serverul
+Steam isn't available: joining without it	Steam nu e disponibil: intri fără el
+Server answered: getting server info (map, players, list of files)	Serverul a răspuns: se preiau informațiile serverului (hartă, jucători, lista de fișiere)
+Loading the map	Se încarcă harta
+Map loaded: waiting for the server to put you in the game	Hartă încărcată: se așteaptă ca serverul să te bage în joc
+Checking which of the server's files you need	Se verifică de ce fișiere ale serverului ai nevoie
+Contacting the server: no answer yet, asking again (try %d)	Se contactează serverul: încă niciun răspuns, se încearcă din nou (încercarea %d)
+Files missing on the server's download site: %d (skipped, the game plays without them)	Fișiere lipsă pe site-ul de descărcare al serverului: %d (sărite, jocul merge fără ele)
+This step %d s, joining %d s	Acest pas %d s, conectare %d s
+%d:%02d remaining	Au mai rămas %d:%02d
+%d s remaining	Au mai rămas %d s
+The Internet tab lists real Counter-Strike 1.6 servers.\n\nSteam's own list is full of fakes - servers that pretend to have players, or the same server copied under many names. So this game uses a cleaned-up list instead. The "Server list from" setting picks how you get it:\n\n1. Automatic (recommended): if you have set a Steam key (below), your Mac builds the list itself; if not, it downloads our ready-made list. If the key ever fails, it falls back to the ready-made list.\n\n2. Ready-made list: always download our list - kept updated with the fakes removed and published on our server, with a GitHub mirror as backup. Nothing to set up.\n\n3. Build my own: your Mac asks Steam directly and strips the fakes itself, once a day. Needs a free Steam Web API key - click "Get a key", sign in with Steam, type any name (for example localhost), agree, and paste the key here.\n\n4. Tsarvar's master: the list of the classic master server ms.tsarvar.com, fetched at every start, with the servers that show fake signs hidden.\n\n5. From a web address: any list on the web - one ip:port per line, or a JSON list with an "address" (ip:port) for each server. Type the address in "List web address".\n\nWhile you browse, the game also probes servers and hides any that still look fake. The ticks below the list can also hide bot servers and the countries you choose.\n\nIf a download fails - our server and the GitHub mirror both unreachable, or no internet - the game keeps the last list it had, so the Internet tab is never empty. A brand-new install that has no list yet uses a built-in list that ships with the game. Servers that stop answering for two weeks drop off.	Fila Internet arată servere reale de Counter-Strike 1.6.\n\nLista Steam e plină de falsuri: servere care se prefac că au jucători sau același server copiat sub multe nume. De aceea jocul folosește o listă curățată. Setarea „Lista de servere din” alege cum o obții:\n\n1. Automat (recomandat): dacă ai pus o cheie Steam (mai jos), Mac-ul face singur lista; altfel descarcă lista noastră gata făcută. Dacă cheia nu mai merge, revine la lista gata făcută.\n\n2. Listă gata făcută: descarcă mereu lista noastră, ținută la zi fără falsuri și publicată pe serverul nostru, cu o copie pe GitHub de rezervă. Nimic de configurat.\n\n3. Făcută de mine: Mac-ul întreabă direct Steam și scoate singur falsurile, o dată pe zi. E nevoie de o cheie Steam Web API gratuită: apasă „Obține cheie”, conectează-te cu Steam, scrie orice nume (de exemplu localhost), acceptă și lipește cheia aici.\n\n4. Master-ul Tsarvar: lista master serverului clasic ms.tsarvar.com, preluată la fiecare pornire, fără serverele care par false.\n\n5. De la o adresă web: orice listă de pe web, câte un ip:port pe rând, sau o listă JSON cu un „address” (ip:port) pentru fiecare server. Scrie adresa la „Adresa web a listei”.\n\nCât timp navighezi, jocul verifică și serverele și le ascunde pe cele care încă par false. Căsuțele de sub listă pot ascunde și serverele cu boți și țările alese de tine.\n\nDacă o descărcare eșuează (serverul nostru și copia de pe GitHub sunt indisponibile sau nu ai internet), jocul păstrează ultima listă, deci fila Internet nu e niciodată goală. O instalare nouă fără listă folosește o listă inclusă în joc. Serverele care nu mai răspund două săptămâni sunt scoase.
+(every server with this in its name)	(orice server care are asta în nume)
+How to spot a fake server	Cum recunoști un server fals
+Fake servers make the list look busy and pull you in with made-up players. Signs to watch for:\n\n- A generic name full of flashy symbols, or a mod's name instead of a real server name.\n\n- The list shows players, but when you join it says the server is full, or sends you to another server.\n\n- Nobody chats or talks on voice. Chat messages are generic, and nobody answers your questions.\n\n- Every enemy plays the same way, with the same skill: bots made to look like people.\n\n- Player names are random or generic, or the same names show up on many servers.\n\nThis game already hides many fakes. Found another one? Right-click it in the list and choose "Add server to blacklist": it goes to the Blacklist tab, where you can also take it out again.	Serverele false fac lista să pară plină și te atrag cu jucători inventați. Semne la care să fii atent:\n\n- Un nume generic plin de simboluri țipătoare, sau numele unui mod în loc de un nume de server adevărat.\n\n- Lista arată jucători, dar când intri spune că serverul e plin sau te trimite pe alt server.\n\n- Nimeni nu scrie și nu vorbește pe voice. Mesajele din chat sunt generice și nimeni nu-ți răspunde la întrebări.\n\n- Toți inamicii joacă la fel, cu același nivel: boți deghizați în oameni.\n\n- Numele jucătorilor sunt aleatorii sau generice, sau aceleași nume apar pe multe servere.\n\nJocul ascunde deja multe servere false. Ai găsit altul? Dă clic dreapta pe el în listă și alege „Pune serverul pe lista neagră”: ajunge în fila Lista neagră, de unde îl poți și scoate.
+How to spot a fake server?	Cum recunoști un server fals?

@@ -1,0 +1,513 @@
+1	Önizleme yok
+2	Kopyalandı
+3	Aramak için yazın
+4	Hiçbir şey bulunamadı
+5	Şifre korumalı
+6	Bot var
+7	Yalnızca Steam: katılmak için Steam girişi gerekir (Seçenekler > Ekstralar)
+8	Hile koruması (VAC güvenli)
+9	Shift+tık: bu sütuna göre de sırala
+10	İptal
+11	Tamam
+12	Nişangâh
+13	Silah nişangâhını aç
+14	Bakış yayı
+15	İleri yürürken bakış "yay gibi" düz karşıya döner
+16	Bakışla yan adım
+17	Fareyle bakış tuşuyla birlikte sola-sağa hareket dönmek yerine yan adım atar
+18	Giriş aygıtları
+19	Fare, dokunmatik kontroller
+20	DSP efektlerini kapat
+21	Alpha DSP efektleri
+22	Arka plandayken sesi kapat
+25	Özel
+26	Onur
+27	Lezbiyen
+28	Gey
+29	Bi
+30	Trans
+31	Pan
+32	Non-binary
+33	Dikey
+34	Yatay
+35	Logo rengi
+36	Şeritler:
+37	Hazır ayar:
+38	Yön:
+39	Logo yok
+40	İnternette güncellemeler denetlensin mi?
+41	Kontroller
+42	Klavye, fare, dokunmatik ve oyun kolu ayarları.
+43	Ses düzeyi ve kalitesi.
+44	Ekran boyutu, görüntü modu, gama ve parlaklık.
+45	Ana menüye dön.
+46	Not: Bu sunucu VAC korumalıdır.\n\nHile kalıcı yasakla sonuçlanır.
+47	Yükleniyor...
+48	Bağlantı kesildi
+49	Kapat
+50	İndirme adresi "%s" bir web adresi değil: dosyalar oyun sunucusundan gelir
+51	Dosyalar %s adresinden iniyor (adresi kopyalamak için tıklayın)
+52	\nSunucunun indirme sitesinde eksik dosya: %d%s (atlandı, oyun %s olmadan oynanır)
+53	Sunucu dosyaları indiriliyor: %d sn   (katılma %d sn)%s
+54	%s\nBu adım %d sn, katılma %d sn%s
+55	Başlatılıyor
+56	Yerel oyun sunucusu başlatılıyor...
+57	Sunucuya bağlanılıyor...
+58	Sunucu bilgisi okunuyor...
+59	Oyun kaynakları yükleniyor...
+60	%d:%02d kaldı 
+61	%d saniye kaldı 
+62	%d saniye kaldı 
+63	Kaynaklar doğrulanıyor ve indiriliyor...
+64	Sunucuya bağlanılamadı.
+65	Çok fazla paket kaybı: sunucuyla bağlantı oynamak için çok kötü.\nİnternetinizi (Wi-Fi) kontrol edin ya da size daha yakın bir sunucu deneyin.
+66	Normal internet bağlantısı
+67	Paket boyutu sınırlı DSL veya PPTP
+68	Yavaş bağlantı modu (64 kbps)
+69	Gelişmiş seçenekler
+70	Bağlantı sorunu
+71	Bağlanırken çok fazla paket kaybı!\nLütfen ağ ayarlarını seçin
+72	Bir tuşa veya düğmeye basın
+73	Gelişmiş kontroller
+77	Geçersiz oyuncu sayısı.\nLütfen 2 ile %d arasında bir değer girin.
+78	oyunun sonu
+79	Doğrudan mod yerine NAT atlatma kullan
+80	Başlık
+81	Yeni oyun mevcut oyunu kapatır. Çıkılsın mı?
+82	Emeği geçenler
+83	Gelişmiş nişangâh
+84	Gelişmiş nişangâhı açar
+85	Kırmızı
+86	Yeşil
+87	Mavi
+88	Saydamlık
+89	Yürürken hareket
+90	Silaha göre boşluk
+91	Eklemeli
+92	Boşluk
+93	Kenar
+94	Boyut
+95	Kalınlık
+96	Dinamik ölçek
+97	Nokta
+98	T şekli
+99	Etkinleştir
+100	Web sitesini ziyaret et
+101	Ad
+102	Sürüm
+103	Seçili dosyayı kullan
+104	Dosya seçimini iptal et
+105	FPS sınırı
+106	Kare hızını sınırla
+107	İndirmeye izin ver
+108	Sunuculardan dosya indirmeye izin ver
+109	Geliştirici konsolunu aç
+110	Oyun -console veya -dev olmadan başlatıldığında konsolu açar
+111	Komut hızı (cl_cmdrate)
+112	Sunucuya saniyede kaç komut gönderilir
+113	Güncelleme hızı (cl_updaterate)
+114	Sunucu saniyede kaç güncelleme gönderir
+115	Ağ hızı (rate)
+116	Trafiği sınırla (saniyede bayt)
+117	Ağ modunu seçin:
+169	Sil
+170	Bu kayıt silinsin mi?
+171	Sunucudan ayrıl.
+172	Benioku dosyasını göster
+173	Önizlemeler
+174	Kaydet/Yükle
+175	İnternet oyunu
+176	Counter-Strike sunucularının listesi: istediğinizi seçip katılın.
+177	Yerel ağ oyunu
+178	Yerel ağda bir Counter-Strike oyunu kurun.
+179	Oyuncu adınızı ve karakterinizin görünümünü seçin
+180	Ana menüye dön
+182	Lütfen başka bir oyuncu adı seçin
+183	Renkler
+184	Oyun seçenekleri
+185	3D önizlemeyi göster
+186	* Opus kodeki kullanılır.\nAçık, telifsiz ve çok yönlü bir ses kodeki.
+187	Logo rengini seçin
+188	Oyun sırasında %s tuşuyla hızlıca kaydedebilirsiniz.\nBu oyunu %s tuşuyla yeniden yükleyin.
+189	Bu sunucuya katılmak için şifre gerekiyor.
+190	Şifre:
+191	Bugün %H:%M
+192	Dün %H:%M
+193	(adsız)
+194	%.f ms
+195	Favorilere ekle
+196	Favorilerden çıkar
+197	(her port)
+198	(bu sunucu)
+199	Bu bir sunucu adresi değil. Şöyle yazın: 66.189.0.100:27015
+200	Sunucu zaten favorilerde
+201	Steam girişi KAPALI: S (yalnızca Steam) işaretli sunucular sizi reddeder. Seçenekler > Ekstralar'dan açın.
+202	Steam yardımcısı yanıt vermiyor: Steam olmadan katılıyorsunuz. S (yalnızca Steam) işaretli sunucular sizi reddeder.
+203	Steam ile giriş yapıldı%s%s.
+204	, kullanıcı: 
+205	Steam çalışmıyor veya giriş yapılmamış: onsuz katılıyorsunuz. S (yalnızca Steam) işaretli sunucular sizi reddeder.
+206	Sunucular
+207	Oyuncular
+208	Valve'ın sunucu listesi henüz yok (paket sunucusunda Steam Web API anahtarı ya da steam_api_key.txt gerekir).
+209	İnternet
+210	Favoriler
+211	Geçmiş
+212	İzle
+213	Yerel ağ
+214	Arkadaşlar
+215	Kara liste
+216	Oyun
+217	Harita
+218	Ülke
+219	Gecikme
+220	Filtre
+221	Sunucu ekle
+222	Mevcut sunucuyu ekle
+223	Kara listeden çıkar
+224	Hızlı yenile
+225	Tümünü yenile
+226	Bağlan
+227	Sunucu bilgisi
+228	Hile koruması
+229	Güvenli
+230	Güvenli değil
+231	Tümü
+232	Sunucu dolu değil
+233	Oynayan var
+234	Şifresiz
+235	Botlu sunucuları gizle
+236	Ülkeleri gizle
+237	Steam hesabı bağlı
+238	Doğrudan
+239	Ağ oyunu mevcut oyunu kapatır. Çıkılsın mı?
+240	Sunucu şifre istiyor
+241	Sunucu ekle
+242	Eklemek istediğiniz sunucunun IP adresini girin.
+243	Örnekler:  66.189.0.100:27015   veya   play.myserver.com
+244	Filtreleri gizle
+245	Filtreleri değiştir
+246	Yenile
+247	HLTV izleyici sunucuları bu sürümde listelenemez.
+248	Engellenmiş sunucu yok. Buraya eklemek için başka bir sekmede bir sunucuya sağ tıklayın.
+249	Steam'e arkadaşlarınızın hangi sunucularda olduğu soruluyor...
+250	Steam çalışmıyor veya giriş yapılmamış. Arkadaşlarınızın sunucularını görmek için Steam'i başlatın.
+251	Counter-Strike'ta arkadaşınız: %d%s, ama şu an bir sunucuda değiller.
+252	Steam arkadaşlarınızdan hiçbiri şu an bir sunucuda Counter-Strike oynamıyor (çevrimiçi: %d).
+253	Steam yardımcısı yanıt vermedi. Steam çalışıyor mu? Tekrarlarsa oyunu yeniden başlatın.
+254	Son oynama
+255	Sunucuya bağlan
+256	Sunucuyu yenile
+257	IP adresini kopyala
+258	Sunucuyu kara listeye ekle
+259	Bu IP'deki tüm sunucuları kara listeye al
+260	Eşleşen yok. Bir komutun veya ayarın adının bir kısmını yazın.
+261	(takma ad)
+262	Hata
+263	HATA
+264	Uyarı
+265	Bu motor konsol metnini paylaşmıyor.
+266	Kopyala
+267	Tümünü kopyala
+268	Konsolu temizle
+269	Konsol
+270	Gönder
+271	Komutlar
+272	Sessiz
+273	Mevcut oyuncular - %s1
+274	Mevcut oyuncular
+275	Oyun içi sesi aç
+276	Oyun içi sesi kapat
+277	Oyuncu adı
+278	Özellikler
+279	Gerçekten ayrılınsın mı?
+280	Ad:
+281	IP adresi:
+282	Oyun:
+283	Harita:
+284	Oyuncular:
+285	Valve Anti-Cheat:
+286	Gecikme:
+287	İndirmeler:
+288	Oyuncu adı
+289	Skor
+290	Süre
+291	Sunucu kuralları
+292	Değer
+293	Oyuna katıl
+294	Yer açılır açılmaz katıl
+295	%d / %d  (%d bot)
+296	Henüz bilinmiyor (sunucu bunu katılınca gönderir)
+297	%s  (web adresi değil: oyun sunucusundan)
+298	Sunucuya oyuncuları soruluyor%s
+299	Sunucuya ayarları soruluyor%s
+300	ölçülüyor%s
+301	Yer açılır açılmaz katıl - bekleniyor%s
+302	Sunucudan yanıt yok (kapalı olabilir ya da sorgulara yanıt vermiyor olabilir)
+303	Bu sunucuda kimse oynamıyor
+304	Sunucu ayarlarını göndermedi
+305	Sunucu kuralları (%d)
+306	Sarı
+307	Açık mavi
+308	> bir tuşa basın <
+309	Fare sol
+310	Fare sağ
+311	Fare orta
+312	Fare 4
+313	Fare 5
+314	Tekerlek yukarı
+315	Tekerlek aşağı
+316	BOŞLUK
+317	Diğer oyuncuların gördüğü ad. Başkası kullanıyorsa sunucu bir sayı ekleyebilir.
+318	Yalnızca katıldığınız sunuculara, yönetici veya VIP hakları için gönderilir (setinfo _pw). Yoksa boş bırakın.
+319	Standart nişangâhın boyutu. Otomatik, ekran boyutuna göre seçer.
+320	Standart nişangâhın rengi.
+321	Nişangâhı yarı saydam, arkasındaki görüntüyle karışık çizer.
+322	Standart yerine aşağıdaki kendi nişangâh şeklinizi kullanın.
+323	Nişangâhınızın her çizgisinin uzunluğu.
+324	Çizgilerin ortadan ne kadar uzakta başladığı.
+325	Çizgilerin kalınlığı.
+326	Ortada bir nokta.
+327	Üst çizgi yok (T şekli).
+328	Koyu bir dış çizgi, parlak duvarlarda daha kolay görünür.
+329	Nişangâh hareket edip ateş ederken açılır, standart olan gibi.
+330	Silahınızın elinizde ne kadar yakın veya uzak göründüğü.
+331	Silahınızı sola veya sağa kaydırır.
+332	Silahınızı geriye veya ileriye kaydırır.
+333	Silahınızı aşağı veya yukarı kaydırır.
+334	Yürürken silahın nasıl sallandığı.
+335	Dönerken silah biraz geriden gelir.
+336	AUG ve SG 552 bir anda değil yumuşakça yakınlaşır. Keskin nişancı dürbünleri anında kalır.
+337	Fareyi ileri itmek yukarı yerine aşağı baktırır.
+338	Fareyi iki karenin ortalamasıyla yumuşatır. Biraz gecikme ekler.
+339	Fare doğrudan okunur: Mac'in imleç hızı ve ivmesi nişanınızı değiştirmez.
+340	Hareketlerinizi saniyede 100 kez gönderir, Steam'deki CS gibi (kapalı: 72).
+341	Farenin her hareketinde görüşün ne kadar döndüğü.
+342	Oyun seslerinin düzeyi.
+343	Müziğin düzeyi.
+344	Giysi sesinin düzeyi (Half-Life). Counter-Strike kullanmaz.
+345	Ses kalitesi. Yüksek, sesleri daha yumuşak karıştırır.
+346	Telsiz mesajlarını susturur ("Fire in the hole", Z / X / C menüleri).
+347	Nesnelerin tırtıklı kenarlarını yumuşatır. Yüksek daha iyi görünür ama FPS'e mal olur. Sonraki başlatmada geçerli.
+348	Tam ekran yerine pencerede oyna.
+349	Geniş ekranlarda görüntü üstten ve alttan kesilmek yerine yanlarda daha fazlasını görürsünüz.
+350	Her kareden önce ekranı bekler: yırtılma olmaz ama FPS ekranın hızında durur (çoğu Mac'te 60).
+351	Daha iyi ışık ve dokular. Ekran kartını daha çok kullanır.
+352	Tüm görüntüyü daha parlak yapar.
+353	Parlak yerleri parlatmadan karanlık yerleri aydınlatır.
+354	Olan haritalarda yağmur ve kar.
+355	Cesetlerin yerde ne kadar kaldığı.
+356	Takımdaki herkes aynı görünür (aşağıda seçilen modeller). Kimin kim olduğunu görmek kolaylaşır.
+357	Yukarıdaki ayarla her teröristin aldığı model.
+358	Yukarıdaki ayarla her terörle mücadele askerinin aldığı model.
+359	Diğer oyuncuların seslerini duyun ve mikrofonunuzla konuşun.
+360	Mikrofonunuzu iki kat daha yüksek yapar.
+361	Sesinizin diğerlerine ne kadar yüksek geldiği.
+362	Diğer oyuncuların seslerinin size ne kadar yüksek geldiği.
+363	Biri konuşurken oyunun sesleri yarıya iner, onu daha iyi duyarsınız.
+364	Can, para ve cephane sayılarının boyutu.
+365	Can, para, cephane ve sayacın rengi.
+366	HUD metninin boyutu: sohbet, öldürme mesajları ve adlar.
+367	Oynarken menünün arkasında oyunun ne kadar karardığı.
+368	Haritada varsa duvarlarda ve zeminlerde ekstra ince ayrıntı.
+369	Oynarken F1-F12 oyun tuşlarıdır. Mac'in ses ve parlaklık tuşları o zaman fn (veya Cmd) ister.
+370	Konsoldaki sohbet, oyundaki gibi takım renklerini ve yeşili gösterir.
+371	Satın alma menüsü her silahı 3D gösterir. Döndürmek için fareyle sürükleyin.
+372	Radarın altında FPS, en yavaş kare, ping ve paket kaybını gösteren küçük bir panel.
+373	Sunucular gerçek Steam ID'nizi görür. Steam çalışıyor olmalı. Riski size ait: uyarıya bakın.
+374	İnternet sekmesinin sunucu listesinin nereden geldiği. "Nasıl çalışır"a bakın.
+375	Aynı anda kaç öldürme mesajı görünür.
+376	Kendi öldürmeleriniz ve ölümleriniz fark edilsin diye koyu bir şerit alır.
+377	Sunucu gönderiyorsa öldürmeye kimin yardım ettiğini gösterir.
+378	Radarın haritanın ne kadarını gösterdiği.
+379	Radarın noktaların altında gösterdiği: hiçbir şey, haritanın genel görünümü ya da oyunun çizdiği bir harita.
+380	Takım arkadaşlarının adları noktalarının yanında.
+381	Sunucu gönderiyorsa her takım arkadaşının noktası altında küçük bir can çubuğu.
+382	Bir takım arkadaşının öldüğü yerde bir X.
+383	Discord haritanızı, sunucuyu ve adresini gösterir, arkadaşlarınız size katılabilir. App ID gerekir (Nasıl?'a bakın).
+384	Discord uygulamanızın Application ID'si. Nasıl?'a bakın
+385	cstrike_addon klasöründen özel içerik yükler.
+386	HD modeller (cstrike_hd) veya orijinalleri.
+387	Kilit
+388	Ekstralar
+389	İçerik kilidi
+390	Kanı ve vahşeti gizler (küçük oyuncular için). Bir şifre belirleyin: kilit yalnızca onunla kapatılabilir.
+391	Oyun içeriği
+392	Özel addon içeriğine izin ver
+393	Orijinal modelleri aç
+394	Not: bazı içerik seçeneklerini değiştirmek oyunun kapanıp yeniden başlamasına neden olur.
+395	Dil
+396	Sprey rengi
+397	Resim içe aktar...
+398	Otomatik
+399	Küçük
+400	Orta
+401	Büyük
+402	Nişangâh rengi
+403	HD modelleri aç
+404	Yönetici / VIP şifresi
+405	Bul:
+406	Mac ipucu: Mac tuşları için Cmd'yi basılı tutun (Cmd+Tab, Cmd+Q, Cmd+F10 sessiz, Cmd+F11/F12 ses). Cmd olmadan tüm tuşlar oyunundur.
+407	Bu eyleme atamak için bir tuşa veya düğmeye basın.
+408	Mac ipucu: ham giriş açıkken Mac'in imleç hızı ve ivmesi nişanınızı değiştirmez: yalnızca burada ayarlayın. Menülerde de aynı his için ivmeyi kapatın: Sistem Ayarları > Fare > İleri Düzey > İmleç ivmesi (izleme dörtgeni: Sistem Ayarları > İzleme Dörtgeni > İzleme hızı).
+409	Telsiz mesajlarını sustur
+410	Metal (ANGLE, test)
+411	Yumuşatma
+412	Kapalı
+413	Normal (4:3)
+414	Geniş ekran (16:9)
+415	Geniş ekran (16:10)
+416	Dikey eşitlemeyi bekle
+417	Yüksek kaliteli görüntü (GPU'yu daha çok kullanır)
+418	Oyunda
+419	Hava (yağmur, kar)
+420	Cesetler kalır
+421	Birkaç saniye
+422	Herkes aynı görünür:
+423	Teröristler
+429	Terörle müc.
+431	Biri konuşurken oyunun sesini kıs
+432	HUD ve menüler
+433	HUD boyutu
+434	Windows'taki gibi (otomatik)
+435	Küçük (ekran pikselleri)
+436	HUD rengi
+437	HUD metin boyutu
+438	Menünün arkasında oyunu karart
+439	Oynarken
+440	Oynarken üst sıra tuşları F1-F12'dir (ses vb. fn ister)
+441	Konsolda sohbet kendi renklerinde (takım, yeşil)
+442	Satın alma menüsü: silahlar 3D (döndürmek için sürükleyin)
+443	FPS ve ping (küçük, radarın altında)
+444	Sunucular ve Steam
+445	Sunuculara Steam hesabımla giriş yap (Steam çalışıyor olmalı)
+446	Steam girişi: riski size ait
+447	Bu, sunuculara gerçek Steam hesabınızla giriş yapar, böylece kendi Steam ID'nizi görürler.\n\nBu oyun Valve tarafından yapılmamıştır ve desteklenmez. Steam, hesabınızın Valve'a ait olmayan bir oyunla Counter-Strike oynadığını görebilir ve bu, hesaba VAC yasağı getirebilir - sahip olduğu her VAC korumalı oyunda, kalıcı olarak. Böyle bir yasak bilmiyoruz ama kimse olmayacağına söz veremez.\n\nSteam hesabınız sizin için önemliyse bunu kapalı bırakın: çoğu sunucu onsuz da içeri alır.
+448	Aç
+449	Sunucu listesi kaynağı
+450	Otomatik (önerilir)
+451	Hazır liste (sunucumuz / GitHub)
+452	Kendim oluşturayım (anahtar gerekir)
+453	Tsarvar'ın ana sunucusu (ms.tsarvar.com)
+454	Bir web adresinden (aşağıda)
+455	Steam Web API anahtarı
+456	Anahtar al
+457	Nasıl çalışır
+458	Liste web adresi
+459	Sunucu listesi
+460	Elinizdeki silah
+461	Yakın / uzak
+462	Sol / sağ
+463	Geri / ileri
+464	Aşağı / yukarı
+465	Yürürken
+466	Sallanır (orijinal)
+467	Yandan yana
+468	Sabit
+469	Dönerken
+470	Yerinde kalır (orijinal)
+471	Biraz sallanır
+472	Daha çok sallanır
+473	Yakınlaştırma
+474	Anında (orijinal)
+475	Yumuşak (AUG, SG 552)
+476	Orijinal gibi
+477	Bu ayarları paylaş
+478	Kodumu kopyala
+479	Kod yapıştır
+480	Kendi şeklim:
+481	Uzunluk
+482	T şekli
+483	Dış çizgi
+484	Açılır
+485	Öldürme mesajları
+486	En çok satır
+487	Kendinize koyu şerit
+488	Kim yardım etti (gönderilirse)
+489	Radar
+490	Orijinal
+491	Daha yakın (1,5x)
+492	En yakın (2x)
+493	Daha geniş (0,75x)
+494	Kapalı (orijinal)
+495	Harita resmi
+496	Oyunun çizdiği
+497	Adlar
+498	Can
+499	Ölenlere X
+500	Oyunumu Discord'da göster
+501	Nasıl?
+502	Oyununuz Discord'da
+503	Discord bir oyunu yalnızca kendi sitesinde yapılmış bir "uygulama" ile gösterir. Bu oyunla birlikte gelmez: kendiniz yaparsınız. Ücretsizdir ve bir dakika sürer.\n\n1. discord.com/developers/applications adresini açın ve giriş yapın.\n2. "New Application"a tıklayın ve adını Counter-Strike koyun (arkadaşlarınız "Counter-Strike oynuyor" görür).\n3. Application ID'sini (uzun bir sayı) kopyalayın ve buradaki App ID kutusuna yapıştırın.\n4. "Oyunumu Discord'da göster"i işaretleyip Uygula'ya basın. Discord uygulaması çalışıyor olmalı.\n\nDiscord sonra sunucunun adını, haritayı, sunucunun adresini (bir arkadaş size katılmak için konsola connect ve adresi yazar), kaç kişinin ne kadar süredir oynadığını gösterir. ID gizli değildir: yalnızca oyunu adlandırır.
+504	Kopyalandı. Bir arkadaşa gönderin: buraya yapıştırsın.
+505	Koddan alındı.
+506	Panoda kod yok (CS16- ile başlar).
+507	Bu ekranda yok
+508	%d x %d (şimdi)
+509	Klasik (sarı)
+510	Beyaz
+511	%s (%s) için tuşa veya fare düğmesine basın. Esc veya başka yere tıklamak iptal eder.
+512	Konsol: %s "%s"
+513	Varsayılana dön ("%.40s")
+514	Varsayılana dön
+515	(yok)
+516	%s artık %s içermiyor.
+517	%s zaten %s için bir tuş.
+518	%s, %s için tuştu: şimdi %s.%s
+519	 O eylemin artık tuşu yok.
+520	%s artık %s tuşuna %s olarak sahip.
+521	%s artık tuşa sahip değil.
+522	Kilidi aç
+523	İçerik kilidi AÇIK: kan gizli. Kapatmak için şifreyi girin.
+524	İçerik kilidi kapalı. Açmak için bir şifre girin.
+525	Önce bir şifre yazın.
+526	Yanlış şifre: içerik kilidi açık kalır.
+532	Önceki menüye dön
+589	Görüntü seçenekleri
+590	Ekran boyutu, gama ve görüntü kalitesi.
+591	Görüntü modları
+592	Görüntü modları ve 3D hızlandırıcılar.
+593	Önceki menüye dön.
+594	Bu çözünürlük kalsın mı? %i saniye kaldı
+595	Pencere
+596	Tam ekran
+597	Kenarlıksız
+598	Değişiklikleri uygulamak için oyunu yeniden başlatın
+599	Pencere modu
+600	Ekran boyutu
+601	Ayrıntı dokuları
+602	VBO kullan
+603	Su dalgaları
+604	Aşırı parlaklık
+605	Doku filtreleme
+606	HUD'u otomatik ölçekle
+607	^1UYARI: Bu deneysel bir seçenektir ve açmak modları bozabilir!^7\n\nAyarları uygulamak için oyunu yeniden yükleyin veya sunucuya yeniden bağlanın.
+608	Ekran kartınızda desteklenmiyor
+609	Örnek
+610	Cephaneyi otomatik satın al
+611	Bu sunucunun mesajı bir web sayfası:\n\n%s
+612	Tarayıcıda aç
+613	kopyalamak için tıklayın
+614	Steam hesabı var; 
+615	botlu sunucu yok; 
+616	%d ülke gizli; 
+617	Düşmanlara nişan almaya yardım eder. Yalnızca tek oyunculuda; sunucular kendisi karar verir.
+618	Kapalı dokuları yumuşatır; açık, eski yazılım modu gibi keskin, köşeli pikseller gösterir.
+619	(Steam'deki CS gibi saniyede 100 kare; kapalı = eski 72)
+620	Oyun bilgisi - %game%
+621	Steam hesabınla giriş yapılıyor
+622	Sunucuyla bağlantı kuruluyor
+623	Steam kullanılamıyor: Steam olmadan katılınıyor
+624	Sunucu yanıt verdi: sunucu bilgisi alınıyor (harita, oyuncular, dosya listesi)
+625	Harita yükleniyor
+626	Harita yüklendi: sunucunun seni oyuna alması bekleniyor
+627	Sunucunun hangi dosyalarına ihtiyacın olduğu kontrol ediliyor
+628	Sunucuyla bağlantı kuruluyor: henüz yanıt yok, yeniden soruluyor (deneme %d)
+629	Sunucunun indirme sitesinde eksik dosya: %d (atlandı, oyun onlarsız çalışır)
+630	Bu adım %d sn, katılma %d sn
+631	%d:%02d kaldı
+632	%d sn kaldı
+633	İnternet sekmesi gerçek Counter-Strike 1.6 sunucularını listeler.\n\nSteam'in kendi listesi sahtelerle dolu: oyuncusu varmış gibi görünen sunucular ya da birçok adla kopyalanmış aynı sunucu. Bu yüzden bu oyun temizlenmiş bir liste kullanır. "Sunucu listesi kaynağı" ayarı listeyi nasıl alacağını seçer:\n\n1. Otomatik (önerilir): bir Steam anahtarı girdiysen (aşağıda) Mac listeyi kendisi oluşturur; girmediysen hazır listemizi indirir. Anahtar çalışmazsa hazır listeye döner.\n\n2. Hazır liste: her zaman listemizi indir; sahteleri ayıklanarak güncel tutulur, sunucumuzda yayınlanır, yedek olarak GitHub'da bir kopyası vardır. Ayarlanacak bir şey yok.\n\n3. Kendim oluşturayım: Mac doğrudan Steam'e sorar ve sahteleri kendisi ayıklar, günde bir kez. Ücretsiz bir Steam Web API anahtarı gerekir: "Anahtar al"a tıkla, Steam ile giriş yap, herhangi bir ad yaz (örneğin localhost), kabul et ve anahtarı buraya yapıştır.\n\n4. Tsarvar'ın ana sunucusu: klasik ana sunucu ms.tsarvar.com'un listesi, her açılışta alınır; sahte belirtisi gösteren sunucular gizlenir.\n\n5. Bir web adresinden: web'deki herhangi bir liste; her satırda bir ip:port ya da her sunucu için bir "address" (ip:port) içeren bir JSON listesi. Adresi "Liste web adresi"ne yaz.\n\nSen gezinirken oyun sunucuları ayrıca yoklar ve hâlâ sahte görünenleri gizler. Listenin altındaki kutular bot sunucularını ve seçtiğin ülkeleri de gizleyebilir.\n\nBir indirme başarısız olursa (sunucumuza ve GitHub kopyasına ulaşılamıyorsa ya da internet yoksa) oyun elindeki son listeyi tutar, yani İnternet sekmesi asla boş kalmaz. Henüz listesi olmayan yeni bir kurulum, oyunla gelen yerleşik listeyi kullanır. İki hafta yanıt vermeyen sunucular listeden düşer.
+634	(adında bu geçen her sunucu)
+635	Sahte sunucu nasıl anlaşılır
+636	Sahte sunucular listeyi kalabalık gösterir ve seni uydurma oyuncularla içeri çeker. Dikkat edilecek işaretler:\n\n- Gösterişli sembollerle dolu sıradan bir ad ya da gerçek bir sunucu adı yerine bir modun adı.\n\n- Listede oyuncular görünür ama katılınca sunucunun dolu olduğu söylenir ya da başka bir sunucuya gönderilirsin.\n\n- Kimse yazmaz, sesli konuşmaz. Sohbet mesajları sıradandır ve kimse sorularına cevap vermez.\n\n- Bütün düşmanlar aynı şekilde, aynı beceriyle oynar: insan gibi gösterilen botlar.\n\n- Oyuncu adları rastgele ya da sıradandır veya aynı adlar birçok sunucuda görünür.\n\nBu oyun zaten birçok sahte sunucuyu gizler. Bir tane daha mı buldun? Listede ona sağ tıkla ve "Sunucuyu kara listeye ekle"yi seç: Kara liste sekmesine gider, oradan geri de alabilirsin.
+637	Sahte sunucu nasıl anlaşılır?

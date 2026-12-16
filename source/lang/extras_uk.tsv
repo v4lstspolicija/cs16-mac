@@ -1,0 +1,513 @@
+No preview	Немає прев'ю
+Copied	Скопійовано
+Type to search	Введіть для пошуку
+Nothing found	Нічого не знайдено
+Password protected	Захищено паролем
+Has bots	Є боти
+Steam only: you need Steam login (Options > Extras) to join	Лише Steam: потрібен вхід через Steam (Налаштування > Додатково)
+Anti-cheat (VAC secured)	Античит (захищено VAC)
+Shift+click: sort by this column too	Shift+клік: сортувати ще й за цим стовпцем
+Cancel	Скасувати
+Done	Готово
+Crosshair	Приціл
+Enable the weapon aiming crosshair	Увімкнути приціл зброї
+Look spring	Повернення погляду
+Causes the screen to 'spring' back to looking straight ahead when you move forward	Екран «пружинить» назад до погляду прямо, коли ви йдете вперед
+Look strafe	Стрейф оглядом
+In combination with your mouse look modifier, causes left-right movements to strafe instead of turn	Разом із клавішею огляду мишею рухи вліво-вправо дають стрейф, а не поворот
+Input devices	Пристрої введення
+Toggle mouse, touch controls	Миша, сенсорне керування
+Disable DSP effects	Вимкнути ефекти DSP
+Use Alpha DSP effects	Ефекти Alpha DSP
+Mute when inactive	Без звуку у фоні
+Custom	Свій
+Pride	Прайд
+Lesbian	Лесбі
+Gay	Гей
+Bi	Бі
+Trans	Транс
+Pan	Пан
+Nonbinary	Небінарний
+Vertical	Вертикально
+Horizontal	Горизонтально
+Logo Color	Колір логотипа
+Stripes:	Смуги:
+Preset:	Шаблон:
+Direction:	Напрямок:
+No logo	Без логотипа
+Check the Internet for updates?	Перевірити оновлення в Інтернеті?
+Controls	Керування
+Change keyboard, mouse, touch and joystick settings.	Налаштування клавіатури, миші, сенсора та джойстика.
+Change sound volume and quality.	Гучність і якість звуку.
+Change screen size, video mode, gamme and glare reduction.	Розмір екрана, відеорежим, гамма та яскравість.
+Go back to the Main Menu.	Повернутися до головного меню.
+Note: This server is VAC-secured.\n\nCheating will result in a permanent ban.	Увага: сервер захищено VAC.\n\nЗа чити — вічний бан.
+Loading...	Завантаження...
+Disconnected	Від'єднано
+Close	Закрити
+Download address "%s" isn't a web address: files come from the game server	Адреса завантаження «%s» — не веб-адреса: файли йдуть з ігрового сервера
+Files download from %s (click to copy the address)	Файли завантажуються з %s (клік — скопіювати адресу)
+\n%d file%s missing on the server's download site (skipped, the game plays without %s)	\nНа сайті завантаження сервера немає файлів: %d%s (пропущено, гра йде без %s)
+Downloading the server's files: %d s   (joining %d s)%s	Завантаження файлів сервера: %d с   (під'єднання %d с)%s
+%s\nThis step %d s, joining %d s%s	%s\nЦей крок %d с, під'єднання %d с%s
+Starting	Запуск
+Starting local game server...	Запуск локального сервера...
+Establishing network connection to server...	Під'єднання до сервера...
+Parsing server info...	Читання даних сервера...
+Loading game resources...	Завантаження ресурсів гри...
+%d:%02d remaining 	залишилось %d:%02d 
+%d second remaining 	залишилась %d секунда 
+%d seconds remaining 	залишилось секунд: %d 
+Verifying and downloading resources...	Перевірка і завантаження ресурсів...
+Could not connect to server.	Не вдалося під'єднатися до сервера.
+Too many lost packets: the connection to the server is too bad to play.\nCheck your internet connection (Wi-Fi), or try a server nearer to you.	Забагато втрачених пакетів: зв'язок із сервером надто поганий для гри.\nПеревірте інтернет (Wi-Fi) або оберіть сервер ближче до вас.
+Normal internet connection	Звичайне інтернет-з'єднання
+DSL or PPTP with limited packet size	DSL або PPTP з обмеженим розміром пакета
+Slow connection mode (64kbps)	Повільне з'єднання (64 кбіт/с)
+Adv. Options	Дод. налаштування
+Connection problem	Проблема з'єднання
+Too many lost packets while connecting!\nPlease select network settings	Забагато втрачених пакетів під час під'єднання!\nОберіть налаштування мережі
+Press a key or button	Натисніть клавішу або кнопку
+Adv. Controls	Дод. керування
+Invalid maxplayers value entered.\nPlease enter a value from 2 to %d.	Неправильна кількість гравців.\nВведіть значення від 2 до %d.
+end of the game	кінець гри
+Use NAT Bypass instead of direct mode	Обхід NAT замість прямого режиму
+Title	Назва
+Starting a new game will exit any current game, OK to exit?	Нова гра закриє поточну. Вийти з неї?
+Credits	Автори
+Enhanced crosshair	Покращений приціл
+Enables enhanced crosshair	Вмикає покращений приціл
+Red	Червоний
+Green	Зелений
+Blue	Синій
+Alpha	Прозорість
+Dynamic move	Рух під час ходьби
+Gap, use weapon value	Зазор за зброєю
+Additive	Адитивний
+Gap	Зазор
+Padding	Відступ
+Size	Розмір
+Thickness	Товщина
+Dynamic scale	Динамічний масштаб
+Dot	Крапка
+T-Shape	Т-подібний
+Activate	Активувати
+Visit web site	Відкрити сайт
+Name	Ім'я
+Ver	Версія
+Use selected file	Вибрати файл
+Cancel file selection	Скасувати вибір файлу
+FPS limit	Ліміт FPS
+Cap your game frame rate	Обмежити частоту кадрів
+Allow download	Дозволити завантаження
+Allow download of files from servers	Дозволити завантаження файлів із серверів
+Enable developer console	Увімкнути консоль розробника
+Turns on console when engine was run without -console or -dev parameter	Вмикає консоль, якщо гру запущено без -console або -dev
+Command rate (cl_cmdrate)	Частота команд (cl_cmdrate)
+How many commands sent to server per second	Скільки команд на секунду надсилається серверу
+Update rate (cl_updaterate)	Частота оновлень (cl_updaterate)
+How many updates sent from server per second	Скільки оновлень на секунду надсилає сервер
+Network speed (rate)	Швидкість мережі (rate)
+Limit traffic (bytes per second)	Обмежити трафік (байт на секунду)
+Select network mode:	Оберіть режим мережі:
+Delete	Видалити
+Delete this saved game?	Видалити це збереження?
+Disconnect from server.	Від'єднатися від сервера.
+View Readme	Відкрити Readme
+Previews	Прев'ю
+Save\Load Game	Зберегти/Завантажити
+Internet game	Гра через Інтернет
+View a list of Counter-Strike game servers and join the one of your choice.	Список серверів Counter-Strike: оберіть будь-який і під'єднайтеся.
+LAN game	Гра в локальній мережі
+Set up a Counter-Strike game on a local area network.	Створити гру Counter-Strike у локальній мережі.
+Choose your player name, and select visual options for your character	Оберіть ім'я гравця та вигляд персонажа
+Go back to the Main menu	Повернутися до головного меню
+Please, choose another player name	Оберіть інше ім'я гравця
+Colors	Кольори
+Game options	Налаштування гри
+Show 3D preview	Показувати 3D-прев'ю
+* Uses Opus Codec.\nOpen, royalty-free, highly versatile audio codec.	* Використовується кодек Opus.\nВідкритий і безкоштовний універсальний аудіокодек.
+Choose logo color	Оберіть колір логотипа
+During play, you can quickly save your game by pressing %s.\nLoad this game again by pressing %s.	Під час гри швидко зберегтися можна клавішею %s.\nЗавантажити знову — клавішею %s.
+This server requires a password to join.	Для входу на сервер потрібен пароль.
+Password:	Пароль:
+Today %H:%M	Сьогодні %H:%M
+Yesterday %H:%M	Вчора %H:%M
+(no name)	(без імені)
+%.f ms	%.f мс
+Add to favorites	Додати в обране
+Remove from favorites	Прибрати з обраного
+(every port)	(будь-який порт)
+(this server)	(цей сервер)
+That isn't a server address. Type it like 66.189.0.100:27015	Це не адреса сервера. Введіть так: 66.189.0.100:27015
+Server already in favorites	Сервер уже в обраному
+Steam login is OFF: servers marked S (Steam only) will refuse you. Turn it on in Options > Extras.	Вхід через Steam ВИМКНЕНО: сервери з позначкою S (лише Steam) вас не пустять. Увімкніть його в Налаштування > Додатково.
+The Steam helper isn't answering: you join without Steam. Servers marked S (Steam only) will refuse you.	Помічник Steam не відповідає: ви входите без Steam. Сервери з позначкою S (лише Steam) вас не пустять.
+Logged in with Steam%s%s.	Вхід через Steam%s%s.
+ as 	 як 
+Steam isn't running or logged in: you join without it. Servers marked S (Steam only) will refuse you.	Steam не запущено або ви не ввійшли: вхід без нього. Сервери з позначкою S (лише Steam) вас не пустять.
+Servers	Сервери
+Players	Гравці
+Valve's server list isn't available yet (it needs the Steam Web API key on the kit server, or steam_api_key.txt).	Список серверів Valve поки недоступний (потрібен ключ Steam Web API на сервері комплекту або steam_api_key.txt).
+Internet	Інтернет
+Favorites	Обране
+History	Історія
+Spectate	Спостереження
+Lan	Локальна мережа
+Friends	Друзі
+Blacklist	Чорний список
+Game	Гра
+Map	Мапа
+Country	Країна
+Latency	Затримка
+Filter	Фільтр
+Add a server	Додати сервер
+Add Current Server	Додати поточний сервер
+Remove from blacklist	Прибрати з чорного списку
+Quick refresh	Швидке оновлення
+Refresh all	Оновити все
+Connect	Під'єднатися
+View server info	Інформація про сервер
+Anti-cheat	Античит
+Secure	Захищений
+Not secure	Не захищений
+All	Усі
+Server not full	Сервер не повний
+Has users playing	Є гравці
+Is not password protected	Без пароля
+Hide servers with bots	Сховати сервери з ботами
+Hide countries	Сховати країни
+Has associated Steam account	Прив'язано акаунт Steam
+Direct	Напряму
+Join a network game will exit any current game, OK to exit?	Мережева гра закриє поточну. Вийти з неї?
+Server Requires Password	Сервер вимагає пароль
+Add server	Додати сервер
+Enter the IP address of the server you wish to add.	Введіть IP-адресу сервера, який хочете додати.
+Examples:  66.189.0.100:27015   or   play.myserver.com	Приклади:  66.189.0.100:27015   або   play.myserver.com
+Hide filters	Сховати фільтри
+Change filters	Змінити фільтри
+Refresh	Оновити
+HLTV spectator servers can't be listed in this version.	Сервери HLTV у цій версії не показуються.
+No blocked servers. Right-click a server in another tab to add it here.	Немає заблокованих серверів. Натисніть правою кнопкою на сервер в іншій вкладці, щоб додати його сюди.
+Asking Steam which servers your friends are on...	Питаємо Steam, на яких серверах ваші друзі...
+Steam isn't running or isn't logged in. Start Steam to see the servers your friends are on.	Steam не запущено або ви не ввійшли. Запустіть Steam, щоб бачити сервери друзів.
+%d of your friends %s in Counter-Strike, but not on a server right now.	Друзів у Counter-Strike: %d%s, але зараз вони не на сервері.
+None of your Steam friends is playing Counter-Strike on a server right now (%d online).	Ніхто з ваших друзів Steam зараз не грає в Counter-Strike на сервері (у мережі: %d).
+The Steam helper didn't answer. Is Steam running? Restart the game if it keeps happening.	Помічник Steam не відповів. Steam запущено? Якщо повторюється, перезапустіть гру.
+Last played	Остання гра
+Connect to server	Під'єднатися до сервера
+Refresh server	Оновити сервер
+Copy IP address	Скопіювати IP-адресу
+Add server to blacklist	Додати сервер до чорного списку
+Blacklist every server on this IP	До чорного списку всі сервери на цьому IP
+Nothing matches. Type part of a command's or setting's name.	Нічого не знайдено. Введіть частину імені команди або налаштування.
+(alias)	(аліас)
+Error	Помилка
+ERROR	ПОМИЛКА
+Warning	Попередження
+This engine doesn't share its console text.	Цей рушій не передає текст консолі.
+Copy	Копіювати
+Copy all	Копіювати все
+Clear console	Очистити консоль
+Console	Консоль
+Submit	Надіслати
+Commands	Команди
+Muted	Без звуку
+Current players - %s1	Гравці зараз - %s1
+Current players	Гравці зараз
+Unmute in-game voice	Увімкнути голос у грі
+Mute in-game voice	Вимкнути голос у грі
+Player name	Ім'я гравця
+Properties	Властивості
+Really disconnect?	Точно від'єднатися?
+Name:	Ім'я:
+IP Address:	IP-адреса:
+Game:	Гра:
+Map:	Мапа:
+Players:	Гравці:
+Valve Anti-Cheat:	Valve Anti-Cheat:
+Latency:	Затримка:
+Downloads:	Завантаження:
+Player Name	Ім'я гравця
+Score	Рахунок
+Time	Час
+Server rules	Правила сервера
+Value	Значення
+Join Game	Увійти в гру
+Join as soon as a slot is free	Увійти, щойно звільниться місце
+%d / %d  (%d bots)	%d / %d  (ботів: %d)
+Not known yet (the server sends it when you join)	Поки невідомо (сервер надсилає це під час входу)
+%s  (not a web address: from the game server)	%s  (не веб-адреса: з ігрового сервера)
+Asking the server for its players%s	Питаємо в сервера список гравців%s
+Asking the server for its settings%s	Питаємо в сервера його налаштування%s
+measuring%s	вимірюємо%s
+Join as soon as a slot is free - waiting%s	Увійти, щойно звільниться місце - чекаємо%s
+No answer from the server (it may be down or not answer queries)	Сервер не відповідає (можливо, вимкнений або не відповідає на запити)
+Nobody is playing on this server	На цьому сервері ніхто не грає
+The server didn't send its settings	Сервер не надіслав свої налаштування
+Server rules (%d)	Правила сервера (%d)
+Yellow	Жовтий
+Light blue	Блакитний
+> press a key <	> натисніть клавішу <
+Mouse left	Ліва кнопка миші
+Mouse right	Права кнопка миші
+Mouse middle	Середня кнопка миші
+Mouse 4	Кнопка миші 4
+Mouse 5	Кнопка миші 5
+Wheel up	Коліщатко вгору
+Wheel down	Коліщатко вниз
+SPACE	ПРОБІЛ
+The name other players see. Servers may add a number if someone already uses it.	Ім'я, яке бачать інші гравці. Сервер може додати номер, якщо воно вже зайняте.
+Sent only to the servers you join, for admin or VIP rights (setinfo _pw). Leave empty if you have none.	Надсилається лише на сервери, куди ви входите, для прав адміна чи VIP (setinfo _pw). Залиште порожнім, якщо їх немає.
+How big the standard crosshair is. Auto picks by screen size.	Розмір звичайного прицілу. «Авто» обирає за розміром екрана.
+The standard crosshair's color.	Колір звичайного прицілу.
+Draws the crosshair see-through, blended with the picture behind it.	Приціл напівпрозорий, змішується з картинкою за ним.
+Use your own crosshair shape below instead of the standard one.	Використовувати свою форму прицілу нижче замість звичайної.
+How long each line of your crosshair is.	Довжина кожної лінії прицілу.
+How far the lines start from the middle.	Наскільки далеко від центру починаються лінії.
+How thick the lines are.	Товщина ліній.
+A dot in the middle.	Крапка в центрі.
+No top line (a T shape).	Без верхньої лінії (Т-подібний).
+A dark outline, easier to see on bright walls.	Темний контур, краще видно на світлих стінах.
+The crosshair opens when you move and shoot, like the standard one.	Приціл розходиться під час руху та стрільби, як звичайний.
+How near or far your weapon looks in your hands.	Наскільки близько чи далеко зброя в руках.
+Moves your weapon left or right.	Зсуває зброю вліво або вправо.
+Moves your weapon back or forward.	Зсуває зброю назад або вперед.
+Moves your weapon down or up.	Зсуває зброю вниз або вгору.
+How the weapon sways while you walk.	Як зброя гойдається під час ходьби.
+The weapon trails a little behind when you turn.	Зброя трохи відстає під час повороту.
+AUG and SG 552 zoom in smoothly instead of at once. Sniper scopes stay instant.	AUG і SG 552 наближають плавно, а не одразу. Снайперські приціли — як раніше, одразу.
+Moving the mouse forward looks down instead of up.	Миша вперед — погляд униз, а не вгору.
+Smooths the mouse by averaging two frames. Adds a little delay.	Згладжує мишу за двома кадрами. Додає невелику затримку.
+Reads the mouse directly: the Mac's pointer speed and acceleration don't change your aim.	Миша читається напряму: швидкість і прискорення вказівника Mac не впливають на приціл.
+Sends your moves 100 times a second, like Steam's CS (off: 72).	Надсилає рухи 100 разів на секунду, як CS у Steam (вимк.: 72).
+How far the view turns for each move of the mouse.	Наскільки повертається погляд на кожен рух миші.
+Volume of the game's sounds.	Гучність звуків гри.
+Volume of the music.	Гучність музики.
+Volume of the suit voice (Half-Life). Counter-Strike doesn't use it.	Гучність голосу костюма (Half-Life). У Counter-Strike не використовується.
+Sound quality. High mixes the sounds more smoothly.	Якість звуку. «Висока» змішує звуки плавніше.
+Silences radio messages ("Fire in the hole", the Z / X / C menus).	Вимикає радіоповідомлення («Fire in the hole», меню Z / X / C).
+Smooths the jagged edges of objects. Higher looks better but costs FPS. Used from the next start.	Згладжує зубчасті краї. Вище — гарніше, але менше FPS. Діє після перезапуску.
+Play in a window instead of full screen.	Грати у вікні, а не на весь екран.
+On wide screens you see more at the sides instead of the picture being cut at the top and bottom.	На широкому екрані видно більше з боків, а не обрізано зверху та знизу.
+Waits for the screen before showing each frame: no tearing, but FPS stops at the screen's rate (60 on most Macs).	Чекає екран перед кожним кадром: без розривів, але FPS не вище частоти екрана (60 на більшості Mac).
+Better lighting and textures. Uses more of the graphics card.	Краще світло і текстури. Сильніше навантажує відеокарту.
+Makes the whole picture brighter.	Робить усю картинку яскравішою.
+Lifts dark areas without making bright ones brighter.	Висвітлює темні місця, не роблячи світлі яскравішими.
+Rain and snow on maps that have them.	Дощ і сніг на мапах, де вони є.
+How long dead bodies stay on the ground.	Скільки тіла лежать на землі.
+Everyone on a team looks the same (the models picked below). Easier to see who is who.	Усі в команді виглядають однаково (моделі нижче). Простіше зрозуміти, хто є хто.
+The model every terrorist gets with the setting above.	Модель, яку отримує кожен терорист за налаштуванням вище.
+The model every counter-terrorist gets with the setting above.	Модель, яку отримує кожен спецпризначенець за налаштуванням вище.
+Hear other players' voices and talk with your microphone.	Чути голоси гравців і говорити в мікрофон.
+Makes your microphone twice as loud.	Робить мікрофон удвічі гучнішим.
+How loud your voice is for the others.	Наскільки гучно вас чують інші.
+How loud other players' voices are for you.	Наскільки гучно ви чуєте інших.
+While someone talks, the game's sounds go down to half so you hear them better.	Поки хтось говорить, звуки гри вдвічі тихіші, щоб його було краще чути.
+Size of the health, money and ammo numbers.	Розмір цифр здоров'я, грошей і набоїв.
+Color of the health, money, ammo and timer.	Колір здоров'я, грошей, набоїв і таймера.
+Size of the HUD text: chat, kill messages and names.	Розмір тексту HUD: чат, повідомлення про вбивства та імена.
+How dark the game gets behind the menu while you play.	Наскільки темнішає гра за меню під час гри.
+Extra fine detail on walls and floors, where the map has it.	Дрібні деталі на стінах і підлозі, де мапа їх має.
+While you play, F1-F12 are game keys. The Mac's volume and brightness keys then need fn (or Cmd).	Під час гри F1-F12 — клавіші гри. Гучність і яскравість Mac тоді через fn (або Cmd).
+Chat in the console shows team colors and green like in the game.	Чат у консолі з кольорами команд і зеленим, як у грі.
+The buy menu shows each weapon in 3D. Drag it with the mouse to turn it.	Меню купівлі показує кожну зброю в 3D. Тягніть мишею, щоб повернути.
+A small panel under the radar with FPS, the slowest frame, ping and packet loss.	Маленька панель під радаром: FPS, найповільніший кадр, пінг і втрати пакетів.
+Servers see your real Steam ID. Steam must be running. At your own risk: see the warning.	Сервери бачать ваш справжній Steam ID. Steam має бути запущено. На власний ризик: див. попередження.
+Where the Internet tab's server list comes from. See "How it works".	Звідки береться список серверів вкладки «Інтернет». Див. «Як це працює».
+How many kill messages show at once.	Скільки повідомлень про вбивства видно одночасно.
+Your own kills and deaths get a dark bar so you spot them.	Ваші вбивства і смерті виділено темною смугою, щоб їх було видно.
+Shows who helped with a kill, when the server sends it.	Показує, хто допоміг із вбивством, якщо сервер це надсилає.
+How much of the map the radar shows.	Яку частину мапи показує радар.
+What the radar shows under the dots: nothing, the map's overview picture, or a map drawn by the game.	Що радар показує під точками: нічого, оглядову картинку мапи або мапу, намальовану грою.
+Teammates' names next to their dots.	Імена союзників поруч із їхніми точками.
+A small health bar under each teammate's dot, when the server sends it.	Маленька смужка здоров'я під точкою союзника, якщо сервер це надсилає.
+An X where a teammate died.	Хрестик там, де загинув союзник.
+Discord shows your map, server and its address, so friends can join you. Needs an App ID (see How?).	Discord показує вашу мапу, сервер і його адресу, щоб друзі могли зайти до вас. Потрібен App ID (див. «Як?»).
+The Application ID of your Discord application. See How?	Application ID вашого застосунку Discord. Див. «Як?»
+Loads custom content from the cstrike_addon folder.	Завантажує свій контент із теки cstrike_addon.
+The HD models (cstrike_hd) or the original ones.	HD-моделі (cstrike_hd) або оригінальні.
+Lock	Замок
+Extras	Додатково
+Content lock	Блокування контенту
+Hides blood and gore (for younger players). Set a password: the lock can only be turned off with it.	Приховує кров і жорстокість (для молодших гравців). Задайте пароль: зняти блокування можна лише з ним.
+Game content	Контент гри
+Allow custom addon content	Дозволити свій контент (addon)
+Enable original models	Оригінальні моделі
+Note: changing some content options will cause the game to exit and restart.	Увага: зі зміною деяких налаштувань контенту гра закриється і запуститься знову.
+Language	Мова
+Spray color	Колір спрею
+Import image...	Імпорт зображення...
+Auto-size	Авто
+Small	Маленький
+Medium	Середній
+Large	Великий
+Crosshair color	Колір прицілу
+Enable HD models	HD-моделі
+Admin / VIP password	Пароль адміна / VIP
+Find:	Знайти:
+Mac tip: hold Cmd for the Mac's keys (Cmd+Tab, Cmd+Q, Cmd+F10 mute, Cmd+F11/F12 volume). Without Cmd all keys are the game's.	Порада для Mac: тримайте Cmd для клавіш Mac (Cmd+Tab, Cmd+Q, Cmd+F10 звук, Cmd+F11/F12 гучність). Без Cmd усі клавіші — гри.
+Press a key or button to bind to this action.	Натисніть клавішу або кнопку для цієї дії.
+Mac tip: with Raw input on, the Mac's pointer speed and acceleration don't change your aim: set it here only. For the same feel in the menus too, turn off acceleration: System Settings > Mouse > Advanced > Pointer acceleration (trackpad: System Settings > Trackpad > Tracking speed).	Порада для Mac: із прямим введенням швидкість і прискорення вказівника Mac не впливають на приціл: налаштовуйте лише тут. Щоб і в меню було так само, вимкніть прискорення: Системні параметри > Миша > Додатково > Прискорення вказівника (трекпад: Системні параметри > Трекпад > Швидкість відстеження).
+Mute radio messages	Вимкнути радіоповідомлення
+Metal (ANGLE, testing)	Metal (ANGLE, тест)
+Smoothing	Згладжування
+Off	Вимк.
+Normal (4:3)	Звичайний (4:3)
+Widescreen (16:9)	Широкий (16:9)
+Widescreen (16:10)	Широкий (16:10)
+Wait for vertical sync	Вертикальна синхронізація
+High quality picture (uses more GPU)	Картинка високої якості (більше навантаження на відеокарту)
+In the game	У грі
+Weather (rain, snow)	Погода (дощ, сніг)
+Bodies stay	Тіла лежать
+A few seconds	Кілька секунд
+Everyone looks the same:	Усі виглядають однаково:
+Terrorists	Терористи
+Counter-T.	Спецпризн.
+Turn the game down while someone talks	Приглушувати гру, поки хтось говорить
+HUD and menus	HUD і меню
+HUD size	Розмір HUD
+Like Windows (auto)	Як у Windows (авто)
+Small (screen pixels)	Маленький (пікселі екрана)
+HUD color	Колір HUD
+HUD text size	Розмір тексту HUD
+Darken the game behind the menu	Затемнювати гру за меню
+While playing	Під час гри
+While playing, top row keys are F1-F12 (volume etc. need fn)	Під час гри верхній ряд — F1-F12 (гучність тощо через fn)
+Chat in the console in its colors (team, green)	Чат у консолі в кольорі (команда, зелений)
+Buy menu: the weapons in 3D (drag to turn them)	Меню купівлі: зброя в 3D (тягніть, щоб повернути)
+FPS and ping (small, under the radar)	FPS і пінг (дрібно, під радаром)
+Servers and Steam	Сервери і Steam
+Log in to servers with my Steam account (Steam must be running)	Входити на сервери з моїм акаунтом Steam (Steam має бути запущено)
+Steam login: at your own risk	Вхід через Steam: на власний ризик
+This logs you in to servers with your real Steam account, so they see your own Steam ID.\n\nThis game is not made or supported by Valve. Steam can see your account playing Counter-Strike with a game that isn't Valve's, and that could get the account a VAC ban - on every VAC-secured game it owns, for good. We know of no such ban, but nobody can promise it won't happen.\n\nIf your Steam account matters to you, leave this off: most servers let you in without it.	Ви входите на сервери зі справжнім акаунтом Steam, і вони бачать ваш Steam ID.\n\nЦю гру не створено і не підтримує Valve. Steam може побачити, що ваш акаунт грає в Counter-Strike не через гру Valve, і за це акаунт може отримати VAC-бан — в усіх іграх із захистом VAC, назавжди. Ми не знаємо жодного такого бану, але ніхто не може пообіцяти, що його не буде.\n\nЯкщо акаунт Steam вам дорогий, не вмикайте це: більшість серверів пускають і без нього.
+Turn it on	Увімкнути
+Server list from	Список серверів
+Automatic (recommended)	Автоматично (рекомендовано)
+Ready-made list (our server / GitHub)	Готовий список (наш сервер / GitHub)
+Build my own (needs a key)	Зібрати свій (потрібен ключ)
+Tsarvar's master (ms.tsarvar.com)	Мастер-сервер Tsarvar (ms.tsarvar.com)
+From a web address (below)	З веб-адреси (нижче)
+Steam Web API key	Ключ Steam Web API
+Get a key	Отримати ключ
+How it works	Як це працює
+List web address	Веб-адреса списку
+Server list	Список серверів
+Weapon in your hands	Зброя в руках
+Near / far	Ближче / далі
+Left / right	Вліво / вправо
+Back / fwd	Назад / вперед
+Down / up	Вниз / вгору
+Walking	Ходьба
+Swings (original)	Гойдається (оригінал)
+Side to side	З боку в бік
+Steady	Нерухомо
+Turning	Повороти
+Stays (original)	На місці (оригінал)
+Sways a little	Трохи похитується
+Sways more	Похитується сильніше
+Zoom	Наближення
+At once (original)	Одразу (оригінал)
+Smooth (AUG, SG 552)	Плавно (AUG, SG 552)
+As original	Як в оригіналі
+Share these settings	Поділитися налаштуваннями
+Copy my code	Скопіювати мій код
+Paste a code	Вставити код
+My own shape:	Своя форма:
+Length	Довжина
+T shape	Т-подібний
+Outline	Контур
+Opens	Розходиться
+Kill messages	Повідомлення про вбивства
+Lines at most	Рядків не більше
+Dark bar on your own	Темна смуга у ваших
+Who helped (if sent)	Хто допоміг (якщо надіслано)
+Radar	Радар
+Original	Оригінал
+Closer (1.5x)	Ближче (1,5x)
+Closest (2x)	Ще ближче (2x)
+Wider (0.75x)	Ширше (0,75x)
+Off (original)	Вимк. (оригінал)
+Map picture	Картинка мапи
+Drawn by the game	Намальована грою
+Names	Імена
+Health	Здоров'я
+X fallen	Хрестик загиблих
+Show my game in Discord	Показувати гру в Discord
+How?	Як?
+Your game in Discord	Ваша гра в Discord
+Discord shows a game only through an "application" made on its website. None comes with this game: you make your own. It is free and takes a minute.\n\n1. Open discord.com/developers/applications and log in.\n2. Click "New Application" and name it Counter-Strike (your friends see "Playing Counter-Strike").\n3. Copy its Application ID (a long number) and paste it in the App ID box here.\n4. Tick "Show my game in Discord" and press Apply. The Discord app must be running.\n\nDiscord then shows the server's name, the map, the server's address (a friend types connect and the address in the console to join you), how many play and for how long. The ID is not secret: it only names the game.	Discord показує гру лише через «застосунок», створений на його сайті. Із цією грою його немає: ви створюєте свій. Це безкоштовно і займає хвилину.\n\n1. Відкрийте discord.com/developers/applications і ввійдіть.\n2. Натисніть «New Application» і назвіть його Counter-Strike (друзі побачать «Грає в Counter-Strike»).\n3. Скопіюйте його Application ID (довге число) і вставте в поле App ID тут.\n4. Позначте «Показувати гру в Discord» і натисніть «Застосувати». Застосунок Discord має бути запущено.\n\nDiscord покаже назву сервера, мапу, адресу сервера (друг вводить у консолі connect і адресу, щоб зайти до вас), скільки грають і як довго. ID не секретний: він лише називає гру.
+Copied. Send it to a friend: they paste it here.	Скопійовано. Надішліть другові: він вставить це тут.
+Taken from the code.	Узято з коду.
+No code on the clipboard (it starts with CS16-).	У буфері обміну немає коду (він починається з CS16-).
+None on this screen	Немає на цьому екрані
+%d x %d (now)	%d x %d (зараз)
+Classic (yellow)	Класичний (жовтий)
+White	Білий
+Press the key or mouse button for %s (%s). Esc or a click elsewhere cancels.	Натисніть клавішу або кнопку миші для «%s» (%s). Esc або клік деінде — скасування.
+Console: %s "%s"	Консоль: %s "%s"
+Back to the default ("%.40s")	За замовчуванням («%.40s»)
+Back to the default	За замовчуванням
+(none)	(немає)
+%s has no %s now.	У «%s» більше немає %s.
+%s is already a key for %s.	%s уже клавіша для «%s».
+%s was the key for %s: now it is %s.%s	%s була клавішею для «%s»: тепер це %s.%s
+ That action has no key now.	 У цієї дії тепер немає клавіші.
+%s now has %s as its %s.	У «%s» тепер %s як %s.
+%s has no key now.	У «%s» тепер немає клавіші.
+Unlock	Зняти
+The content lock is ON: blood is hidden. Enter the password to turn it off.	Блокування контенту УВІМКНЕНО: кров приховано. Введіть пароль, щоб вимкнути його.
+The content lock is off. Enter a password to turn it on.	Блокування контенту вимкнено. Введіть пароль, щоб увімкнути його.
+Type a password first.	Спершу введіть пароль.
+Wrong password: the content lock stays on.	Неправильний пароль: блокування залишається.
+Go back to the previous menu	Повернутися до попереднього меню
+Video options	Налаштування відео
+Set video options such as screen size, gamma and image quality.	Розмір екрана, гамма і якість картинки.
+Video modes	Відеорежими
+Set video modes and configure 3D accelerators.	Відеорежими і 3D-прискорювачі.
+Go back to the previous menu.	Повернутися до попереднього меню.
+Keep this resolution? %i seconds remaining	Залишити цю роздільність? Залишилось секунд: %i
+Windowed	У вікні
+Fullscreen	Повний екран
+Borderless	Без рамки
+Restart the game to apply changes	Перезапустіть гру, щоб застосувати зміни
+Window mode	Режим вікна
+Screen size	Розмір екрана
+Detail textures	Детальні текстури
+Use VBO	Використовувати VBO
+Water ripples	Брижі на воді
+Overbrights	Пересвіти
+Texture filtering	Фільтрація текстур
+Auto scale HUD	Автомасштаб HUD
+^1WARNING: This is an experimental option and turning it on might break mods!^7\n\nReload the game or reconnect to the server to apply the settings.	^1УВАГА: це експериментальне налаштування, воно може зламати моди!^7\n\nПерезапустіть гру або перепід'єднайтеся до сервера, щоб застосувати.
+Not supported on your GPU	Не підтримується вашою відеокартою
+Example	Приклад
+Auto buy ammo	Автокупівля набоїв
+This server's message is a web page:\n\n%s	Повідомлення сервера — веб-сторінка:\n\n%s
+Open in browser	Відкрити в браузері
+click to copy	клік — скопіювати
+has Steam account; 	є акаунт Steam; 
+no bot servers; 	без серверів із ботами; 
+%d countries hidden; 	приховано країн: %d; 
+Helps aim at enemies. Only in single player; servers decide for themselves.	Допомагає цілитися у ворогів. Лише в одиночній грі: сервери вирішують самі.
+Off smooths textures; on shows sharp, blocky pixels like old software mode.	Вимк. — текстури згладжені; увімк. — чіткі великі пікселі, як у старому програмному режимі.
+(100 frames/s like Steam CS; off = old 72)	(100 кадрів/с, як CS у Steam; вимк. = старі 72)
+Game Info - %game%	Інформація про гру - %game%
+Logging in with your Steam account	Вхід через ваш акаунт Steam
+Contacting the server	Зв'язок із сервером
+Steam isn't available: joining without it	Steam недоступний: підключення без нього
+Server answered: getting server info (map, players, list of files)	Сервер відповів: отримання даних сервера (мапа, гравці, список файлів)
+Loading the map	Завантаження мапи
+Map loaded: waiting for the server to put you in the game	Мапу завантажено: чекаємо, поки сервер впустить вас у гру
+Checking which of the server's files you need	Перевірка, які файли сервера вам потрібні
+Contacting the server: no answer yet, asking again (try %d)	Зв'язок із сервером: відповіді поки немає, питаємо знову (спроба %d)
+Files missing on the server's download site: %d (skipped, the game plays without them)	Файлів немає на сайті завантаження сервера: %d (пропущено, гра працює без них)
+This step %d s, joining %d s	Цей крок %d с, підключення %d с
+%d:%02d remaining	Залишилось %d:%02d
+%d s remaining	Залишилось %d с
+The Internet tab lists real Counter-Strike 1.6 servers.\n\nSteam's own list is full of fakes - servers that pretend to have players, or the same server copied under many names. So this game uses a cleaned-up list instead. The "Server list from" setting picks how you get it:\n\n1. Automatic (recommended): if you have set a Steam key (below), your Mac builds the list itself; if not, it downloads our ready-made list. If the key ever fails, it falls back to the ready-made list.\n\n2. Ready-made list: always download our list - kept updated with the fakes removed and published on our server, with a GitHub mirror as backup. Nothing to set up.\n\n3. Build my own: your Mac asks Steam directly and strips the fakes itself, once a day. Needs a free Steam Web API key - click "Get a key", sign in with Steam, type any name (for example localhost), agree, and paste the key here.\n\n4. Tsarvar's master: the list of the classic master server ms.tsarvar.com, fetched at every start, with the servers that show fake signs hidden.\n\n5. From a web address: any list on the web - one ip:port per line, or a JSON list with an "address" (ip:port) for each server. Type the address in "List web address".\n\nWhile you browse, the game also probes servers and hides any that still look fake. The ticks below the list can also hide bot servers and the countries you choose.\n\nIf a download fails - our server and the GitHub mirror both unreachable, or no internet - the game keeps the last list it had, so the Internet tab is never empty. A brand-new install that has no list yet uses a built-in list that ships with the game. Servers that stop answering for two weeks drop off.	Вкладка «Інтернет» показує справжні сервери Counter-Strike 1.6.\n\nВласний список Steam повний фейків: серверів, що вдають, ніби на них є гравці, або того самого сервера під багатьма іменами. Тому гра використовує очищений список. Налаштування «Список серверів» вибирає, звідки його брати:\n\n1. Автоматично (рекомендовано): якщо ви вказали ключ Steam (нижче), Mac збирає список сам; якщо ні — завантажує наш готовий список. Якщо ключ перестане працювати, використовується готовий список.\n\n2. Готовий список: завжди завантажувати наш список — він оновлюється, очищений від фейків і викладений на нашому сервері, із запасною копією на GitHub. Нічого налаштовувати не треба.\n\n3. Зібрати свій: Mac сам питає Steam і прибирає фейки, раз на день. Потрібен безкоштовний ключ Steam Web API: натисніть «Отримати ключ», увійдіть через Steam, введіть будь-яке ім'я (наприклад, localhost), погодьтеся і вставте ключ сюди.\n\n4. Мастер-сервер Tsarvar: список класичного мастер-сервера ms.tsarvar.com, завантажується при кожному запуску, сервери з ознаками фейку приховано.\n\n5. З веб-адреси: будь-який список з інтернету — по одному ip:port у рядку або JSON-список із полем «address» (ip:port) для кожного сервера. Введіть адресу в поле «Веб-адреса списку».\n\nПоки ви переглядаєте список, гра ще й перевіряє сервери і приховує ті, що досі схожі на фейки. Галочки під списком можуть також приховати сервери з ботами та вибрані вами країни.\n\nЯкщо завантаження не вдалося (наш сервер і копія на GitHub недоступні або немає інтернету), гра залишає останній список, тож вкладка «Інтернет» ніколи не порожня. Нове встановлення без списку використовує вбудований список, що йде з грою. Сервери, які не відповідають два тижні, видаляються зі списку.
+(every server with this in its name)	(будь-який сервер, у назві якого це є)
+How to spot a fake server	Як розпізнати фейковий сервер
+Fake servers make the list look busy and pull you in with made-up players. Signs to watch for:\n\n- A generic name full of flashy symbols, or a mod's name instead of a real server name.\n\n- The list shows players, but when you join it says the server is full, or sends you to another server.\n\n- Nobody chats or talks on voice. Chat messages are generic, and nobody answers your questions.\n\n- Every enemy plays the same way, with the same skill: bots made to look like people.\n\n- Player names are random or generic, or the same names show up on many servers.\n\nThis game already hides many fakes. Found another one? Right-click it in the list and choose "Add server to blacklist": it goes to the Blacklist tab, where you can also take it out again.	Фейкові сервери створюють вигляд заповненого списку й заманюють вигаданими гравцями. На що звертати увагу:\n\n- Шаблонна назва з купою яскравих символів або назва мода замість справжньої назви сервера.\n\n- У списку є гравці, але при вході пише, що сервер повний, або перекидає на інший сервер.\n\n- Ніхто не пише й не говорить у голосовий чат. Повідомлення в чаті шаблонні, на ваші запитання ніхто не відповідає.\n\n- Усі суперники грають однаково, з тим самим рівнем: це боти, що видають себе за людей.\n\n- Ніки гравців випадкові або шаблонні, або ті самі ніки трапляються на багатьох серверах.\n\nГра вже приховує багато фейків. Знайшли ще один? Натисніть на нього правою кнопкою в списку й виберіть «Додати сервер до чорного списку»: він потрапить на вкладку «Чорний список», звідки його можна й прибрати.
+How to spot a fake server?	Як розпізнати фейковий сервер?

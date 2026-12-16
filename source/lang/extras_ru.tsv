@@ -1,0 +1,894 @@
+No preview	Нет превью
+Copied	Скопировано
+Type to search	Введите для поиска
+Nothing found	Ничего не найдено
+Password protected	Защищён паролем
+Has bots	Есть боты
+Steam only: you need Steam login (Options > Extras) to join	Только Steam: нужен вход через Steam (Настройки > Дополнительно)
+Anti-cheat (VAC secured)	Античит (защищён VAC)
+Shift+click: sort by this column too	Shift+клик: сортировать ещё и по этому столбцу
+Cancel	Отмена
+Done	Готово
+Crosshair	Прицел
+Enable the weapon aiming crosshair	Включить прицел оружия
+Look spring	Возврат взгляда
+Causes the screen to 'spring' back to looking straight ahead when you move forward	Экран «пружинит» обратно к взгляду прямо, когда вы идёте вперёд
+Look strafe	Стрейф обзором
+In combination with your mouse look modifier, causes left-right movements to strafe instead of turn	Вместе с клавишей обзора мышью движения влево-вправо дают стрейф, а не поворот
+Input devices	Устройства ввода
+Toggle mouse, touch controls	Мышь, сенсорное управление
+Disable DSP effects	Отключить эффекты DSP
+Use Alpha DSP effects	Эффекты Alpha DSP
+Mute when inactive	Без звука в фоне
+Enable vibration	Включить вибрацию
+Vibration	Вибрация
+Custom	Свой
+Pride	Прайд
+Lesbian	Лесби
+Gay	Гей
+Bi	Би
+Trans	Транс
+Pan	Пан
+Nonbinary	Небинарный
+Vertical	Вертикально
+Horizontal	Горизонтально
+Logo Color	Цвет логотипа
+Stripes:	Полосы:
+Preset:	Шаблон:
+Direction:	Направление:
+No logo	Без логотипа
+Check the Internet for updates?	Проверить обновления в Интернете?
+Controls	Управление
+Change keyboard, mouse, touch and joystick settings.	Настройки клавиатуры, мыши, сенсора и джойстика.
+Change sound volume and quality.	Громкость и качество звука.
+Change screen size, video mode, gamme and glare reduction.	Размер экрана, видеорежим, гамма и яркость.
+Go back to the Main Menu.	Вернуться в главное меню.
+Note: This server is VAC-secured.\n\nCheating will result in a permanent ban.	Внимание: сервер защищён VAC.\n\nЗа читы — вечный бан.
+Loading...	Загрузка...
+Disconnected	Отключено
+Close	Закрыть
+Download address "%s" isn't a web address: files come from the game server	Адрес загрузки «%s» — не веб-адрес: файлы идут с игрового сервера
+Files download from %s (click to copy the address)	Файлы скачиваются с %s (клик — скопировать адрес)
+\n%d file%s missing on the server's download site (skipped, the game plays without %s)	\nНа сайте загрузки сервера нет файлов: %d%s (пропущены, игра идёт без %s)
+Downloading the server's files: %d s   (joining %d s)%s	Загрузка файлов сервера: %d с   (подключение %d с)%s
+%s\nThis step %d s, joining %d s%s	%s\nЭтот шаг %d с, подключение %d с%s
+Starting	Запуск
+Starting local game server...	Запуск локального сервера...
+Establishing network connection to server...	Подключение к серверу...
+Parsing server info...	Чтение данных сервера...
+Loading game resources...	Загрузка ресурсов игры...
+%d:%02d remaining 	осталось %d:%02d 
+%d second remaining 	осталась %d секунда 
+%d seconds remaining 	осталось секунд: %d 
+Verifying and downloading resources...	Проверка и загрузка ресурсов...
+Could not connect to server.	Не удалось подключиться к серверу.
+Too many lost packets: the connection to the server is too bad to play.\nCheck your internet connection (Wi-Fi), or try a server nearer to you.	Слишком много потерянных пакетов: связь с сервером слишком плохая для игры.\nПроверьте интернет (Wi-Fi) или выберите сервер ближе к вам.
+Normal internet connection	Обычное интернет-соединение
+DSL or PPTP with limited packet size	DSL или PPTP с ограниченным размером пакета
+Slow connection mode (64kbps)	Медленное соединение (64 кбит/с)
+Adv. Options	Доп. настройки
+Connection problem	Проблема соединения
+Too many lost packets while connecting!\nPlease select network settings	Слишком много потерянных пакетов при подключении!\nВыберите настройки сети
+Press a key or button	Нажмите клавишу или кнопку
+Adv. Controls	Доп. управление
+Touch	Сенсор
+Change touch settings and buttons	Настройки сенсорного управления и кнопок
+Change gamepad axis and button settings	Настройки осей и кнопок геймпада
+Invalid maxplayers value entered.\nPlease enter a value from 2 to %d.	Неверное число игроков.\nВведите значение от 2 до %d.
+end of the game	конец игры
+Use NAT Bypass instead of direct mode	Обход NAT вместо прямого режима
+Title	Название
+Starting a new game will exit any current game, OK to exit?	Новая игра закроет текущую. Выйти из неё?
+Credits	Авторы
+Enhanced crosshair	Улучшенный прицел
+Enables enhanced crosshair	Включает улучшенный прицел
+Red	Красный
+Green	Зелёный
+Blue	Синий
+Alpha	Прозрачность
+Dynamic move	Движение при ходьбе
+Gap, use weapon value	Зазор по оружию
+Additive	Аддитивный
+Gap	Зазор
+Padding	Отступ
+Size	Размер
+Thickness	Толщина
+Dynamic scale	Динамический масштаб
+Dot	Точка
+T-Shape	Т-образный
+Activate	Активировать
+Visit web site	Открыть сайт
+Name	Имя
+Ver	Версия
+Use selected file	Выбрать файл
+Cancel file selection	Отменить выбор файла
+FPS limit	Лимит FPS
+Cap your game frame rate	Ограничить частоту кадров
+Allow download	Разрешить загрузку
+Allow download of files from servers	Разрешить загрузку файлов с серверов
+Enable developer console	Включить консоль разработчика
+Turns on console when engine was run without -console or -dev parameter	Включает консоль, если игра запущена без -console или -dev
+Command rate (cl_cmdrate)	Частота команд (cl_cmdrate)
+How many commands sent to server per second	Сколько команд в секунду отправляется серверу
+Update rate (cl_updaterate)	Частота обновлений (cl_updaterate)
+How many updates sent from server per second	Сколько обновлений в секунду присылает сервер
+Network speed (rate)	Скорость сети (rate)
+Limit traffic (bytes per second)	Ограничить трафик (байт в секунду)
+Select network mode:	Выберите режим сети:
+Side	Вбок
+Forward	Вперёд
+Yaw	Рыскание
+Pitch	Тангаж
+Right Trigger	Правый курок
+Left Trigger	Левый курок
+NOT BOUND	НЕ НАЗНАЧЕНО
+Builtin on-screen keyboard	Встроенная экранная клавиатура
+Enable builtin on-screen keyboard in case your platform doesn't have any	Встроенная экранная клавиатура, если в системе её нет
+Axis binding map	Назначение осей
+Set axis binding	Назначить ось
+Side movement sensitivity	Чувствительность движения вбок
+Invert	Инвертировать
+Invert side movement axis	Инвертировать ось движения вбок
+Forward movement sensitivity	Чувствительность движения вперёд
+Invert forward movement axis	Инвертировать ось движения вперёд
+Look X	Обзор X
+Horizontal look sensitivity	Чувствительность обзора по горизонтали
+Invert pitch axis	Инвертировать ось тангажа
+Look Y	Обзор Y
+Vertical look sensitivity	Чувствительность обзора по вертикали
+Invert yaw axis	Инвертировать ось рыскания
+Presets	Шаблоны
+Apply selected preset	Применить выбранный шаблон
+Replace gamepad bindings with the selected preset?	Заменить кнопки геймпада выбранным шаблоном?
+Gyroscope	Гироскоп
+Enable Gamepad Gyroscope	Гироскоп геймпада
+Use gamepad motion sensors for aiming	Целиться датчиками движения геймпада
+Enable Built-in Gyroscope	Встроенный гироскоп
+Use device motion sensors for aiming	Целиться датчиками движения устройства
+Sensitivity	Чувствительность
+Vertical gyro sensitivity	Чувствительность гироскопа по вертикали
+Invert vertical gyro axis	Инвертировать вертикальную ось гироскопа
+Horizontal gyro sensitivity	Чувствительность гироскопа по горизонтали
+Invert horizontal gyro axis	Инвертировать горизонтальную ось гироскопа
+Roll	Крен
+Sideways tilt gyro sensitivity	Чувствительность гироскопа к наклону вбок
+Invert roll gyro axis	Инвертировать ось крена гироскопа
+Deadzones	Мёртвые зоны
+Gyro pitch deadzone	Мёртвая зона тангажа
+Gyro yaw deadzone	Мёртвая зона рыскания
+Gyro roll deadzone	Мёртвая зона крена
+Save changed and go back to the Customize Menu	Сохранить и вернуться в меню настроек
+Ignore mouse	Игнорировать мышь
+Need for some servers. Will disable mouse in menu too	Нужно для некоторых серверов. Мышь отключится и в меню
+If you do not have touchscreen, or joystick, you will not be able to play without mouse.\nAre you sure to disable mouse?	Без сенсорного экрана или джойстика играть без мыши не получится.\nТочно отключить мышь?
+Enable touch	Включить сенсор
+On-screen controls for touchscreen	Экранное управление для сенсорного экрана
+Enable using game controller in game	Использовать игровой контроллер
+Evdev input (root)	Ввод evdev (root)
+Press this to enable full mouse and keyboard control on Android	Нажмите, чтобы включить полное управление мышью и клавиатурой на Android
+Delete	Удалить
+Delete this saved game?	Удалить это сохранение?
+Disconnect from server.	Отключиться от сервера.
+View Readme	Открыть Readme
+Previews	Превью
+Save\Load Game	Сохранить/Загрузить
+Internet game	Игра по Интернету
+View a list of Counter-Strike game servers and join the one of your choice.	Список серверов Counter-Strike: выберите любой и подключитесь.
+LAN game	Игра по локальной сети
+Set up a Counter-Strike game on a local area network.	Создать игру Counter-Strike в локальной сети.
+Choose your player name, and select visual options for your character	Выберите имя игрока и внешний вид персонажа
+Go back to the Main menu	Вернуться в главное меню
+Play the demo chapter on selected difficulty	Играть демо-главу на выбранной сложности
+Please, choose another player name	Выберите другое имя игрока
+Colors	Цвета
+Game options	Настройки игры
+Show 3D preview	Показывать 3D-превью
+* Uses Opus Codec.\nOpen, royalty-free, highly versatile audio codec.	* Используется кодек Opus.\nОткрытый и бесплатный универсальный аудиокодек.
+Choose logo color	Выберите цвет логотипа
+During play, you can quickly save your game by pressing %s.\nLoad this game again by pressing %s.	Во время игры быстро сохраниться можно клавишей %s.\nЗагрузить снова — клавишей %s.
+This server requires a password to join.	Для входа на сервер нужен пароль.
+Password:	Пароль:
+Today %H:%M	Сегодня %H:%M
+Yesterday %H:%M	Вчера %H:%M
+(no name)	(без имени)
+%.f ms	%.f мс
+Add to favorites	Добавить в избранное
+Remove from favorites	Убрать из избранного
+(every port)	(любой порт)
+(this server)	(этот сервер)
+That isn't a server address. Type it like 66.189.0.100:27015	Это не адрес сервера. Введите так: 66.189.0.100:27015
+Server already in favorites	Сервер уже в избранном
+Steam login is OFF: servers marked S (Steam only) will refuse you. Turn it on in Options > Extras.	Вход через Steam ВЫКЛЮЧЕН: серверы с пометкой S (только Steam) вас не пустят. Включите его в Настройки > Дополнительно.
+The Steam helper isn't answering: you join without Steam. Servers marked S (Steam only) will refuse you.	Помощник Steam не отвечает: вы входите без Steam. Серверы с пометкой S (только Steam) вас не пустят.
+Logged in with Steam%s%s.	Вход через Steam%s%s.
+ as 	 как 
+Steam isn't running or logged in: you join without it. Servers marked S (Steam only) will refuse you.	Steam не запущен или вы не вошли: вход без него. Серверы с пометкой S (только Steam) вас не пустят.
+Servers	Серверы
+Players	Игроки
+Valve's server list isn't available yet (it needs the Steam Web API key on the kit server, or steam_api_key.txt).	Список серверов Valve пока недоступен (нужен ключ Steam Web API на сервере комплекта или steam_api_key.txt).
+Internet	Интернет
+Favorites	Избранное
+History	История
+Spectate	Наблюдение
+Lan	Локальная сеть
+Friends	Друзья
+Blacklist	Чёрный список
+Game	Игра
+Map	Карта
+Country	Страна
+Latency	Задержка
+Filter	Фильтр
+Add a server	Добавить сервер
+Add Current Server	Добавить текущий сервер
+Remove from blacklist	Убрать из чёрного списка
+Quick refresh	Быстрое обновление
+Refresh all	Обновить всё
+Connect	Подключиться
+View server info	Информация о сервере
+Afghanistan	Афганистан
+Åland Islands	Аландские острова
+Albania	Албания
+Algeria	Алжир
+American Samoa	Американское Самоа
+Andorra	Андорра
+Angola	Ангола
+Anguilla	Ангилья
+Antarctica	Антарктида
+Antigua & Barbuda	Антигуа и Барбуда
+Argentina	Аргентина
+Armenia	Армения
+Aruba	Аруба
+Ascension Island	Остров Вознесения
+Australia	Австралия
+Austria	Австрия
+Azerbaijan	Азербайджан
+Bahamas	Багамы
+Bahrain	Бахрейн
+Bangladesh	Бангладеш
+Barbados	Барбадос
+Belarus	Беларусь
+Belgium	Бельгия
+Belize	Белиз
+Benin	Бенин
+Bermuda	Бермуды
+Bhutan	Бутан
+Bolivia	Боливия
+Bosnia & Herzegovina	Босния и Герцеговина
+Botswana	Ботсвана
+Bouvet Island	Остров Буве
+Brazil	Бразилия
+British Virgin Islands	Британские Виргинские острова
+Brunei	Бруней
+Bulgaria	Болгария
+Burkina Faso	Буркина-Фасо
+Burundi	Бурунди
+Cambodia	Камбоджа
+Cameroon	Камерун
+Canada	Канада
+Canary Islands	Канарские острова
+Cape Verde	Кабо-Верде
+Caribbean Netherlands	Карибские Нидерланды
+Cayman Islands	Острова Кайман
+Central African Republic	ЦАР
+Ceuta & Melilla	Сеута и Мелилья
+Chad	Чад
+Chagos Archipelago	Архипелаг Чагос
+Chile	Чили
+China mainland	Китай (материковый)
+Christmas Island	Остров Рождества
+Clipperton Island	Остров Клиппертон
+Cocos (Keeling) Islands	Кокосовые острова
+Colombia	Колумбия
+Comoros	Коморы
+Congo - Brazzaville	Конго - Браззавиль
+Congo - Kinshasa	Конго - Киншаса
+Cook Islands	Острова Кука
+Costa Rica	Коста-Рика
+Côte d'Ivoire	Кот-д'Ивуар
+Croatia	Хорватия
+Cuba	Куба
+Curaçao	Кюрасао
+Cyprus	Кипр
+Czechia	Чехия
+Denmark	Дания
+Diego Garcia	Диего-Гарсия
+Djibouti	Джибути
+Dominica	Доминика
+Dominican Republic	Доминиканская Республика
+Ecuador	Эквадор
+Egypt	Египет
+El Salvador	Сальвадор
+Equatorial Guinea	Экваториальная Гвинея
+Eritrea	Эритрея
+Estonia	Эстония
+Eswatini	Эсватини
+Ethiopia	Эфиопия
+Falkland Islands	Фолклендские острова
+Faroe Islands	Фарерские острова
+Fiji	Фиджи
+Finland	Финляндия
+France	Франция
+French Guiana	Французская Гвиана
+French Polynesia	Французская Полинезия
+French Southern Territories	Французские Южные территории
+Gabon	Габон
+Gambia	Гамбия
+Georgia	Грузия
+Germany	Германия
+Ghana	Гана
+Gibraltar	Гибралтар
+Greece	Греция
+Greenland	Гренландия
+Grenada	Гренада
+Guadeloupe	Гваделупа
+Guam	Гуам
+Guatemala	Гватемала
+Guernsey	Гернси
+Guinea	Гвинея
+Guinea-Bissau	Гвинея-Бисау
+Guyana	Гайана
+Haiti	Гаити
+Heard & McDonald Islands	Острова Херд и Макдональд
+Honduras	Гондурас
+Hong Kong	Гонконг
+Hungary	Венгрия
+Iceland	Исландия
+India	Индия
+Indonesia	Индонезия
+Iran	Иран
+Iraq	Ирак
+Ireland	Ирландия
+Isle of Man	Остров Мэн
+Israel	Израиль
+Italy	Италия
+Jamaica	Ямайка
+Japan	Япония
+Jersey	Джерси
+Jordan	Иордания
+Kazakhstan	Казахстан
+Kenya	Кения
+Kiribati	Кирибати
+Kosovo	Косово
+Kuwait	Кувейт
+Kyrgyzstan	Киргизия
+Laos	Лаос
+Latvia	Латвия
+Lebanon	Ливан
+Lesotho	Лесото
+Liberia	Либерия
+Libya	Ливия
+Liechtenstein	Лихтенштейн
+Lithuania	Литва
+Luxembourg	Люксембург
+Macao	Макао
+Madagascar	Мадагаскар
+Malawi	Малави
+Malaysia	Малайзия
+Maldives	Мальдивы
+Mali	Мали
+Malta	Мальта
+Marshall Islands	Маршалловы Острова
+Martinique	Мартиника
+Mauritania	Мавритания
+Mauritius	Маврикий
+Mayotte	Майотта
+Mexico	Мексика
+Micronesia	Микронезия
+Moldova	Молдова
+Monaco	Монако
+Mongolia	Монголия
+Montenegro	Черногория
+Montserrat	Монтсеррат
+Morocco	Марокко
+Mozambique	Мозамбик
+Myanmar (Burma)	Мьянма (Бирма)
+Namibia	Намибия
+Nauru	Науру
+Nepal	Непал
+Netherlands	Нидерланды
+New Caledonia	Новая Каледония
+New Zealand	Новая Зеландия
+Nicaragua	Никарагуа
+Niger	Нигер
+Nigeria	Нигерия
+Niue	Ниуэ
+Norfolk Island	Остров Норфолк
+North Korea	КНДР
+North Macedonia	Северная Македония
+Northern Mariana Islands	Северные Марианские острова
+Norway	Норвегия
+Oman	Оман
+Pakistan	Пакистан
+Palau	Палау
+Palestinian Territories	Палестинские территории
+Panama	Панама
+Papua New Guinea	Папуа — Новая Гвинея
+Paraguay	Парагвай
+Peru	Перу
+Philippines	Филиппины
+Pitcairn Islands	Острова Питкэрн
+Poland	Польша
+Portugal	Португалия
+Puerto Rico	Пуэрто-Рико
+Qatar	Катар
+Réunion	Реюньон
+Romania	Румыния
+Russia	Россия
+Rwanda	Руанда
+Samoa	Самоа
+San Marino	Сан-Марино
+São Tomé & Príncipe	Сан-Томе и Принсипи
+Sark	Сарк
+Saudi Arabia	Саудовская Аравия
+Senegal	Сенегал
+Serbia	Сербия
+Seychelles	Сейшелы
+Sierra Leone	Сьерра-Леоне
+Singapore	Сингапур
+Sint Maarten	Синт-Мартен
+Slovakia	Словакия
+Slovenia	Словения
+So. Georgia & So. Sandwich Isl.	Южная Георгия и Южные Сандвичевы о-ва
+Solomon Islands	Соломоновы Острова
+Somalia	Сомали
+South Africa	ЮАР
+South Korea	Республика Корея
+South Sudan	Южный Судан
+Spain	Испания
+Sri Lanka	Шри-Ланка
+St. Barthélemy	Сен-Бартелеми
+St. Helena	Остров Святой Елены
+St. Kitts & Nevis	Сент-Китс и Невис
+St. Lucia	Сент-Люсия
+St. Martin	Сен-Мартен
+St. Pierre & Miquelon	Сен-Пьер и Микелон
+St. Vincent & Grenadines	Сент-Винсент и Гренадины
+Sudan	Судан
+Suriname	Суринам
+Svalbard & Jan Mayen	Шпицберген и Ян-Майен
+Sweden	Швеция
+Switzerland	Швейцария
+Syria	Сирия
+Taiwan	Тайвань
+Tajikistan	Таджикистан
+Tanzania	Танзания
+Thailand	Таиланд
+Timor-Leste	Восточный Тимор
+Togo	Того
+Tokelau	Токелау
+Tonga	Тонга
+Trinidad & Tobago	Тринидад и Тобаго
+Tristan da Cunha	Тристан-да-Кунья
+Tunisia	Тунис
+Türkiye	Турция
+Turkmenistan	Туркменистан
+Turks & Caicos Islands	Тёркс и Кайкос
+Tuvalu	Тувалу
+U.S. Outlying Islands	Внешние малые острова (США)
+U.S. Virgin Islands	Виргинские острова (США)
+Uganda	Уганда
+Ukraine	Украина
+United Arab Emirates	ОАЭ
+United Kingdom	Великобритания
+United States	США
+Uruguay	Уругвай
+Uzbekistan	Узбекистан
+Vanuatu	Вануату
+Vatican City	Ватикан
+Venezuela	Венесуэла
+Vietnam	Вьетнам
+Wallis & Futuna	Уоллис и Футуна
+Western Sahara	Западная Сахара
+Yemen	Йемен
+Zambia	Замбия
+Zimbabwe	Зимбабве
+Anti-cheat	Античит
+Secure	Защищён
+Not secure	Не защищён
+All	Все
+Server not full	Сервер не полный
+Has users playing	Есть игроки
+Is not password protected	Без пароля
+Hide servers with bots	Скрыть серверы с ботами
+Hide countries	Скрыть страны
+Has associated Steam account	Привязан аккаунт Steam
+Direct	Напрямую
+Join a network game will exit any current game, OK to exit?	Сетевая игра закроет текущую. Выйти из неё?
+Server Requires Password	Сервер требует пароль
+Add server	Добавить сервер
+Enter the IP address of the server you wish to add.	Введите IP-адрес сервера, который хотите добавить.
+Examples:  66.189.0.100:27015   or   play.myserver.com	Примеры:  66.189.0.100:27015   или   play.myserver.com
+Hide filters	Скрыть фильтры
+Change filters	Изменить фильтры
+Refresh	Обновить
+HLTV spectator servers can't be listed in this version.	Серверы HLTV в этой версии не показываются.
+No blocked servers. Right-click a server in another tab to add it here.	Нет заблокированных серверов. Нажмите правой кнопкой на сервер в другой вкладке, чтобы добавить его сюда.
+Asking Steam which servers your friends are on...	Спрашиваем у Steam, на каких серверах ваши друзья...
+Steam isn't running or isn't logged in. Start Steam to see the servers your friends are on.	Steam не запущен или вы не вошли. Запустите Steam, чтобы видеть серверы друзей.
+%d of your friends %s in Counter-Strike, but not on a server right now.	Друзей в Counter-Strike: %d%s, но сейчас они не на сервере.
+None of your Steam friends is playing Counter-Strike on a server right now (%d online).	Никто из ваших друзей Steam сейчас не играет в Counter-Strike на сервере (в сети: %d).
+The Steam helper didn't answer. Is Steam running? Restart the game if it keeps happening.	Помощник Steam не ответил. Steam запущен? Если повторяется, перезапустите игру.
+Last played	Последняя игра
+Connect to server	Подключиться к серверу
+Refresh server	Обновить сервер
+Copy IP address	Скопировать IP-адрес
+Add server to blacklist	Добавить сервер в чёрный список
+Blacklist every server on this IP	В чёрный список все серверы на этом IP
+Nothing matches. Type part of a command's or setting's name.	Ничего не найдено. Введите часть имени команды или настройки.
+(alias)	(алиас)
+Error	Ошибка
+ERROR	ОШИБКА
+Warning	Предупреждение
+This engine doesn't share its console text.	Этот движок не передаёт текст консоли.
+Copy	Копировать
+Copy all	Копировать всё
+Clear console	Очистить консоль
+Console	Консоль
+Submit	Отправить
+Commands	Команды
+Muted	Без звука
+Current players - %s1	Игроки сейчас - %s1
+Current players	Игроки сейчас
+Unmute in-game voice	Включить голос в игре
+Mute in-game voice	Выключить голос в игре
+Player name	Имя игрока
+Properties	Свойства
+Really disconnect?	Точно отключиться?
+Name:	Имя:
+IP Address:	IP-адрес:
+Game:	Игра:
+Map:	Карта:
+Players:	Игроки:
+Valve Anti-Cheat:	Valve Anti-Cheat:
+Latency:	Задержка:
+Downloads:	Загрузки:
+Player Name	Имя игрока
+Score	Счёт
+Time	Время
+Server rules	Правила сервера
+Value	Значение
+Join Game	Войти в игру
+Join as soon as a slot is free	Войти, как только освободится место
+%d / %d  (%d bots)	%d / %d  (ботов: %d)
+Not known yet (the server sends it when you join)	Пока неизвестно (сервер присылает это при входе)
+%s  (not a web address: from the game server)	%s  (не веб-адрес: с игрового сервера)
+Asking the server for its players%s	Спрашиваем у сервера список игроков%s
+Asking the server for its settings%s	Спрашиваем у сервера его настройки%s
+measuring%s	измеряем%s
+Join as soon as a slot is free - waiting%s	Войти, как только освободится место - ждём%s
+No answer from the server (it may be down or not answer queries)	Сервер не отвечает (возможно, выключен или не отвечает на запросы)
+Nobody is playing on this server	На этом сервере никто не играет
+The server didn't send its settings	Сервер не прислал свои настройки
+Server rules (%d)	Правила сервера (%d)
+Yellow	Жёлтый
+Light blue	Голубой
+> press a key <	> нажмите клавишу <
+Mouse left	Левая кнопка мыши
+Mouse right	Правая кнопка мыши
+Mouse middle	Средняя кнопка мыши
+Mouse 4	Кнопка мыши 4
+Mouse 5	Кнопка мыши 5
+Wheel up	Колесо вверх
+Wheel down	Колесо вниз
+SPACE	ПРОБЕЛ
+The name other players see. Servers may add a number if someone already uses it.	Имя, которое видят другие игроки. Сервер может добавить номер, если оно уже занято.
+Sent only to the servers you join, for admin or VIP rights (setinfo _pw). Leave empty if you have none.	Отправляется только на серверы, куда вы входите, для прав админа или VIP (setinfo _pw). Оставьте пустым, если их нет.
+How big the standard crosshair is. Auto picks by screen size.	Размер обычного прицела. «Авто» выбирает по размеру экрана.
+The standard crosshair's color.	Цвет обычного прицела.
+Draws the crosshair see-through, blended with the picture behind it.	Прицел полупрозрачный, смешивается с картинкой за ним.
+Use your own crosshair shape below instead of the standard one.	Использовать свою форму прицела ниже вместо обычной.
+How long each line of your crosshair is.	Длина каждой линии прицела.
+How far the lines start from the middle.	Насколько далеко от центра начинаются линии.
+How thick the lines are.	Толщина линий.
+A dot in the middle.	Точка в центре.
+No top line (a T shape).	Без верхней линии (Т-образный).
+A dark outline, easier to see on bright walls.	Тёмная обводка, лучше видно на светлых стенах.
+The crosshair opens when you move and shoot, like the standard one.	Прицел расходится при движении и стрельбе, как обычный.
+How near or far your weapon looks in your hands.	Насколько близко или далеко оружие в руках.
+Moves your weapon left or right.	Сдвигает оружие влево или вправо.
+Moves your weapon back or forward.	Сдвигает оружие назад или вперёд.
+Moves your weapon down or up.	Сдвигает оружие вниз или вверх.
+How the weapon sways while you walk.	Как оружие качается при ходьбе.
+The weapon trails a little behind when you turn.	Оружие слегка отстаёт при повороте.
+AUG and SG 552 zoom in smoothly instead of at once. Sniper scopes stay instant.	AUG и SG 552 приближают плавно, а не сразу. Снайперские прицелы — как раньше, сразу.
+Moving the mouse forward looks down instead of up.	Мышь вперёд — взгляд вниз, а не вверх.
+Smooths the mouse by averaging two frames. Adds a little delay.	Сглаживает мышь по двум кадрам. Добавляет небольшую задержку.
+Reads the mouse directly: the Mac's pointer speed and acceleration don't change your aim.	Мышь читается напрямую: скорость и ускорение указателя Mac не влияют на прицел.
+Sends your moves 100 times a second, like Steam's CS (off: 72).	Отправляет движения 100 раз в секунду, как CS в Steam (выкл.: 72).
+How far the view turns for each move of the mouse.	Насколько поворачивается взгляд на каждое движение мыши.
+Volume of the game's sounds.	Громкость звуков игры.
+Volume of the music.	Громкость музыки.
+Volume of the suit voice (Half-Life). Counter-Strike doesn't use it.	Громкость голоса костюма (Half-Life). В Counter-Strike не используется.
+Sound quality. High mixes the sounds more smoothly.	Качество звука. «Высокое» смешивает звуки плавнее.
+Silences radio messages ("Fire in the hole", the Z / X / C menus).	Выключает радиосообщения («Fire in the hole», меню Z / X / C).
+Smooths the jagged edges of objects. Higher looks better but costs FPS. Used from the next start.	Сглаживает зубчатые края. Выше — красивее, но меньше FPS. Работает после перезапуска.
+Play in a window instead of full screen.	Играть в окне, а не на весь экран.
+On wide screens you see more at the sides instead of the picture being cut at the top and bottom.	На широком экране видно больше по бокам, а не обрезано сверху и снизу.
+Waits for the screen before showing each frame: no tearing, but FPS stops at the screen's rate (60 on most Macs).	Ждёт экран перед каждым кадром: без разрывов, но FPS не выше частоты экрана (60 на большинстве Mac).
+Better lighting and textures. Uses more of the graphics card.	Лучше свет и текстуры. Сильнее нагружает видеокарту.
+Makes the whole picture brighter.	Делает всю картинку ярче.
+Lifts dark areas without making bright ones brighter.	Высветляет тёмные места, не делая светлые ярче.
+Rain and snow on maps that have them.	Дождь и снег на картах, где они есть.
+How long dead bodies stay on the ground.	Сколько тела лежат на земле.
+Everyone on a team looks the same (the models picked below). Easier to see who is who.	Все в команде выглядят одинаково (модели ниже). Проще понять, кто есть кто.
+The model every terrorist gets with the setting above.	Модель, которую получает каждый террорист при настройке выше.
+The model every counter-terrorist gets with the setting above.	Модель, которую получает каждый спецназовец при настройке выше.
+Hear other players' voices and talk with your microphone.	Слышать голоса игроков и говорить в микрофон.
+Makes your microphone twice as loud.	Делает микрофон вдвое громче.
+How loud your voice is for the others.	Насколько громко вас слышат другие.
+How loud other players' voices are for you.	Насколько громко вы слышите других.
+While someone talks, the game's sounds go down to half so you hear them better.	Пока кто-то говорит, звуки игры тише вдвое, чтобы его было лучше слышно.
+Size of the health, money and ammo numbers.	Размер цифр здоровья, денег и патронов.
+Color of the health, money, ammo and timer.	Цвет здоровья, денег, патронов и таймера.
+Size of the HUD text: chat, kill messages and names.	Размер текста HUD: чат, сообщения об убийствах и имена.
+How dark the game gets behind the menu while you play.	Насколько темнеет игра за меню во время игры.
+Extra fine detail on walls and floors, where the map has it.	Мелкие детали на стенах и полу, где карта их содержит.
+While you play, F1-F12 are game keys. The Mac's volume and brightness keys then need fn (or Cmd).	Во время игры F1-F12 — клавиши игры. Громкость и яркость Mac тогда через fn (или Cmd).
+Chat in the console shows team colors and green like in the game.	Чат в консоли с цветами команд и зелёным, как в игре.
+The buy menu shows each weapon in 3D. Drag it with the mouse to turn it.	Меню покупки показывает каждое оружие в 3D. Тяните мышью, чтобы повернуть.
+A small panel under the radar with FPS, the slowest frame, ping and packet loss.	Маленькая панель под радаром: FPS, самый медленный кадр, пинг и потери пакетов.
+Servers see your real Steam ID. Steam must be running. At your own risk: see the warning.	Серверы видят ваш настоящий Steam ID. Steam должен быть запущен. На свой риск: см. предупреждение.
+Where the Internet tab's server list comes from. See "How it works".	Откуда берётся список серверов вкладки «Интернет». См. «Как это работает».
+How many kill messages show at once.	Сколько сообщений об убийствах видно сразу.
+Your own kills and deaths get a dark bar so you spot them.	Ваши убийства и смерти выделены тёмной полосой, чтобы их было видно.
+Shows who helped with a kill, when the server sends it.	Показывает, кто помог с убийством, если сервер это присылает.
+How much of the map the radar shows.	Какую часть карты показывает радар.
+What the radar shows under the dots: nothing, the map's overview picture, or a map drawn by the game.	Что радар показывает под точками: ничего, обзорную картинку карты или карту, нарисованную игрой.
+Teammates' names next to their dots.	Имена союзников рядом с их точками.
+A small health bar under each teammate's dot, when the server sends it.	Маленькая полоска здоровья под точкой союзника, если сервер это присылает.
+An X where a teammate died.	Крестик там, где погиб союзник.
+Discord shows your map, server and its address, so friends can join you. Needs an App ID (see How?).	Discord показывает вашу карту, сервер и его адрес, чтобы друзья могли зайти к вам. Нужен App ID (см. «Как?»).
+The Application ID of your Discord application. See How?	Application ID вашего приложения Discord. См. «Как?»
+Loads custom content from the cstrike_addon folder.	Загружает свой контент из папки cstrike_addon.
+The HD models (cstrike_hd) or the original ones.	HD-модели (cstrike_hd) или оригинальные.
+Lock	Замок
+Extras	Дополнительно
+Content lock	Блокировка контента
+Hides blood and gore (for younger players). Set a password: the lock can only be turned off with it.	Скрывает кровь и жестокость (для младших игроков). Задайте пароль: снять блокировку можно только с ним.
+Game content	Контент игры
+Allow custom addon content	Разрешить свой контент (addon)
+Enable original models	Оригинальные модели
+Note: changing some content options will cause the game to exit and restart.	Внимание: при изменении некоторых настроек контента игра закроется и запустится снова.
+Language	Язык
+Spray color	Цвет спрея
+Import image...	Импорт изображения...
+Auto-size	Авто
+Small	Маленький
+Medium	Средний
+Large	Большой
+Crosshair color	Цвет прицела
+Enable HD models	HD-модели
+Admin / VIP password	Пароль админа / VIP
+Find:	Найти:
+Mac tip: hold Cmd for the Mac's keys (Cmd+Tab, Cmd+Q, Cmd+F10 mute, Cmd+F11/F12 volume). Without Cmd all keys are the game's.	Совет для Mac: держите Cmd для клавиш Mac (Cmd+Tab, Cmd+Q, Cmd+F10 звук, Cmd+F11/F12 громкость). Без Cmd все клавиши — игры.
+Press a key or button to bind to this action.	Нажмите клавишу или кнопку для этого действия.
+Mac tip: with Raw input on, the Mac's pointer speed and acceleration don't change your aim: set it here only. For the same feel in the menus too, turn off acceleration: System Settings > Mouse > Advanced > Pointer acceleration (trackpad: System Settings > Trackpad > Tracking speed).	Совет для Mac: с прямым вводом скорость и ускорение указателя Mac не влияют на прицел: настраивайте только здесь. Чтобы и в меню было так же, выключите ускорение: Системные настройки > Мышь > Дополнительно > Ускорение указателя (трекпад: Системные настройки > Трекпад > Скорость перемещения).
+Mute radio messages	Выключить радиосообщения
+Metal (ANGLE, testing)	Metal (ANGLE, тест)
+Smoothing	Сглаживание
+Off	Выкл.
+Normal (4:3)	Обычный (4:3)
+Widescreen (16:9)	Широкий (16:9)
+Widescreen (16:10)	Широкий (16:10)
+Wait for vertical sync	Вертикальная синхронизация
+High quality picture (uses more GPU)	Картинка высокого качества (больше нагрузка на видеокарту)
+In the game	В игре
+Weather (rain, snow)	Погода (дождь, снег)
+Bodies stay	Тела лежат
+A few seconds	Несколько секунд
+Everyone looks the same:	Все выглядят одинаково:
+Terrorists	Террористы
+Elite Crew	Elite Crew
+Guerilla	Guerilla
+Arctic	Arctic
+Phoenix	Phoenix
+Militia (CZ)	Militia (CZ)
+Counter-T.	Спецназ
+Spetsnaz (CZ)	Spetsnaz (CZ)
+Turn the game down while someone talks	Приглушать игру, пока кто-то говорит
+HUD and menus	HUD и меню
+HUD size	Размер HUD
+Like Windows (auto)	Как в Windows (авто)
+Small (screen pixels)	Маленький (пиксели экрана)
+HUD color	Цвет HUD
+HUD text size	Размер текста HUD
+Darken the game behind the menu	Затемнять игру за меню
+While playing	Во время игры
+While playing, top row keys are F1-F12 (volume etc. need fn)	Во время игры верхний ряд — F1-F12 (громкость и т. п. через fn)
+Chat in the console in its colors (team, green)	Чат в консоли в цвете (команда, зелёный)
+Buy menu: the weapons in 3D (drag to turn them)	Меню покупки: оружие в 3D (тяните, чтобы повернуть)
+FPS and ping (small, under the radar)	FPS и пинг (мелко, под радаром)
+Servers and Steam	Серверы и Steam
+Log in to servers with my Steam account (Steam must be running)	Входить на серверы с моим аккаунтом Steam (Steam должен быть запущен)
+Steam login: at your own risk	Вход через Steam: на свой риск
+This logs you in to servers with your real Steam account, so they see your own Steam ID.\n\nThis game is not made or supported by Valve. Steam can see your account playing Counter-Strike with a game that isn't Valve's, and that could get the account a VAC ban - on every VAC-secured game it owns, for good. We know of no such ban, but nobody can promise it won't happen.\n\nIf your Steam account matters to you, leave this off: most servers let you in without it.	Вы входите на серверы с настоящим аккаунтом Steam, и они видят ваш Steam ID.\n\nЭта игра не сделана и не поддерживается Valve. Steam может увидеть, что ваш аккаунт играет в Counter-Strike не через игру Valve, и за это аккаунт может получить VAC-бан — во всех играх с защитой VAC, навсегда. Мы не знаем ни одного такого бана, но никто не может обещать, что его не будет.\n\nЕсли аккаунт Steam вам дорог, не включайте это: большинство серверов пускают и без него.
+Turn it on	Включить
+Server list from	Список серверов
+Automatic (recommended)	Автоматически (рекомендуется)
+Ready-made list (our server / GitHub)	Готовый список (наш сервер / GitHub)
+Build my own (needs a key)	Собрать свой (нужен ключ)
+Tsarvar's master (ms.tsarvar.com)	Мастер-сервер Tsarvar (ms.tsarvar.com)
+From a web address (below)	С веб-адреса (ниже)
+Steam Web API key	Ключ Steam Web API
+Get a key	Получить ключ
+How it works	Как это работает
+List web address	Веб-адрес списка
+Server list	Список серверов
+Weapon in your hands	Оружие в руках
+Near / far	Ближе / дальше
+Left / right	Влево / вправо
+Back / fwd	Назад / вперёд
+Down / up	Вниз / вверх
+Walking	Ходьба
+Swings (original)	Качается (оригинал)
+Side to side	Из стороны в сторону
+Steady	Неподвижно
+Turning	Повороты
+Stays (original)	На месте (оригинал)
+Sways a little	Слегка покачивается
+Sways more	Покачивается сильнее
+Zoom	Приближение
+At once (original)	Сразу (оригинал)
+Smooth (AUG, SG 552)	Плавно (AUG, SG 552)
+As original	Как в оригинале
+Share these settings	Поделиться настройками
+Copy my code	Скопировать мой код
+Paste a code	Вставить код
+My own shape:	Своя форма:
+Length	Длина
+T shape	Т-образный
+Outline	Обводка
+Opens	Расходится
+Kill messages	Сообщения об убийствах
+Lines at most	Строк не больше
+Dark bar on your own	Тёмная полоса у ваших
+Who helped (if sent)	Кто помог (если прислано)
+Radar	Радар
+Original	Оригинал
+Closer (1.5x)	Ближе (1,5x)
+Closest (2x)	Ещё ближе (2x)
+Wider (0.75x)	Шире (0,75x)
+Off (original)	Выкл. (оригинал)
+Map picture	Картинка карты
+Drawn by the game	Нарисована игрой
+Names	Имена
+Health	Здоровье
+X fallen	Крестик павших
+Show my game in Discord	Показывать игру в Discord
+How?	Как?
+Your game in Discord	Ваша игра в Discord
+Discord shows a game only through an "application" made on its website. None comes with this game: you make your own. It is free and takes a minute.\n\n1. Open discord.com/developers/applications and log in.\n2. Click "New Application" and name it Counter-Strike (your friends see "Playing Counter-Strike").\n3. Copy its Application ID (a long number) and paste it in the App ID box here.\n4. Tick "Show my game in Discord" and press Apply. The Discord app must be running.\n\nDiscord then shows the server's name, the map, the server's address (a friend types connect and the address in the console to join you), how many play and for how long. The ID is not secret: it only names the game.	Discord показывает игру только через «приложение», созданное на его сайте. С этой игрой оно не идёт: вы создаёте своё. Это бесплатно и занимает минуту.\n\n1. Откройте discord.com/developers/applications и войдите.\n2. Нажмите «New Application» и назовите его Counter-Strike (друзья увидят «Играет в Counter-Strike»).\n3. Скопируйте его Application ID (длинное число) и вставьте в поле App ID здесь.\n4. Отметьте «Показывать игру в Discord» и нажмите «Применить». Приложение Discord должно быть запущено.\n\nDiscord покажет название сервера, карту, адрес сервера (друг вводит в консоли connect и адрес, чтобы зайти к вам), сколько играют и как долго. ID не секретный: он лишь называет игру.
+Copied. Send it to a friend: they paste it here.	Скопировано. Отправьте другу: он вставит это здесь.
+Taken from the code.	Взято из кода.
+No code on the clipboard (it starts with CS16-).	В буфере обмена нет кода (он начинается с CS16-).
+None on this screen	Нет на этом экране
+%d x %d (now)	%d x %d (сейчас)
+Classic (yellow)	Классический (жёлтый)
+White	Белый
+Press the key or mouse button for %s (%s). Esc or a click elsewhere cancels.	Нажмите клавишу или кнопку мыши для «%s» (%s). Esc или клик в другом месте — отмена.
+Console: %s "%s"	Консоль: %s "%s"
+Back to the default ("%.40s")	По умолчанию («%.40s»)
+Back to the default	По умолчанию
+(none)	(нет)
+%s has no %s now.	У «%s» больше нет %s.
+%s is already a key for %s.	%s уже клавиша для «%s».
+%s was the key for %s: now it is %s.%s	%s была клавишей для «%s»: теперь это %s.%s
+ That action has no key now.	 У этого действия теперь нет клавиши.
+%s now has %s as its %s.	У «%s» теперь %s как %s.
+%s has no key now.	У «%s» теперь нет клавиши.
+Unlock	Снять
+The content lock is ON: blood is hidden. Enter the password to turn it off.	Блокировка контента ВКЛЮЧЕНА: кровь скрыта. Введите пароль, чтобы выключить её.
+The content lock is off. Enter a password to turn it on.	Блокировка контента выключена. Введите пароль, чтобы включить её.
+Type a password first.	Сначала введите пароль.
+Wrong password: the content lock stays on.	Неверный пароль: блокировка остаётся.
+Touch options	Настройки сенсора
+Touch sensitivity and profile options	Чувствительность сенсора и профили
+Touch buttons	Сенсорные кнопки
+Add, remove, edit touch buttons	Добавить, удалить, изменить сенсорные кнопки
+Built-in device gyroscope options	Настройки встроенного гироскопа
+Go back to the previous menu	Вернуться в предыдущее меню
+Red:	Красный:
+Texture red channel	Красный канал текстуры
+Green:	Зелёный:
+Texture green channel	Зелёный канал текстуры
+Blue:	Синий:
+Texture blue channel	Синий канал текстуры
+Alpha:	Прозрачность:
+Texture alpha channel	Канал прозрачности текстуры
+Hide	Скрыть
+Show/hide button	Показать/скрыть кнопку
+Set button additive draw mode	Аддитивное рисование кнопки
+Show button only in multiplayer	Кнопка только в сетевой игре
+Show button only in singleplayer	Кнопка только в одиночной игре
+Lock button editing	Запретить изменение кнопки
+Look precision	Точность обзора
+Increase look precision	Повысить точность обзора
+Analog stick	Аналоговый стик
+Move with an analog stick, for _joy buttons	Движение аналоговым стиком, для кнопок _joy
+Toggle	Переключатель
+Press once to hold, press again to release, for + commands	Нажать — держать, нажать снова — отпустить, для команд +
+Save as new button	Сохранить как новую кнопку
+Editor	Редактор
+Open interactive editor	Открыть интерактивный редактор
+Select	Выбрать
+Select texture from list	Выбрать текстуру из списка
+Pick	Выбрать
+Pick command from key bindings list	Выбрать команду из списка клавиш
+New Button:	Новая кнопка:
+Command:	Команда:
+Texture:	Текстура:
+Reset	Сброс
+Reset touch to default state	Сбросить сенсорное управление
+Delete selected button	Удалить выбранную кнопку
+Pick command	Выбрать команду
+Command	Команда
+Reset sensitivity options?	Сбросить чувствительность?
+Delete selected profile?	Удалить выбранный профиль?
+Set grid size	Размер сетки
+Grid	Сетка
+Enable or disable grid	Включить или выключить сетку
+Enable or disable touch controls	Включить или выключить сенсорное управление
+Ignore mouse input	Игнорировать мышь
+Avoid screen notch	Обходить вырез экрана
+Keep touch controls clear of the screen notch and camera cutout	Не ставить сенсорные кнопки на вырез экрана и камеру
+Enable acceleration	Включить ускорение
+Nonlinear looking (touch_nonlinear_look)	Нелинейный обзор (touch_nonlinear_look)
+Power factor	Степень
+Power acceleration factor (touch_pow_factor)	Степень ускорения (touch_pow_factor)
+Power multiplier	Множитель степени
+Pre-multiplier for pow (touch_pow_mult)	Предмножитель для степени (touch_pow_mult)
+Exponent	Экспонента
+Exponent factor, more aggressive (touch_exp_mult)	Экспоненциальный множитель, резче (touch_exp_mult)
+New Profile:	Новый профиль:
+Delete saved game	Удалить сохранение
+Apply selected profile	Применить выбранный профиль
+Save new profile	Сохранить новый профиль
+Video options	Настройки видео
+Set video options such as screen size, gamma and image quality.	Размер экрана, гамма и качество картинки.
+Video modes	Видеорежимы
+Set video modes and configure 3D accelerators.	Видеорежимы и 3D-ускорители.
+Go back to the previous menu.	Вернуться в предыдущее меню.
+Keep this resolution? %i seconds remaining	Оставить это разрешение? Осталось секунд: %i
+Windowed	В окне
+Fullscreen	Полный экран
+Borderless	Без рамки
+Restart the game to apply changes	Перезапустите игру, чтобы применить изменения
+Window mode	Режим окна
+Screen size	Размер экрана
+Detail textures	Детальные текстуры
+Use VBO	Использовать VBO
+Water ripples	Рябь на воде
+Overbrights	Пересветы
+Texture filtering	Фильтрация текстур
+Auto scale HUD	Автомасштаб HUD
+^1WARNING: This is an experimental option and turning it on might break mods!^7\n\nReload the game or reconnect to the server to apply the settings.	^1ВНИМАНИЕ: это экспериментальная настройка, она может сломать моды!^7\n\nПерезапустите игру или переподключитесь к серверу, чтобы применить.
+Not supported on your GPU	Не поддерживается вашей видеокартой
+Example	Пример
+Auto buy ammo	Автопокупка патронов
+This server's message is a web page:\n\n%s	Сообщение сервера — веб-страница:\n\n%s
+Open in browser	Открыть в браузере
+click to copy	клик — скопировать
+has Steam account; 	есть аккаунт Steam; 
+no bot servers; 	без серверов с ботами; 
+%d countries hidden; 	скрыто стран: %d; 
+Helps aim at enemies. Only in single player; servers decide for themselves.	Помогает целиться во врагов. Только в одиночной игре: серверы решают сами.
+Off smooths textures; on shows sharp, blocky pixels like old software mode.	Выкл. — текстуры сглажены; вкл. — чёткие крупные пиксели, как в старом программном режиме.
+(100 frames/s like Steam CS; off = old 72)	(100 кадров/с, как CS в Steam; выкл. = старые 72)
+Game Info - %game%	Информация об игре - %game%
+Logging in with your Steam account	Вход через ваш аккаунт Steam
+Contacting the server	Связь с сервером
+Steam isn't available: joining without it	Steam недоступен: подключение без него
+Server answered: getting server info (map, players, list of files)	Сервер ответил: получение данных сервера (карта, игроки, список файлов)
+Loading the map	Загрузка карты
+Map loaded: waiting for the server to put you in the game	Карта загружена: ждём, пока сервер впустит вас в игру
+Checking which of the server's files you need	Проверка, какие файлы сервера вам нужны
+Contacting the server: no answer yet, asking again (try %d)	Связь с сервером: ответа пока нет, спрашиваем снова (попытка %d)
+Files missing on the server's download site: %d (skipped, the game plays without them)	Файлов нет на сайте загрузки сервера: %d (пропущены, игра работает без них)
+This step %d s, joining %d s	Этот шаг %d с, подключение %d с
+%d:%02d remaining	Осталось %d:%02d
+%d s remaining	Осталось %d с
+The Internet tab lists real Counter-Strike 1.6 servers.\n\nSteam's own list is full of fakes - servers that pretend to have players, or the same server copied under many names. So this game uses a cleaned-up list instead. The "Server list from" setting picks how you get it:\n\n1. Automatic (recommended): if you have set a Steam key (below), your Mac builds the list itself; if not, it downloads our ready-made list. If the key ever fails, it falls back to the ready-made list.\n\n2. Ready-made list: always download our list - kept updated with the fakes removed and published on our server, with a GitHub mirror as backup. Nothing to set up.\n\n3. Build my own: your Mac asks Steam directly and strips the fakes itself, once a day. Needs a free Steam Web API key - click "Get a key", sign in with Steam, type any name (for example localhost), agree, and paste the key here.\n\n4. Tsarvar's master: the list of the classic master server ms.tsarvar.com, fetched at every start, with the servers that show fake signs hidden.\n\n5. From a web address: any list on the web - one ip:port per line, or a JSON list with an "address" (ip:port) for each server. Type the address in "List web address".\n\nWhile you browse, the game also probes servers and hides any that still look fake. The ticks below the list can also hide bot servers and the countries you choose.\n\nIf a download fails - our server and the GitHub mirror both unreachable, or no internet - the game keeps the last list it had, so the Internet tab is never empty. A brand-new install that has no list yet uses a built-in list that ships with the game. Servers that stop answering for two weeks drop off.	Вкладка «Интернет» показывает настоящие серверы Counter-Strike 1.6.\n\nСобственный список Steam полон фейков: серверов, которые притворяются, что на них есть игроки, или одного и того же сервера под множеством имён. Поэтому игра использует очищенный список. Настройка «Список серверов» выбирает, откуда его брать:\n\n1. Автоматически (рекомендуется): если вы указали ключ Steam (ниже), Mac собирает список сам; если нет — скачивает наш готовый список. Если ключ перестанет работать, используется готовый список.\n\n2. Готовый список: всегда скачивать наш список — он обновляется, очищен от фейков и выложен на нашем сервере, с запасной копией на GitHub. Ничего настраивать не нужно.\n\n3. Собрать свой: Mac сам спрашивает Steam и убирает фейки, раз в день. Нужен бесплатный ключ Steam Web API: нажмите «Получить ключ», войдите через Steam, введите любое имя (например, localhost), согласитесь и вставьте ключ сюда.\n\n4. Мастер-сервер Tsarvar: список классического мастер-сервера ms.tsarvar.com, загружается при каждом запуске, серверы с признаками фейка скрыты.\n\n5. С веб-адреса: любой список из интернета — по одному ip:port в строке или JSON-список с полем «address» (ip:port) для каждого сервера. Введите адрес в поле «Веб-адрес списка».\n\nПока вы смотрите список, игра ещё и проверяет серверы и скрывает те, что всё ещё похожи на фейки. Галочки под списком могут также скрыть серверы с ботами и выбранные вами страны.\n\nЕсли загрузка не удалась (наш сервер и копия на GitHub недоступны или нет интернета), игра оставляет последний список, так что вкладка «Интернет» никогда не пустая. Новая установка без списка использует встроенный список, который идёт с игрой. Серверы, не отвечающие две недели, удаляются из списка.
+(every server with this in its name)	(любой сервер, в названии которого это есть)
+How to spot a fake server	Как распознать фейковый сервер
+Fake servers make the list look busy and pull you in with made-up players. Signs to watch for:\n\n- A generic name full of flashy symbols, or a mod's name instead of a real server name.\n\n- The list shows players, but when you join it says the server is full, or sends you to another server.\n\n- Nobody chats or talks on voice. Chat messages are generic, and nobody answers your questions.\n\n- Every enemy plays the same way, with the same skill: bots made to look like people.\n\n- Player names are random or generic, or the same names show up on many servers.\n\nThis game already hides many fakes. Found another one? Right-click it in the list and choose "Add server to blacklist": it goes to the Blacklist tab, where you can also take it out again.	Фейковые серверы создают видимость заполненного списка и заманивают выдуманными игроками. На что обращать внимание:\n\n- Шаблонное название с кучей ярких символов или название мода вместо настоящего названия сервера.\n\n- В списке есть игроки, но при входе пишет, что сервер полон, или перекидывает на другой сервер.\n\n- Никто не пишет и не говорит в голосовой чат. Сообщения в чате шаблонные, на ваши вопросы никто не отвечает.\n\n- Все противники играют одинаково, с одним и тем же уровнем: это боты, выдающие себя за людей.\n\n- Ники игроков случайные или шаблонные, или одни и те же ники встречаются на многих серверах.\n\nИгра уже скрывает много фейков. Нашли ещё один? Нажмите на него правой кнопкой в списке и выберите «Добавить сервер в чёрный список»: он попадёт на вкладку «Чёрный список», откуда его можно и убрать.
+How to spot a fake server?	Как распознать фейковый сервер?

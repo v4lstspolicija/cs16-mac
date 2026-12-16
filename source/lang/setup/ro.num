@@ -1,0 +1,79 @@
+1	Instalare Counter-Strike
+2	Counter-Strike pentru Mac
+3	Pune fișierele jocului acolo unde are nevoie jocul de ele. Durează cam un minut. Setările tale nu se schimbă niciodată.
+4	Unde sunt fișierele jocului?
+5	Steam pe acest Mac
+6	Incluse în această descărcare
+7	Fișierele jocului (.zip sau folder)
+8	Alt folder
+9	Alege .zip…
+10	Alege folderul…
+11	Descarcă
+12	Găsește Steam…
+13	Descarcă…
+14	Anulează
+15	Adaugă în Steam…
+16	Opțional: pune Counter-Strike în biblioteca ta Steam, ca să pornească din Steam și să apari că joci. Dacă Steam e deschis, se închide o clipă și se deschide din nou.
+17	Limbă
+18	E și limba în care pornește jocul. O poți schimba mai târziu în joc: Opțiuni > Multiplayer > Limbă.
+19	Muzică: pornită
+20	Următoarea ▸
+21	Ieșire
+22	Instalează
+23	Găsit. Counter-Strike e instalat în Steam. Conectarea cu Steam va fi pornită în joc.
+24	Nu s-a găsit pe acest Mac. Dacă ai Counter-Strike pe Steam, Descarcă… îl ia de acolo.
+25	Totul e deja inclus. Nu mai trebuie nimic.
+26	Muzică: oprită
+27	Gata: %@ (folder)
+28	Gata: %@
+29	Pachetul cu fișierele jocului (Descarcă) sau un folder Half-Life / CS 1.6, chiar și de pe Windows.
+30	Pachetul cu fișierele jocului (.zip) sau un folder Half-Life / CS 1.6, chiar și de pe Windows.
+31	Gata. Apasă Instalează.
+32	Alege unde sunt fișierele jocului.
+33	Alege pachetul cu fișierele Counter-Strike (.zip)
+34	Alege folderul Half-Life din Steam (steamapps/common/Half-Life) sau folderul bibliotecii Steam în care se află
+35	Gata: %@. Conectarea cu Steam va fi pornită în joc.
+36	Nu e Counter-Strike acolo. Alege folderul Half-Life (are „cstrike” și „valve” în el).
+37	Alege folderul Half-Life (sau Counter-Strike 1.6): cel cu „cstrike” și „valve” în el
+38	Folderul acela nu are Counter-Strike (trebuie „cstrike” și „valve”).
+39	Lista jocurilor non-Steam arată neobișnuit aici: adaugă Counter-Strike manual în Steam (Jocuri > Adaugă un joc non-Steam).
+40	Nu s-a putut scrie lista jocurilor non-Steam.
+41	Încă nu e niciun cont Steam pe acest Mac: conectează-te o dată în Steam, apoi încearcă din nou.
+42	Steam se va închide o clipă
+43	Steam primește un joc nou în listă doar cât e închis. Se deschide din nou imediat după.
+44	Adaugă în Steam
+45	Se închide Steam…
+46	Se adaugă…
+47	Steam nu s-a închis. Închide Steam singur (Steam > Quit Steam), apoi apasă din nou Adaugă în Steam.
+48	Adăugat! Counter-Strike e acum în biblioteca ta Steam (la Non-Steam).
+49	Counter-Strike e deja în biblioteca ta Steam.
+50	Descarcă din Steam
+51	Se oprește…
+52	Pentru jucătorii care au Counter-Strike pe Steam.\n\nSe ia unealta de descărcare (DepotDownloader, 32 MB)…
+53	Steam n-a trimis fișiere Counter-Strike. Încearcă mai târziu.
+54	Nu s-a putut crea un folder temporar.
+55	Spațiu liber insuficient: descărcarea și jocul au nevoie de circa 2,5 GB.
+56	Nu s-a putut descărca unealta de pe GitHub. Verifică conexiunea la internet.
+57	Unealta descărcată nu e cea așteptată, așa că n-a fost pornită.
+58	Nu s-a putut salva unealta.
+59	Nu s-a putut dezarhiva unealta.
+60	Nu s-a putut porni unealta pe acest Mac.
+61	Pentru jucătorii care au Counter-Strike pe Steam.\n\n1. Deschide aplicația Steam pe telefon\n2. Atinge Steam Guard, apoi Scanează un cod QR\n3. Îndreapt-o spre acest cod și confirmă\n\nNu se scrie aici niciun nume sau parolă, iar conectarea nu e păstrată.
+62	Se așteaptă aplicația Steam…
+63	Acest cont Steam nu are Counter-Strike.
+64	Conectat. Steam trimite fișierele jocului (circa 350 MB).\n\nApoi sunt puse singure la locul lor.
+65	Se descarcă… %d%%
+66	Descărcarea din Steam s-a oprit: %@
+67	Se dezarhivează pachetul…
+68	Gata! Counter-Strike e pregătit.
+69	Apasă Joacă ca să începi. Data viitoare deschide doar Counter-Strike.
+70	Joacă
+71	Închide
+72	Acel .zip nu e pachetul cu fișierele Counter-Strike (sau e deteriorat). Descarcă-l din nou.
+73	Nu s-a putut copia %@: %@
+74	Nu s-a putut scrie %@
+75	Se copiază… %llu din %llu MB
+76	Lipsesc fișiere ale jocului (nu există cstrike/liblist.gam). Alege alt loc.
+77	Ieși din instalare
+78	Conectare Steam: pe propriul risc
+79	Serverele îți văd Steam ID-ul real. Jocul acesta nu e făcut și nici susținut de Valve: Steam poate vedea că joci Counter-Strike cu un joc care nu e de la Valve, și asta ar putea aduce contului un ban VAC, pe fiecare joc protejat de VAC pe care îl are, pentru totdeauna. Nu știm de niciun caz, dar nimeni nu poate promite că nu se va întâmpla. Ca să oprești conectarea Steam: Opțiuni > Extra în joc.

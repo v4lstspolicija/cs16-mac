@@ -1,0 +1,513 @@
+1	Fără previzualizare
+2	Copiat
+3	Scrie ca să cauți
+4	Nu s-a găsit nimic
+5	Protejat cu parolă
+6	Are boți
+7	Doar Steam: trebuie să te conectezi cu Steam (Opțiuni > Extra) ca să intri
+8	Anti-cheat (protejat de VAC)
+9	Shift+clic: sortează și după această coloană
+10	Anulează
+11	Gata
+12	Ținta
+13	Activează ținta armei
+14	Privire cu arc
+15	Privirea revine singură înainte când mergi în față
+16	Deplasare laterală cu privirea
+17	Împreună cu tasta de privire cu mouse-ul, mișcările stânga-dreapta te deplasează lateral în loc să te rotească
+18	Dispozitive de intrare
+19	Mouse, comenzi tactile
+20	Dezactivează efectele DSP
+21	Efecte Alpha DSP
+22	Fără sunet în fundal
+25	Personalizat
+26	Pride
+27	Lesbian
+28	Gay
+29	Bi
+30	Trans
+31	Pan
+32	Non-binar
+33	Vertical
+34	Orizontal
+35	Culoarea logo-ului
+36	Dungi:
+37	Presetare:
+38	Direcție:
+39	Fără logo
+40	Cauți actualizări pe internet?
+41	Comenzi
+42	Tastatură, mouse, comenzi tactile și controller.
+43	Volumul și calitatea sunetului.
+44	Mărimea ecranului, modul video, gamma și luminozitatea.
+45	Înapoi la meniul principal.
+46	Notă: acest server este protejat de VAC.\n\nTrișatul aduce ban permanent.
+47	Se încarcă...
+48	Deconectat
+49	Închide
+50	Adresa de descărcare „%s” nu este o adresă web: fișierele vin de la serverul de joc
+51	Fișiere descărcate de la %s (clic pentru a copia adresa)
+52	\nFișiere care lipsesc de pe site-ul de descărcare al serverului: %d%s (sărite, jocul merge fără %s)
+53	Se descarcă fișierele serverului: %d s   (conectare %d s)%s
+54	%s\nPasul acesta %d s, conectare %d s%s
+55	Pornire
+56	Se pornește serverul local...
+57	Conectare la server...
+58	Se citesc informațiile serverului...
+59	Se încarcă resursele jocului...
+60	mai sunt %d:%02d 
+61	mai este %d secundă 
+62	mai sunt %d secunde 
+63	Se verifică și se descarcă resursele...
+64	Nu s-a putut conecta la server.
+65	Prea multe pachete pierdute: conexiunea cu serverul e prea slabă pentru joc.\nVerifică-ți conexiunea (Wi-Fi) sau încearcă un server mai apropiat.
+66	Conexiune normală la internet
+67	DSL sau PPTP cu mărime de pachet limitată
+68	Mod conexiune lentă (64 kbps)
+69	Opțiuni avansate
+70	Problemă de conexiune
+71	Prea multe pachete pierdute la conectare!\nAlege setările de rețea
+72	Apasă o tastă sau un buton
+73	Comenzi avansate
+77	Număr de jucători nevalid.\nIntrodu o valoare de la 2 la %d.
+78	sfârșitul jocului
+79	Folosește NAT Bypass în loc de modul direct
+80	Titlu
+81	Un joc nou va închide jocul curent. Ieși?
+82	Credite
+83	Țintă îmbunătățită
+84	Activează ținta îmbunătățită
+85	Roșu
+86	Verde
+87	Albastru
+88	Transparență
+89	Mișcare dinamică
+90	Spațiu după armă
+91	Aditiv
+92	Spațiu
+93	Margine
+94	Mărime
+95	Grosime
+96	Scalare dinamică
+97	Punct
+98	Formă de T
+99	Activează
+100	Vizitează site-ul
+101	Nume
+102	Versiune
+103	Folosește fișierul ales
+104	Anulează alegerea fișierului
+105	Limită FPS
+106	Limitează cadrele pe secundă
+107	Permite descărcarea
+108	Permite descărcarea fișierelor de pe servere
+109	Activează consola de dezvoltator
+110	Activează consola dacă jocul a pornit fără -console sau -dev
+111	Rata comenzilor (cl_cmdrate)
+112	Câte comenzi se trimit serverului pe secundă
+113	Rata actualizărilor (cl_updaterate)
+114	Câte actualizări trimite serverul pe secundă
+115	Viteza rețelei (rate)
+116	Limitează traficul (octeți pe secundă)
+117	Alege modul de rețea:
+169	Șterge
+170	Ștergi această salvare?
+171	Deconectare de la server.
+172	Vezi Citește-mă
+173	Previzualizări
+174	Salvează/Încarcă
+175	Joc pe internet
+176	Lista serverelor de Counter-Strike: alege unul și intră.
+177	Joc în rețea locală
+178	Creează un joc de Counter-Strike într-o rețea locală.
+179	Alege-ți numele de jucător și înfățișarea personajului
+180	Înapoi la meniul principal
+182	Alege alt nume de jucător
+183	Culori
+184	Opțiuni de joc
+185	Arată previzualizarea 3D
+186	* Folosește codecul Opus.\nCodec audio deschis, fără drepturi de autor și foarte versatil.
+187	Alege culoarea logo-ului
+188	În timpul jocului salvezi rapid cu %s.\nÎncarci din nou jocul acesta cu %s.
+189	Serverul acesta cere parolă pentru a intra.
+190	Parolă:
+191	Azi %H:%M
+192	Ieri %H:%M
+193	(fără nume)
+194	%.f ms
+195	Adaugă la favorite
+196	Scoate din favorite
+197	(orice port)
+198	(acest server)
+199	Aceasta nu e o adresă de server. Scrie-o așa: 66.189.0.100:27015
+200	Serverul e deja la favorite
+201	Conectarea Steam e OPRITĂ: serverele marcate cu S (doar Steam) te vor refuza. Pornește-o în Opțiuni > Extra.
+202	Ajutorul Steam nu răspunde: intri fără Steam. Serverele marcate cu S (doar Steam) te vor refuza.
+203	Conectat cu Steam%s%s.
+204	 ca 
+205	Steam nu rulează sau nu ești conectat: intri fără el. Serverele marcate cu S (doar Steam) te vor refuza.
+206	Servere
+207	Jucători
+208	Lista serverelor Valve nu e încă disponibilă (are nevoie de cheia Steam Web API pe serverul kitului, sau de steam_api_key.txt).
+209	Internet
+210	Favorite
+211	Istoric
+212	Spectator
+213	LAN
+214	Prieteni
+215	Lista neagră
+216	Joc
+217	Hartă
+218	Țară
+219	Latență
+220	Filtru
+221	Adaugă un server
+222	Adaugă serverul curent
+223	Scoate din lista neagră
+224	Reîmprospătare rapidă
+225	Reîmprospătează tot
+226	Intră
+227	Informații server
+228	Anti-cheat
+229	Securizat
+230	Nesecurizat
+231	Toate
+232	Server neplin
+233	Cu jucători
+234	Fără parolă
+235	Ascunde serverele cu boți
+236	Ascunde țări
+237	Cont Steam asociat
+238	Direct
+239	Intrarea într-un joc în rețea va închide jocul curent. Ieși?
+240	Serverul cere parolă
+241	Adaugă server
+242	Introdu adresa IP a serverului pe care vrei să-l adaugi.
+243	Exemple:  66.189.0.100:27015   sau   play.myserver.com
+244	Ascunde filtrele
+245	Schimbă filtrele
+246	Reîmprospătează
+247	Serverele de spectatori HLTV nu apar în această versiune.
+248	Niciun server blocat. Clic dreapta pe un server din alt tab ca să-l adaugi aici.
+249	Se întreabă Steam pe ce servere sunt prietenii tăi...
+250	Steam nu rulează sau nu ești conectat. Pornește Steam ca să vezi serverele prietenilor.
+251	Prieteni în Counter-Strike: %d%s, dar acum nu sunt pe niciun server.
+252	Niciun prieten de pe Steam nu joacă acum Counter-Strike pe un server (%d online).
+253	Ajutorul Steam n-a răspuns. Rulează Steam? Repornește jocul dacă se repetă.
+254	Ultimul joc
+255	Conectare la server
+256	Reîmprospătează serverul
+257	Copiază adresa IP
+258	Pune serverul pe lista neagră
+259	Pune pe lista neagră toate serverele acestui IP
+260	Nu se potrivește nimic. Scrie o parte din numele unei comenzi sau setări.
+261	(alias)
+262	Eroare
+263	EROARE
+264	Avertisment
+265	Acest motor nu împarte textul consolei.
+266	Copiază
+267	Copiază tot
+268	Golește consola
+269	Consolă
+270	Trimite
+271	Comenzi
+272	Fără sunet
+273	Jucători acum - %s1
+274	Jucători acum
+275	Pornește vocea în joc
+276	Oprește vocea în joc
+277	Numele jucătorului
+278	Proprietăți
+279	Sigur te deconectezi?
+280	Nume:
+281	Adresă IP:
+282	Joc:
+283	Hartă:
+284	Jucători:
+285	Valve Anti-Cheat:
+286	Latență:
+287	Descărcări:
+288	Numele jucătorului
+289	Scor
+290	Timp
+291	Regulile serverului
+292	Valoare
+293	Intră în joc
+294	Intră imediat ce se eliberează un loc
+295	%d / %d  (%d boți)
+296	Încă nu se știe (serverul îl trimite când intri)
+297	%s  (nu e adresă web: de la serverul de joc)
+298	Se cer jucătorii serverului%s
+299	Se cer setările serverului%s
+300	se măsoară%s
+301	Intră imediat ce se eliberează un loc - se așteaptă%s
+302	Serverul nu răspunde (poate e oprit sau nu răspunde la interogări)
+303	Nimeni nu joacă pe acest server
+304	Serverul nu și-a trimis setările
+305	Regulile serverului (%d)
+306	Galben
+307	Albastru deschis
+308	> apasă o tastă <
+309	Clic stânga
+310	Clic dreapta
+311	Clic mijloc
+312	Mouse 4
+313	Mouse 5
+314	Rotiță sus
+315	Rotiță jos
+316	SPAȚIU
+317	Numele pe care îl văd ceilalți jucători. Serverul poate adăuga un număr dacă e deja folosit.
+318	Se trimite doar serverelor în care intri, pentru drepturi de admin sau VIP (setinfo _pw). Lasă gol dacă nu ai.
+319	Mărimea țintei standard. Auto alege după mărimea ecranului.
+320	Culoarea țintei standard.
+321	Ținta e semitransparentă, amestecată cu imaginea din spate.
+322	Folosește forma ta de țintă de mai jos în locul celei standard.
+323	Lungimea fiecărei linii a țintei.
+324	La ce distanță de centru încep liniile.
+325	Grosimea liniilor.
+326	Un punct în centru.
+327	Fără linia de sus (formă de T).
+328	Un contur închis, mai ușor de văzut pe pereți deschiși.
+329	Ținta se deschide când te miști și tragi, ca cea standard.
+330	Cât de departe pare arma în mâinile tale.
+331	Mută arma la stânga sau la dreapta.
+332	Mută arma înapoi sau înainte.
+333	Mută arma în jos sau în sus.
+334	Cum se leagănă arma când mergi.
+335	Arma rămâne puțin în urmă când te întorci.
+336	AUG și SG 552 fac zoom lin în loc de dintr-odată. Lunetele de lunetist rămân instant.
+337	Împingerea mouse-ului înainte privește în jos în loc de sus.
+338	Netezește mouse-ul făcând media a două cadre. Adaugă o mică întârziere.
+339	Mouse-ul e citit direct: viteza și accelerarea cursorului de pe Mac nu-ți schimbă ținta.
+340	Trimite mișcările tale de 100 de ori pe secundă, ca CS de pe Steam (oprit: 72).
+341	Cât se rotește privirea la fiecare mișcare a mouse-ului.
+342	Volumul sunetelor din joc.
+343	Volumul muzicii.
+344	Volumul vocii costumului (Half-Life). Counter-Strike nu o folosește.
+345	Calitatea sunetului. Înaltă amestecă sunetele mai fin.
+346	Oprește mesajele radio („Fire in the hole”, meniurile Z / X / C).
+347	Netezește marginile zimțate. Mai mare arată mai bine, dar costă FPS. Se aplică la următoarea pornire.
+348	Joacă într-o fereastră în loc de ecran complet.
+349	Pe ecrane late vezi mai mult în lateral, în loc să se taie imaginea sus și jos.
+350	Așteaptă ecranul înaintea fiecărui cadru: fără rupturi, dar FPS-ul se oprește la frecvența ecranului (60 pe majoritatea Mac-urilor).
+351	Iluminare și texturi mai bune. Solicită mai mult placa video.
+352	Face toată imaginea mai luminoasă.
+353	Luminează zonele întunecate fără să le schimbe pe cele luminoase.
+354	Ploaie și zăpadă pe hărțile care le au.
+355	Cât timp rămân cadavrele pe jos.
+356	Toată echipa arată la fel (modelele alese mai jos). Mai ușor de văzut cine e cine.
+357	Modelul fiecărui terorist cu setarea de mai sus.
+358	Modelul fiecărui CT cu setarea de mai sus.
+359	Auzi vocea celorlalți jucători și vorbește cu microfonul tău.
+360	Îți face microfonul de două ori mai tare.
+361	Cât de tare te aud ceilalți.
+362	Cât de tare îi auzi pe ceilalți.
+363	Când vorbește cineva, sunetele jocului scad la jumătate ca să-l auzi mai bine.
+364	Mărimea cifrelor de viață, bani și muniție.
+365	Culoarea vieții, banilor, muniției și ceasului.
+366	Mărimea textului din HUD: chat, mesaje de kill și nume.
+367	Cât de mult se întunecă jocul în spatele meniului în timpul jocului.
+368	Detalii fine în plus pe pereți și podele, unde harta le are.
+369	În timpul jocului, F1-F12 sunt taste ale jocului. Volumul și luminozitatea Mac-ului cer atunci fn (sau Cmd).
+370	Chatul din consolă are culorile echipei și verdele ca în joc.
+371	Meniul de cumpărare arată fiecare armă în 3D. Trage-o cu mouse-ul ca s-o rotești.
+372	Un panou mic sub radar cu FPS, cel mai lent cadru, ping și pierdere de pachete.
+373	Serverele îți văd Steam ID-ul real. Steam trebuie să ruleze. Pe propriul risc: vezi avertismentul.
+374	De unde vine lista de servere din tabul Internet. Vezi „Cum funcționează”.
+375	Câte mesaje de kill se văd deodată.
+376	Kill-urile și morțile tale au o bară închisă ca să le găsești ușor.
+377	Arată cine a ajutat la un kill, când serverul trimite asta.
+378	Cât din hartă arată radarul.
+379	Ce arată radarul sub puncte: nimic, imaginea hărții sau o hartă desenată de joc.
+380	Numele coechipierilor lângă punctele lor.
+381	O mică bară de viață sub punctul fiecărui coechipier, când serverul o trimite.
+382	Un X unde a murit un coechipier.
+383	Discord îți arată harta, serverul și adresa lui, ca prietenii să intre. Trebuie un App ID (vezi Cum?).
+384	Application ID-ul aplicației tale Discord. Vezi Cum?
+385	Încarcă conținut propriu din folderul cstrike_addon.
+386	Modelele HD (cstrike_hd) sau cele originale.
+387	Blocare
+388	Extra
+389	Blocare conținut
+390	Ascunde sângele și violența (pentru cei mai mici). Setează o parolă: doar ea scoate blocarea.
+391	Conținutul jocului
+392	Permite conținut addon propriu
+393	Activează modelele originale
+394	Notă: schimbarea unor opțiuni de conținut va închide și reporni jocul.
+395	Limbă
+396	Culoarea spray-ului
+397	Importă imagine...
+398	Auto
+399	Mică
+400	Medie
+401	Mare
+402	Culoarea țintei
+403	Activează modelele HD
+404	Parolă de admin / VIP
+405	Caută:
+406	Sfat pentru Mac: ține Cmd pentru tastele Mac-ului (Cmd+Tab, Cmd+Q, Cmd+F10 mut, Cmd+F11/F12 volum). Fără Cmd, toate tastele sunt ale jocului.
+407	Apasă o tastă sau un buton pentru această acțiune.
+408	Sfat pentru Mac: cu intrarea directă, viteza și accelerarea cursorului Mac-ului nu-ți schimbă ținta: reglează doar aici. Pentru aceeași senzație în meniuri, oprește accelerarea: Configurări sistem > Mouse > Avansat > Accelerarea cursorului (trackpad: Configurări sistem > Trackpad > Viteză de urmărire).
+409	Oprește mesajele radio
+410	Metal (ANGLE, test)
+411	Anti-aliasing
+412	Oprit
+413	Normal (4:3)
+414	Ecran lat (16:9)
+415	Ecran lat (16:10)
+416	Așteaptă sincronizarea verticală
+417	Imagine de calitate înaltă (solicită mai mult GPU-ul)
+418	În joc
+419	Vreme (ploaie, zăpadă)
+420	Cadavrele rămân
+421	Câteva secunde
+422	Toți arată la fel:
+423	Teroriști
+429	CT
+431	Coboară jocul când vorbește cineva
+432	HUD și meniuri
+433	Mărimea HUD-ului
+434	Ca pe Windows (auto)
+435	Mic (pixeli de ecran)
+436	Culoarea HUD-ului
+437	Mărimea textului din HUD
+438	Întunecă jocul în spatele meniului
+439	În timpul jocului
+440	În joc, rândul de sus e F1-F12 (volum etc. cu fn)
+441	Chat colorat în consolă (echipă, verde)
+442	Meniul de cumpărare: arme 3D (trage ca să le rotești)
+443	FPS și ping (mic, sub radar)
+444	Servere și Steam
+445	Intră pe servere cu contul meu Steam (Steam trebuie să ruleze)
+446	Conectare Steam: pe propriul risc
+447	Asta te conectează la servere cu contul tău Steam real, deci ei îți văd propriul Steam ID.\n\nAcest joc nu e făcut și nici susținut de Valve. Steam poate vedea că joci Counter-Strike cu un joc care nu e de la Valve, și asta ar putea aduce contului un ban VAC - pe fiecare joc protejat de VAC pe care îl are, pentru totdeauna. Nu știm de niciun caz, dar nimeni nu poate promite că nu se va întâmpla.\n\nDacă ții la contul tău Steam, lasă asta oprit: majoritatea serverelor te primesc și fără.
+448	Pornește
+449	Lista de servere din
+450	Automat (recomandat)
+451	Listă gata făcută (serverul nostru / GitHub)
+452	Făcută de mine (cere cheie)
+453	Master-ul Tsarvar (ms.tsarvar.com)
+454	De la o adresă web (mai jos)
+455	Cheie Steam Web API
+456	Obține cheie
+457	Cum funcționează
+458	Adresa web a listei
+459	Lista de servere
+460	Arma din mâini
+461	Aproape / departe
+462	Stânga / dreapta
+463	Înapoi / înainte
+464	Jos / sus
+465	Mers
+466	Se leagănă (original)
+467	Dintr-o parte în alta
+468	Nemișcată
+469	Rotire
+470	Rămâne (original)
+471	Se leagănă puțin
+472	Se leagănă mai mult
+473	Zoom
+474	Dintr-odată (original)
+475	Lin (AUG, SG 552)
+476	Ca originalul
+477	Împarte aceste setări
+478	Copiază codul meu
+479	Lipește un cod
+480	Forma mea:
+481	Lungime
+482	Formă de T
+483	Contur
+484	Se deschide
+485	Mesaje de kill
+486	Rânduri maxim
+487	Bară închisă la ale tale
+488	Cine a ajutat (dacă e trimis)
+489	Radar
+490	Original
+491	Mai aproape (1,5x)
+492	Cel mai aproape (2x)
+493	Mai larg (0,75x)
+494	Oprit (original)
+495	Imaginea hărții
+496	Desenată de joc
+497	Nume
+498	Viață
+499	X la morți
+500	Arată jocul meu în Discord
+501	Cum?
+502	Jocul tău în Discord
+503	Discord arată un joc doar printr-o „aplicație” creată pe site-ul lui. Jocul acesta nu are una: ți-o faci pe a ta. E gratuit și durează un minut.\n\n1. Deschide discord.com/developers/applications și conectează-te.\n2. Apasă „New Application” și numește-o Counter-Strike (prietenii tăi văd „Se joacă Counter-Strike”).\n3. Copiază Application ID-ul ei (un număr lung) și lipește-l în câmpul App ID de aici.\n4. Bifează „Arată jocul meu în Discord” și apasă Aplică. Aplicația Discord trebuie să ruleze.\n\nDiscord arată atunci numele serverului, harta, adresa serverului (un prieten scrie connect și adresa în consolă ca să intre), câți joacă și de cât timp. ID-ul nu e secret: doar numește jocul.
+504	Copiat. Trimite-l unui prieten: îl lipește aici.
+505	Preluat din cod.
+506	Niciun cod în clipboard (începe cu CS16-).
+507	Niciuna pe acest ecran
+508	%d x %d (actual)
+509	Clasică (galbenă)
+510	Albă
+511	Apasă tasta sau butonul mouse-ului pentru %s (%s). Esc sau un clic în altă parte anulează.
+512	Consolă: %s "%s"
+513	Înapoi la implicit („%.40s”)
+514	Înapoi la implicit
+515	(niciuna)
+516	%s nu mai are %s.
+517	%s este deja o tastă pentru %s.
+518	%s era tasta pentru %s: acum e %s.%s
+519	 Acțiunea aceea nu mai are tastă.
+520	%s are acum %s ca %s.
+521	%s nu mai are tastă.
+522	Deblochează
+523	Blocarea conținutului e PORNITĂ: sângele e ascuns. Introdu parola ca s-o oprești.
+524	Blocarea conținutului e oprită. Introdu o parolă ca s-o pornești.
+525	Scrie mai întâi o parolă.
+526	Parolă greșită: blocarea rămâne pornită.
+532	Înapoi la meniul anterior
+589	Opțiuni video
+590	Mărimea ecranului, gamma și calitatea imaginii.
+591	Moduri video
+592	Moduri video și acceleratoare 3D.
+593	Înapoi la meniul anterior.
+594	Păstrezi rezoluția aceasta? Mai sunt %i secunde
+595	Fereastră
+596	Ecran complet
+597	Fără margini
+598	Repornește jocul ca să aplici schimbările
+599	Mod fereastră
+600	Mărimea ecranului
+601	Texturi de detaliu
+602	Folosește VBO
+603	Valuri pe apă
+604	Supraluminozitate
+605	Filtrarea texturilor
+606	Scalează HUD-ul automat
+607	^1AVERTISMENT: aceasta e o opțiune experimentală și pornirea ei poate strica moduri!^7\n\nRepornește jocul sau reconectează-te la server ca să aplici.
+608	Nu e suportat de GPU-ul tău
+609	Exemplu
+610	Cumpără muniție automat
+611	Mesajul acestui server e o pagină web:\n\n%s
+612	Deschide în browser
+613	clic pentru a copia
+614	cont Steam; 
+615	fără servere cu boți; 
+616	%d țări ascunse; 
+617	Ajută la țintirea inamicilor. Doar în single player; serverele decid singure.
+618	Oprit netezește texturile; pornit arată pixeli clari, pătrați, ca vechiul mod software.
+619	(100 de cadre/s ca CS de pe Steam; oprit = vechiul 72)
+620	Informații joc - %game%
+621	Autentificare cu contul Steam
+622	Se contactează serverul
+623	Steam nu e disponibil: intri fără el
+624	Serverul a răspuns: se preiau informațiile serverului (hartă, jucători, lista de fișiere)
+625	Se încarcă harta
+626	Hartă încărcată: se așteaptă ca serverul să te bage în joc
+627	Se verifică de ce fișiere ale serverului ai nevoie
+628	Se contactează serverul: încă niciun răspuns, se încearcă din nou (încercarea %d)
+629	Fișiere lipsă pe site-ul de descărcare al serverului: %d (sărite, jocul merge fără ele)
+630	Acest pas %d s, conectare %d s
+631	Au mai rămas %d:%02d
+632	Au mai rămas %d s
+633	Fila Internet arată servere reale de Counter-Strike 1.6.\n\nLista Steam e plină de falsuri: servere care se prefac că au jucători sau același server copiat sub multe nume. De aceea jocul folosește o listă curățată. Setarea „Lista de servere din” alege cum o obții:\n\n1. Automat (recomandat): dacă ai pus o cheie Steam (mai jos), Mac-ul face singur lista; altfel descarcă lista noastră gata făcută. Dacă cheia nu mai merge, revine la lista gata făcută.\n\n2. Listă gata făcută: descarcă mereu lista noastră, ținută la zi fără falsuri și publicată pe serverul nostru, cu o copie pe GitHub de rezervă. Nimic de configurat.\n\n3. Făcută de mine: Mac-ul întreabă direct Steam și scoate singur falsurile, o dată pe zi. E nevoie de o cheie Steam Web API gratuită: apasă „Obține cheie”, conectează-te cu Steam, scrie orice nume (de exemplu localhost), acceptă și lipește cheia aici.\n\n4. Master-ul Tsarvar: lista master serverului clasic ms.tsarvar.com, preluată la fiecare pornire, fără serverele care par false.\n\n5. De la o adresă web: orice listă de pe web, câte un ip:port pe rând, sau o listă JSON cu un „address” (ip:port) pentru fiecare server. Scrie adresa la „Adresa web a listei”.\n\nCât timp navighezi, jocul verifică și serverele și le ascunde pe cele care încă par false. Căsuțele de sub listă pot ascunde și serverele cu boți și țările alese de tine.\n\nDacă o descărcare eșuează (serverul nostru și copia de pe GitHub sunt indisponibile sau nu ai internet), jocul păstrează ultima listă, deci fila Internet nu e niciodată goală. O instalare nouă fără listă folosește o listă inclusă în joc. Serverele care nu mai răspund două săptămâni sunt scoase.
+634	(orice server care are asta în nume)
+635	Cum recunoști un server fals
+636	Serverele false fac lista să pară plină și te atrag cu jucători inventați. Semne la care să fii atent:\n\n- Un nume generic plin de simboluri țipătoare, sau numele unui mod în loc de un nume de server adevărat.\n\n- Lista arată jucători, dar când intri spune că serverul e plin sau te trimite pe alt server.\n\n- Nimeni nu scrie și nu vorbește pe voice. Mesajele din chat sunt generice și nimeni nu-ți răspunde la întrebări.\n\n- Toți inamicii joacă la fel, cu același nivel: boți deghizați în oameni.\n\n- Numele jucătorilor sunt aleatorii sau generice, sau aceleași nume apar pe multe servere.\n\nJocul ascunde deja multe servere false. Ai găsit altul? Dă clic dreapta pe el în listă și alege „Pune serverul pe lista neagră”: ajunge în fila Lista neagră, de unde îl poți și scoate.
+637	Cum recunoști un server fals?
