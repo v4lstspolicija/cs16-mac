@@ -20,6 +20,9 @@ these are dropped too (a server that doesn't answer is kept):
   - fake players: 3+ undeclared players with the very same connection time, or 4+ (and 90%)
     with whole-second times; real connection times have a random fraction, only bots
     (which servers declare) show whole seconds
+  - players who all "joined" together long ago: 10+ beyond the bots, 9 in 10 within 90 s, over 90 min ago
+  - copied-name farms: 3+ servers on one IP, all 85%+ full, no bots, names sharing no word
+  - name rules in blocked.txt ("name: a|b + c|d"), like the game's blocklist
   - name switching: a second answer 2 s later carries a different server's name (proxies
     copying other servers); 2+ such ports on one IP drop every server on that IP
 
@@ -208,14 +211,43 @@ def _letters(n):
 FARM_SLOGANS = (r"anti-?cheat|low ping|since 20\d\d|no lag|128 tick|top \d+|new players|fast dl|rank|stats|"
                 r"24/7|1000 fps|steam & non-?steam|skins|free vip")
 # servers checked by hand and found fake (an IP = all its ports, or ip:port), one per line, # notes
-def _blocked():
+# "name: a|b + c|d" lines are name rules (like the game's blocked_servers.txt): a server whose name has
+# every '+' part, each part any of its '|' words, any case (Cyrillic too), is blocked wherever it runs
+def _blocked_lines():
     try:
-        return {l.split("#")[0].strip() for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "blocked.txt"))} - {""}
+        return [l.split("#")[0].strip() for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "blocked.txt"), encoding="utf-8")]
     except OSError:
-        return set()
-BLOCKED = _blocked()
+        return []
+BLOCKED = {l for l in _blocked_lines() if l and not l.lower().startswith("name:")}
+NAME_RULES = [[[w.strip().lower() for w in part.split("|") if w.strip()] for part in l[5:].split("+")]
+              for l in _blocked_lines() if l.lower().startswith("name:")]
+def name_blocked(name):
+    n = (name or "").lower()
+    return any(all(any(w in n for w in part) for part in rule if part) for rule in NAME_RULES)
 BOOST_PLAYER = re.compile(r"cs16-?ms\b|cs-?boost|boost-?cs|\bonline ?boost", re.I)
 FARM_TEMPLATE = re.compile(r"^\[[A-Z]{2}\] [A-Za-z0-9_ ]{3,40}?( \| (?:%s))+( #\d{1,2})?$" % FARM_SLOGANS, re.I)
+
+
+def joined_together(pl, bots):
+    """10+ players beyond the declared bots, 9 in 10 of them "joined" within one 90 s window, and all over
+    90 minutes ago (185.212.128.190, Dec 2026: 28 made-up names like Delta83 / Pixel36, all joined within
+    90 s of each other 37 hours earlier). A map change makes everyone reconnect, so real servers' times
+    bunch up for a while too, but no map or match lasts 90 minutes with nobody leaving or coming.
+    Tried on 382 busy servers: only two such, both fakes"""
+    times = [d for _, d in pl if d > 0]
+    if len(times) - bots < 10:
+        return False
+    bunch = max(sum(1 for y in times if x <= y <= x + 90) for x in times)
+    return bunch * 10 >= len(times) * 9 and min(times) > 5400
+
+
+def names_share_word(names):
+    """does a word of 4+ letters (any alphabet) of the first name appear in every other name?"""
+    if len(names) < 2:
+        return True
+    low = [(n or "").lower() for n in names]
+    words = re.sub(r"[^\w]+", " ", low[0]).split()
+    return any(len(w) >= 4 and all(w in n for n in low[1:]) for w in words)
 
 
 def probe(addrs, cc=None):
@@ -251,6 +283,9 @@ def probe(addrs, cc=None):
         if v["players"] > 32 or (v.get("max") and v["players"] > v["max"]):
             bad[key] = "impossible player count"
             continue
+        if name_blocked(v["name"]):
+            bad[key] = "name rule (blocked.txt)"
+            continue
         if FARM_TEMPLATE.match(v["name"].strip()) and a not in players:
             bad[key] = "fake farm name template, hides players"
             continue
@@ -271,6 +306,8 @@ def probe(addrs, cc=None):
             bad[key] = "fake players (same connection time)"
         elif whole - v["bots"] >= 4 and whole * 10 >= len(timed) * 9:
             bad[key] = "fake players (whole-second times)"
+        elif joined_together(pl, v["bots"]):
+            bad[key] = "fake players (all joined together long ago)"
         elif a in info2:
             x, y = _letters(v["name"]), _letters(info2[a]["name"])
             common = 0
@@ -278,6 +315,19 @@ def probe(addrs, cc=None):
                 common += 1
             if len(x) >= 6 and len(y) >= 6 and common < 6:
                 bad[key] = "switches to other servers' names"
+    # copied-name farms: 3+ servers on one IP, every one of them 85%+ full with no bots and 16+ slots, and
+    # their names share no word: a real community running several busy servers names them alike
+    # ("FRAGLIMIT.RU #1..#10"); a farm copies a different famous server's name on each port, maps changing
+    # (185.212.128.190, Dec 2026: 8 servers at 29/32 in NL). Every server on that IP is dropped
+    per_host = collections.defaultdict(list)
+    for a, v in info1.items():
+        per_host[a[0]].append(v)
+    for h, vs in per_host.items():
+        if len(vs) >= 3 and all(v.get("max", 0) >= 16 and v["players"] * 100 >= v.get("max", 0) * 85 and v["bots"] <= 0 for v in vs) \
+                and not names_share_word([v["name"] for v in vs]):
+            for a in addrs:
+                if a.rsplit(":", 1)[0] == h and a not in bad:
+                    bad[a] = "copied-name farm (3+ nearly full servers, unrelated names, one IP)"
     # proxy farms: 2+ name-switching ports on one IP -> every server on that IP
     farms = collections.Counter(k.rsplit(":", 1)[0] for k, why in bad.items() if why.startswith("switches"))
     for a in addrs:
@@ -427,6 +477,7 @@ def main():
         i, mx, pl = ip(s), s.get("max_players", 0), s.get("players", 0)
         if unroutable(i): why["private/reserved address"] += 1
         elif i in BLOCKED or s["addr"] in BLOCKED: why["blocked by hand (blocked.txt)"] += 1
+        elif name_blocked(s.get("name")): why["name rule (blocked.txt)"] += 1
         elif per_sig[sig(s)] >= 3 and not original(s): why["farm (same name+map+slots on 3+)"] += 1
         elif wide_cluster(s): why["name clones across 6+ networks"] += 1
         elif per_ip[i] >= 40: why["40+ on one IP"] += 1
