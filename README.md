@@ -8,10 +8,8 @@ a server browser without fake servers.
 
 | | |
 |---|---|
-| ![Main menu](screenshots/1-main-menu.jpg)<br>Main menu with the old Steam look | ![Server browser](screenshots/2-server-browser.jpg)<br>Server browser without fake servers |
-| ![Options: Multiplayer](screenshots/3-options-multiplayer.jpg)<br>Options: name, spray, crosshair, weapon position | ![Options: Video](screenshots/4-options-video.jpg)<br>Options: video |
-| ![Options: Extras](screenshots/5-options-extras.jpg)<br>Options: language, HUD, radar, server list | ![About](screenshots/6-about.jpg)<br>About |
-| ![How to spot a fake server](screenshots/7-fake-server-tips.jpg)<br>How to spot a fake server | |
+| ![Playing offline with bots](screenshots/game-dust2.jpg) | ![A bot on de_dust2](screenshots/game-bots.jpg) |
+| ![Server browser](screenshots/server-browser.jpg) | ![Options](screenshots/options.jpg) |
 
 ## Before you start: you need Counter-Strike 1.6
 
