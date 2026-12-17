@@ -258,7 +258,7 @@ static NSString *const kTutorial =
 - (void)startNotes
 {
 	const char *t = getenv( "CS16_SETUP_NOTE" ); // a test: start typing after that many seconds
-	[self noteIn:t ? atof( t ) : 45 + arc4random_uniform( 16 )]; // the picture first, 45-60 s
+	[self noteIn:t ? atof( t ) : 15 + arc4random_uniform( 6 )]; // the picture first, 15-20 s
 }
 - (void)noteIn:(double)secs
 {
@@ -307,7 +307,7 @@ static NSString *const kTutorial =
 			if( !me || !me.window ) return;
 			me.note.hidden = YES;
 			me.pic.hidden = NO;
-			[me noteIn:90 + arc4random_uniform( 31 )]; // then the picture 90-120 s
+			[me noteIn:25 + arc4random_uniform( 11 )]; // then the picture 25-35 s
 		});
 		return;
 	}
