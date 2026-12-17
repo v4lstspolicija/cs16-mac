@@ -4,6 +4,8 @@ Counter-Strike 1.6 running natively on today's Macs, on both Apple Silicon (M1 a
 Intel. You get the classic game with old Steam style menus, Steam login for Steam-only servers and
 a server browser without fake servers.
 
+<p align="center"><img src="screenshots/notepad.gif" width="268" alt="Counter-Strike - Notepad"></p>
+
 ## Screenshots
 
 | | |
