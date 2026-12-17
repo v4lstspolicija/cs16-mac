@@ -1,10 +1,37 @@
 # Counter-Strike 1.6 for Mac
 
-Counter-Strike 1.6 running natively on today's Macs, on both Apple Silicon (M1 and newer) and
-Intel. You get the classic game with old Steam style menus, Steam login for Steam-only servers and
-a server browser without fake servers.
+Counter-Strike 1.6 running natively on today's Macs, Apple Silicon and Intel. The classic game
+with the old Steam look, a server browser without fake servers, and Steam login for
+Steam-only servers.
 
 <p align="center"><img src="screenshots/notepad.gif" width="268" alt="Counter-Strike - Notepad"></p>
+
+<p align="center">
+  <b><a href="https://github.com/v4lstspolicija/cs16-mac/releases/latest/download/Counter-Strike-Mac.dmg">Download Counter-Strike-Mac.dmg</a></b> (45 MB)
+  &nbsp;·&nbsp; macOS 11 or newer &nbsp;·&nbsp; <a href="https://github.com/v4lstspolicija/cs16-mac/releases">All releases</a>
+</p>
+
+You need your own copy of Counter-Strike 1.6 from Steam: see [What you need](#what-you-need).
+
+## Features
+
+- **Native on Apple Silicon and Intel.** No Windows, no emulator, no Wine. Runs on macOS 11 Big Sur and newer.
+- **Easy setup.** Finds the game in Steam on your Mac by itself. No Steam on the Mac? Download the
+  game files from Steam right in the setup, or pick a folder or .zip (also one from a Windows PC).
+- **The old Steam look.** Main menu, Options, console and server browser look like Counter-Strike
+  on Steam back in the day.
+- **Server browser without fake servers.** Copies, fake players and proxies are taken out of the
+  list every day. Tabs for Internet, Favorites, History, Spectate, LAN and your own Blacklist.
+  Filters for map, players, bots, countries and Xash3D servers.
+- **Steam login** for servers that only let in Steam players.
+- **Play offline with bots** or host your own game.
+- **Voice chat** with the Mac microphone.
+- **Made for the Mac:** F1–F12 work as game keys while you play, sharp text on Retina screens,
+  and Mac shortcuts come back as soon as you open the menu.
+- **11 languages:** English, Russian, Ukrainian, Chinese (simplified and traditional), Spanish,
+  Portuguese (Brazil), French, Polish, Turkish and Romanian.
+- **Lots of options:** crosshair, HUD, radar, video, keys, sound, Discord status.
+- **Your settings stay** when you install a new version.
 
 ## Screenshots
 
@@ -13,37 +40,24 @@ a server browser without fake servers.
 | ![Choosing a class](screenshots/choose-class.jpg) | ![Chat and console](screenshots/chat-console.jpg) |
 | ![Server browser](screenshots/server-browser.jpg) | ![Options](screenshots/options.jpg) |
 
-## Before you start: you need Counter-Strike 1.6
+## What you need
 
-This download is only the program that runs the game. **It does not include the game itself.**
-The maps, models, sounds and everything else come from your own copy of Counter-Strike 1.6:
-
-1. Buy **Counter-Strike** (1.6) on [Steam](https://store.steampowered.com/app/10/CounterStrike/),
-   if you don't own it yet.
-2. Install Steam for Mac, log in, and install Counter-Strike from your Library. It doesn't matter
-   if it won't start from Steam on your Mac: only its files are needed.
-3. Then install this app (below). Its setup finds the game in Steam by itself.
-
-No Steam on the Mac? You can also point the setup to a Half-Life or Counter-Strike 1.6 folder,
-for example one copied from your Windows PC.
-
-You need **macOS 11 Big Sur or newer**. To play on Steam-only servers, Steam must be running and
-logged in with the account that owns the game.
-
-## Download
-
-**[Counter-Strike-Mac.dmg](https://github.com/v4lstspolicija/cs16-mac/releases/latest/download/Counter-Strike-Mac.dmg)**
-(45 MB).
+- A Mac with **macOS 11 Big Sur or newer**.
+- **Counter-Strike 1.6 from Steam.** This download is only the program that runs the game: the
+  maps, models and sounds come from your own copy.
+  1. Buy **Counter-Strike** on [Steam](https://store.steampowered.com/app/10/CounterStrike/), if you don't own it yet.
+  2. Install Steam for Mac, log in, and install Counter-Strike from your Library. It doesn't
+     matter that it won't start from Steam on a new Mac: only its files are needed.
 
 ## Install
 
-1. Open `Counter-Strike-Mac.dmg`.
+1. Download **[Counter-Strike-Mac.dmg](https://github.com/v4lstspolicija/cs16-mac/releases/latest/download/Counter-Strike-Mac.dmg)** and open it.
 2. Drag **Counter-Strike** into **Applications**.
 3. Open **Counter-Strike** from Applications.
 
 ### The first time: "Apple could not verify..."
 
-The app isn't checked by Apple, so the first start is blocked. To allow it, once:
+The app isn't checked by Apple, so macOS blocks the first start. To allow it, once:
 
 1. Click **Done** in the message.
 2. Open **System Settings** > **Privacy & Security**.
@@ -51,39 +65,36 @@ The app isn't checked by Apple, so the first start is blocked. To allow it, once
 4. Enter your Mac password, then click **Open Anyway** again.
 
 On macOS 14 or older you can instead right-click (Control-click) the app, choose **Open**, then
-**Open** again.
+**Open** again. After that it opens normally.
 
-After that it opens normally.
+### Setup
 
-## Setup
+The first start shows the setup window. Pick where your game files come from:
 
-The first start shows the setup window. Pick where your game files are:
-
-- **Steam on this Mac**: found by itself when Counter-Strike is installed in Steam. If your
-  Steam games are on another disk, click **Find Steam…**. Steam login in the game gets turned
-  on for you.
-- **Game files (.zip or folder)**: a Half-Life or Counter-Strike 1.6 folder, or a package
-  of the game files.
+- **Steam on this Mac**: found by itself when Counter-Strike is installed in Steam. Games on
+  another disk? Click **Find Steam…**.
+- **Download…** (next to Steam on this Mac): downloads the game files from Steam with your
+  account. You log in by scanning a QR code with the Steam app on your phone.
+- **Game files (.zip or folder)**: a Half-Life or Counter-Strike 1.6 folder, for example one
+  copied from a Windows PC, or a .zip of one.
 
 Click **Install**, wait about a minute, then **Play**. Next time just open Counter-Strike.
-Installing a new version shows the setup again; your settings are kept.
+A new version shows the setup again; your settings are kept.
 
-## Permissions
+### Permissions
 
 The game may ask once for:
 
-- **Microphone**: only for voice chat in game. Say no if you don't want it.
-- **Incoming network connections**: click **Allow** (needed to play on a local network or to
-  host a game).
+- **Microphone**: only for voice chat. Say no if you don't want it.
+- **Incoming network connections**: click **Allow** (needed for LAN games and hosting).
 
-Nothing else is needed: no Accessibility, no screen recording, no admin rights. While you play,
-the game makes the F1–F12 keys work as game keys and switches off Mac shortcuts like
-Mission Control. Everything goes back to normal when you open the menu or switch apps.
+Nothing else: no Accessibility, no screen recording, no admin rights.
 
-## Playing on Steam servers
+## Playing on Steam-only servers
 
-Some servers only let in players logged in with Steam. For those, keep Steam open and logged in,
-and turn on **Options > Extras > Log in to servers with my Steam account**.
+Some servers only let in players logged in with Steam. For those, keep Steam open and logged in
+with the account that owns the game, and turn on
+**Options > Extras > Log in to servers with my Steam account**.
 
 ## Remove
 
