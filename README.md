@@ -236,5 +236,9 @@ This game stands on the work of many people. Thank you:
 The engine and client are free software under their own licenses (Xash3D FWGS: GPL v3).
 The source code of every change is in [source](source).
 
-Counter-Strike, Half-Life and Steam are trademarks of Valve Corporation. This project is made by
-fans and is not made by, supported by or connected to Valve.
+## Disclaimer
+
+This is an unofficial fan project. It is not made by, supported by or connected to Valve.
+Counter-Strike, Half-Life and Steam are trademarks of Valve Corporation, used here only to say
+which game this runs. No Valve game files come with this download: you need your own copy of
+Counter-Strike 1.6 from [Steam](https://store.steampowered.com/app/10/CounterStrike/).
