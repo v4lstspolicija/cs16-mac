@@ -6223,7 +6223,7 @@ index 254f4d8..bcf2fff 100644
  	resumeGame.SetVisibility( connected );
  	disconnect.SetVisibility( connected && !single );
 diff --git a/menus/ServerBrowser.cpp b/menus/ServerBrowser.cpp
-index 9656eb7..3dde88b 100644
+index 9656eb7..6e27819 100644
 --- a/menus/ServerBrowser.cpp
 +++ b/menus/ServerBrowser.cpp
 @@ -29,16 +29,113 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
@@ -11292,7 +11292,7 @@ index 9656eb7..3dde88b 100644
 +	btnRefreshAll.SetVisibility( !m_bBlacklistTab );
 +	btnUnblock.SetVisibility( m_bBlacklistTab );
 +	btnRefreshAll.szName = favTab ? LF( "ServerBrowser_Refresh", "Refresh" ) : LF( "ServerBrowser_RefreshAll", "Refresh all" );
-+	filterSummary.SetVisibility( !m_bNoQuery && !favTab ); // Valve's Favorites page has buttons there
++	filterSummary.SetVisibility( false ); // no filter text next to the button: the filters show in Change filters only
 +	// the summary may run up to the first button on its right
 +	{
 +		CMenuBaseItem &next = favTab ? (CMenuBaseItem &)btnAddCurrent : (CMenuBaseItem &)btnQuickRefresh;
