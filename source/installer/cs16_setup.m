@@ -144,6 +144,239 @@ static void Bevel( NSRect r, BOOL sunken )
 	NSRectFill( NSMakeRect( NSMaxX( r ) - 1, r.origin.y, 1, r.size.height ));
 }
 
+// --- the old-tutorial-video watermarks, for fun: drawn here with system fonts (no copied
+// pictures), on top of everything, clicks go through
+@interface Watermarks : NSView
+@property BOOL fraps; // top middle: www.Bandicam.com or www.fraps.com, switching at random times
+@end
+@implementation Watermarks
+- (NSView *)hitTest:(NSPoint)p { return nil; }
+- (void)viewDidMoveToWindow
+{
+	if( getenv( "CS16_SETUP_FRAPS" )) self.fraps = YES; // a test: start with Fraps
+	if( self.window ) [self switchLater];
+}
+- (void)switchLater
+{
+	__weak Watermarks *w = self;
+	dispatch_after( dispatch_time( DISPATCH_TIME_NOW, (int64_t)(( 2.0 + arc4random_uniform( 7000 ) / 1000.0 ) * NSEC_PER_SEC )),
+		dispatch_get_main_queue(), ^{
+			Watermarks *me = w;
+			if( !me || !me.window ) return; // the window was made again (language): this one is gone
+			me.fraps = !me.fraps;
+			me.needsDisplay = YES;
+			[me switchLater];
+		});
+}
+// text drawn small into a 1x picture with a thin dark outline, then shown twice as big with no
+// smoothing: the low-res look of an old recorded video
+static void DrawLowRes( NSString *t, NSFont *f, NSColor *c, NSColor *outline, NSPoint center, CGFloat top, CGFloat alpha )
+{
+	NSDictionary *at = @{ NSFontAttributeName: f, NSForegroundColorAttributeName: c };
+	NSDictionary *ot = @{ NSFontAttributeName: f, NSForegroundColorAttributeName: outline };
+	NSSize sz = [t sizeWithAttributes:at];
+	NSInteger pw = (NSInteger)ceil( sz.width ) + 4, ph = (NSInteger)ceil( sz.height ) + 2;
+	NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:pw pixelsHigh:ph
+		bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
+	rep.size = NSMakeSize( pw, ph );
+	[NSGraphicsContext saveGraphicsState];
+	[NSGraphicsContext setCurrentContext:[NSGraphicsContext graphicsContextWithBitmapImageRep:rep]];
+	for( int dx = -1; dx <= 1; dx++ ) for( int dy = -1; dy <= 1; dy++ )
+		if( dx || dy ) [t drawAtPoint:NSMakePoint( 2 + dx, 1 + dy ) withAttributes:ot];
+	[t drawAtPoint:NSMakePoint( 2, 1 ) withAttributes:at];
+	[NSGraphicsContext restoreGraphicsState];
+	NSImage *img = [[NSImage alloc] initWithSize:rep.size];
+	[img addRepresentation:rep];
+	CGFloat k = 2;
+	NSGraphicsContext *g = [NSGraphicsContext currentContext];
+	[g saveGraphicsState];
+	g.imageInterpolation = NSImageInterpolationNone;
+	[img drawInRect:NSMakeRect( round( center.x - pw * k / 2 ), top - ph * k, pw * k, ph * k ) fromRect:NSZeroRect
+		operation:NSCompositingOperationSourceOver fraction:alpha respectFlipped:YES hints:@{ NSImageHintInterpolation: @( NSImageInterpolationNone ) }];
+	[g restoreGraphicsState];
+}
+- (void)drawRect:(NSRect)r
+{
+	// top left: "Unregistered HyperCam 2", black blocky letters on white: drawn small with no
+	// smoothing into a 1x picture, then shown twice as big with no smoothing (chunky pixels)
+	NSFont *f = [NSFont fontWithName:@"Tahoma Bold" size:9] ?: [NSFont boldSystemFontOfSize:9];
+	NSDictionary *hc = @{ NSFontAttributeName: f, NSForegroundColorAttributeName: [NSColor blackColor], NSKernAttributeName: @1 };
+	NSString *t = @"Unregistered HyperCam 2";
+	NSSize sz = [t sizeWithAttributes:hc];
+	NSInteger pw = (NSInteger)ceil( sz.width ) + 4, ph = (NSInteger)ceil( sz.height ) + 1;
+	NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:pw pixelsHigh:ph
+		bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
+	rep.size = NSMakeSize( pw, ph );
+	[NSGraphicsContext saveGraphicsState];
+	NSGraphicsContext *bc = [NSGraphicsContext graphicsContextWithBitmapImageRep:rep];
+	[NSGraphicsContext setCurrentContext:bc];
+	bc.shouldAntialias = NO;
+	CGContextSetShouldSmoothFonts( bc.CGContext, false );
+	CGContextSetAllowsFontSmoothing( bc.CGContext, false );
+	CGContextSetShouldAntialias( bc.CGContext, false );
+	[[NSColor whiteColor] set]; NSRectFill( NSMakeRect( 0, 0, pw, ph ));
+	[t drawAtPoint:NSMakePoint( 2, 0 ) withAttributes:hc];
+	[NSGraphicsContext restoreGraphicsState];
+	NSImage *img = [[NSImage alloc] initWithSize:rep.size];
+	[img addRepresentation:rep];
+	NSGraphicsContext *g = [NSGraphicsContext currentContext];
+	[g saveGraphicsState];
+	g.imageInterpolation = NSImageInterpolationNone;
+	CGFloat k = 2; // each pixel 2x2 points
+	[img drawInRect:NSMakeRect( 0, self.bounds.size.height - ph * k, pw * k, ph * k ) fromRect:NSZeroRect
+		operation:NSCompositingOperationSourceOver fraction:1 respectFlipped:YES hints:@{ NSImageHintInterpolation: @( NSImageInterpolationNone ) }];
+	[g restoreGraphicsState];
+
+	// top middle: "www.Bandicam.com" or "www.fraps.com", white, low-res and a little see-through
+	CGFloat cx = MAX( self.bounds.size.width / 2, 304 + 105 ); // clear of the HyperCam mark
+	if( self.fraps )
+		DrawLowRes( @"www.fraps.com", [NSFont fontWithName:@"Arial Bold" size:11] ?: [NSFont boldSystemFontOfSize:11],
+			[NSColor whiteColor], [NSColor colorWithWhite:0.1 alpha:0.6],
+			NSMakePoint( cx, 0 ), self.bounds.size.height - 4, 0.6 );
+	else
+		DrawLowRes( @"www.Bandicam.com", [NSFont fontWithName:@"Arial Bold" size:11] ?: [NSFont boldSystemFontOfSize:11],
+			[NSColor whiteColor], [NSColor colorWithWhite:0.1 alpha:0.6], NSMakePoint( cx, 0 ), self.bounds.size.height - 4, 0.6 );
+}
+@end
+
+// --- a fake Windows XP Notepad window around the picture (drawn here, no copied pictures)
+@interface XPWindow : NSView
+@property (copy) NSString *title;
+- (void)startNotes;
+@property (strong) NSImageView *pic;  // the picture; now and then it goes away and
+@property (strong) NSTextField *note; // the "video" types into Notepad instead
+@property NSUInteger typed;
+@end
+@implementation XPWindow
+- (BOOL)isFlipped { return YES; }
+// what gets typed, like the start of an old YouTube tutorial ('\b' = a backspace: typos get fixed)
+static NSString *const kTutorial =
+	@"hi yout\b\b\b\byoutube today i gonna show uuu how 2 install cs 1.6 on mac for FREEE!!!1 "
+	@"(no virus) (100% working 2026)\n\nbefore we continoue pls like sahre\b\b\b\bhare n subscibe\b\b\bribe!!\n\n"
+	@"ok so first u need open the instaler\b\bler... wait\nsorry my englsh is not bset\b\b\b\bbest "
+	@"lol\nok lets go:)";
+- (void)startNotes
+{
+	const char *t = getenv( "CS16_SETUP_NOTE" ); // a test: start typing after that many seconds
+	[self noteIn:t ? atof( t ) : 45 + arc4random_uniform( 16 )]; // the picture first, 45-60 s
+}
+- (void)noteIn:(double)secs
+{
+	__weak XPWindow *w = self;
+	dispatch_after( dispatch_time( DISPATCH_TIME_NOW, (int64_t)( secs * NSEC_PER_SEC )), dispatch_get_main_queue(), ^{
+		XPWindow *me = w;
+		if( !me || !me.window ) return; // the window was made again (language): this one is gone
+		me.pic.hidden = YES;
+		me.note.stringValue = @"|";
+		me.note.hidden = NO;
+		me.typed = 0;
+		[me typeNext];
+	});
+}
+- (void)typeNext
+{
+	__weak XPWindow *w = self;
+	NSString *now = [self.note.stringValue substringToIndex:self.note.stringValue.length - 1]; // without the caret
+	double wait;
+	if( self.typed < kTutorial.length )
+	{
+		NSRange r = [kTutorial rangeOfComposedCharacterSequenceAtIndex:self.typed];
+		NSString *c = [kTutorial substringWithRange:r];
+		self.typed = NSMaxRange( r );
+		if( [c isEqualToString:@"\b"] )
+		{
+			if( now.length ) now = [now substringToIndex:[now rangeOfComposedCharacterSequenceAtIndex:now.length - 1].location];
+			wait = 0.08;
+		}
+		else
+		{
+			now = [now stringByAppendingString:c];
+			// hunt-and-peck: slow and uneven, a long think after a line or a sentence
+			wait = 0.035 + arc4random_uniform( 80 ) / 1000.0;
+			if( [@"\n.!:" containsString:c] ) wait += 0.3 + arc4random_uniform( 400 ) / 1000.0;
+			NSUInteger next = self.typed < kTutorial.length ? self.typed : 0;
+			if( next && [kTutorial characterAtIndex:next] == '\b' ) wait += 0.25; // "oops"
+		}
+		self.note.stringValue = [now stringByAppendingString:@"|"];
+	}
+	else
+	{
+		// all typed: stay a while, then the picture again, and some time later all over again
+		dispatch_after( dispatch_time( DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC ), dispatch_get_main_queue(), ^{
+			XPWindow *me = w;
+			if( !me || !me.window ) return;
+			me.note.hidden = YES;
+			me.pic.hidden = NO;
+			[me noteIn:90 + arc4random_uniform( 31 )]; // then the picture 90-120 s
+		});
+		return;
+	}
+	dispatch_after( dispatch_time( DISPATCH_TIME_NOW, (int64_t)( wait * NSEC_PER_SEC )), dispatch_get_main_queue(), ^{
+		XPWindow *me = w;
+		if( me && me.window ) [me typeNext];
+	});
+}
+static NSColor *Hex( unsigned c ) { return [NSColor colorWithSRGBRed:((c >> 16) & 255) / 255.0 green:((c >> 8) & 255) / 255.0 blue:(c & 255) / 255.0 alpha:1]; }
+- (void)xpButton:(NSRect)r close:(BOOL)close kind:(int)kind
+{
+	NSBezierPath *b = [NSBezierPath bezierPathWithRoundedRect:r xRadius:3 yRadius:3];
+	NSGradient *gr = close ? [[NSGradient alloc] initWithStartingColor:Hex( 0xE7956F ) endingColor:Hex( 0xC2350A )]
+	                       : [[NSGradient alloc] initWithStartingColor:Hex( 0x7FA6F7 ) endingColor:Hex( 0x2257D5 )];
+	[gr drawInBezierPath:b angle:90];
+	[[NSColor whiteColor] set]; b.lineWidth = 1; [b stroke];
+	NSRect in = NSInsetRect( r, 5, 5 );
+	if( kind == 0 ) NSRectFill( NSMakeRect( in.origin.x, NSMaxY( in ) - 3, 6, 3 ));             // minimize
+	else if( kind == 1 ) { NSFrameRectWithWidth( in, 1 ); NSRectFill( NSMakeRect( in.origin.x, in.origin.y, in.size.width, 3 )); } // maximize
+	else { NSBezierPath *x = [NSBezierPath bezierPath]; x.lineWidth = 2;                          // close
+		[x moveToPoint:in.origin]; [x lineToPoint:NSMakePoint( NSMaxX( in ), NSMaxY( in ))];
+		[x moveToPoint:NSMakePoint( NSMaxX( in ), in.origin.y )]; [x lineToPoint:NSMakePoint( in.origin.x, NSMaxY( in ))]; [x stroke]; }
+}
+- (void)drawRect:(NSRect)r
+{
+	NSRect b = self.bounds;
+	CGFloat tb = 26, mb = 19;
+	// frame and title bar: Luna blue, round top corners
+	NSBezierPath *outer = [NSBezierPath bezierPath];
+	[outer appendBezierPathWithRoundedRect:NSMakeRect( 0, 0, b.size.width, 20 ) xRadius:7 yRadius:7];
+	[outer appendBezierPathWithRect:NSMakeRect( 0, 8, b.size.width, b.size.height - 8 )];
+	[Hex( 0x0831D9 ) set]; [outer fill];
+	NSGradient *title = [[NSGradient alloc] initWithColorsAndLocations:
+		Hex( 0x3A8CFF ), 0.0, Hex( 0x0A5FE8 ), 0.12, Hex( 0x0054E3 ), 0.5, Hex( 0x0049D5 ), 0.85, Hex( 0x0641C0 ), 1.0, nil];
+	NSBezierPath *tp = [NSBezierPath bezierPath];
+	[tp appendBezierPathWithRoundedRect:NSMakeRect( 1, 1, b.size.width - 2, tb ) xRadius:6 yRadius:6];
+	[tp appendBezierPathWithRect:NSMakeRect( 1, 10, b.size.width - 2, tb - 9 )];
+	[title drawInBezierPath:tp angle:90];
+	// icon: a little page with lines
+	NSRect ic = NSMakeRect( 6, 6, 13, 16 );
+	[[NSColor whiteColor] set]; NSRectFill( ic ); [Hex( 0x4F6E9F ) set]; NSFrameRect( ic );
+	for( int i = 0; i < 4; i++ ) NSRectFill( NSMakeRect( 8, 10 + i * 3, 9, 1 ));
+	// title text, white with a dark shadow
+	NSShadow *sh = [[NSShadow alloc] init]; sh.shadowOffset = NSMakeSize( 1, -1 ); sh.shadowColor = Hex( 0x0A1E5A ); sh.shadowBlurRadius = 0;
+	NSFont *tf = [NSFont fontWithName:@"Trebuchet MS Bold" size:11] ?: [NSFont boldSystemFontOfSize:11];
+	NSMutableParagraphStyle *ps = [[NSMutableParagraphStyle alloc] init]; ps.lineBreakMode = NSLineBreakByTruncatingTail;
+	[[NSString stringWithFormat:@"%@ - Notepad", self.title ?: @""] drawInRect:NSMakeRect( 24, 6, b.size.width - 24 - 72, 18 )
+		withAttributes:@{ NSFontAttributeName: tf, NSForegroundColorAttributeName: [NSColor whiteColor], NSShadowAttributeName: sh, NSParagraphStyleAttributeName: ps }];
+	// buttons
+	CGFloat bx = b.size.width - 4 - 21;
+	[self xpButton:NSMakeRect( bx, 3, 21, 21 ) close:YES kind:2];
+	[self xpButton:NSMakeRect( bx - 23, 3, 21, 21 ) close:NO kind:1];
+	[self xpButton:NSMakeRect( bx - 46, 3, 21, 21 ) close:NO kind:0];
+	// menu bar
+	[Hex( 0xECE9D8 ) set]; NSRectFill( NSMakeRect( 3, tb + 1, b.size.width - 6, mb ));
+	NSFont *mf = [NSFont fontWithName:@"Tahoma" size:11] ?: [NSFont systemFontOfSize:11];
+	CGFloat x = 9;
+	for( NSString *m in @[ @"File", @"Edit", @"Format", @"View", @"Help" ] )
+	{
+		NSDictionary *at = @{ NSFontAttributeName: mf, NSForegroundColorAttributeName: [NSColor blackColor] };
+		[m drawAtPoint:NSMakePoint( x, tb + 3 ) withAttributes:at];
+		x += [m sizeWithAttributes:at].width + 12;
+	}
+	// the text area's sunken white edge
+	NSRect area = NSMakeRect( 3, tb + 1 + mb, b.size.width - 6, b.size.height - tb - 1 - mb - 3 );
+	[Hex( 0x7F9DB9 ) set]; NSFrameRect( area );
+}
+@end
+
 // --- views
 @interface Face : NSView
 @property BOOL sunken, raised;
@@ -382,6 +615,7 @@ enum { SRC_STEAM, SRC_BUNDLED, SRC_ZIP, SRC_FOLDER, SRC_COUNT };
 	BOOL ddRunning, ddStop;
 	NSString *root[SRC_COUNT], *zipPath, *contentURL, *tmpDir;
 	AVAudioPlayer *player;
+	int shotNo;
 	NSArray<NSString *> *tracks;
 	NSInteger lastTrack;
 	BOOL useFolder; // the .zip row: a folder was picked last
@@ -436,11 +670,12 @@ enum { SRC_STEAM, SRC_BUNDLED, SRC_ZIP, SRC_FOLDER, SRC_COUNT };
 		[self pick:radio[SRC_ZIP]];
 	}
 	if( getenv( "CS16_SETUP_SHOT" ))
-		[NSTimer scheduledTimerWithTimeInterval:1 repeats:YES block:^( NSTimer *t ) {
+		[NSTimer scheduledTimerWithTimeInterval:getenv( "CS16_SETUP_SHOT_EVERY" ) ? atof( getenv( "CS16_SETUP_SHOT_EVERY" )) : 1 repeats:YES block:^( NSTimer *t ) {
 			NSView *c = self->win.contentView;
 			NSBitmapImageRep *rep = [c bitmapImageRepForCachingDisplayInRect:c.bounds];
 			[c cacheDisplayInRect:c.bounds toBitmapImageRep:rep];
-			[[rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:[NSString stringWithUTF8String:getenv( "CS16_SETUP_SHOT" )] atomically:YES];
+			[[rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:getenv( "CS16_SETUP_SHOT_EVERY" ) // a test: numbered shots, for a video
+				? [NSString stringWithFormat:@"%s.%05d.png", getenv( "CS16_SETUP_SHOT" ), self->shotNo++] : [NSString stringWithUTF8String:getenv( "CS16_SETUP_SHOT" )] atomically:YES];
 		}];
 	if( getenv( "CS16_SETUP_STEAM" ))
 		dispatch_after( dispatch_time( DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC ), dispatch_get_main_queue(), ^{ [self downloadFromSteam:nil]; });
@@ -474,20 +709,30 @@ enum { SRC_STEAM, SRC_BUNDLED, SRC_ZIP, SRC_FOLDER, SRC_COUNT };
 	Face *v = [[Face alloc] initWithFrame:NSMakeRect( 0, 0, W, H )];
 	win.contentView = v;
 
-	// left: the picture in a sunken frame
-	Face *frame = [[Face alloc] initWithFrame:NSMakeRect( 16, 186, 268, 268 )];
-	frame.sunken = YES; frame.fill = C_WELL;
+	// left: the picture in a fake Windows XP Notepad window, "Counter-Strike - Notepad"
+	XPWindow *frame = [[XPWindow alloc] initWithFrame:NSMakeRect( 16, 140, 268, 26 + 1 + 19 + 264 + 4 )];
+	frame.title = @"Counter-Strike";
 	[v addSubview:frame];
 	NSImage *art = [[NSImage alloc] initWithContentsOfFile:[s_res stringByAppendingPathComponent:@"setup/mac.png"]];
 	if( art )
 	{
-		NSImageView *iv = [[NSImageView alloc] initWithFrame:NSMakeRect( 2, 2, 264, 264 )];
+		NSImageView *iv = [[NSImageView alloc] initWithFrame:NSMakeRect( 4, 26 + 1 + 19 + 1, 260, 260 )];
 		iv.image = art; iv.imageScaling = NSImageScaleProportionallyUpOrDown;
 		[frame addSubview:iv];
+		// Notepad's white page, for the typing
+		NSTextField *np = [[NSTextField alloc] initWithFrame:NSMakeRect( 4, 26 + 1 + 19 + 1, 260, 260 )];
+		np.editable = np.selectable = np.bezeled = NO;
+		np.drawsBackground = YES; np.backgroundColor = [NSColor whiteColor];
+		np.textColor = [NSColor blackColor];
+		np.font = [NSFont fontWithName:@"Lucida Console" size:12] ?: [NSFont fontWithName:@"Courier New" size:12] ?: [NSFont userFixedPitchFontOfSize:12];
+		np.cell.wraps = YES; np.cell.lineBreakMode = NSLineBreakByWordWrapping;
+		np.hidden = YES;
+		[frame addSubview:np];
+		frame.pic = iv; frame.note = np;
+		[frame startNotes];
 	}
-	[v addSubview:Label( T( @"Counter-Strike for Mac" ), 18, YES, [NSColor whiteColor], NSMakeRect( 16, 146, 268, 26 ))];
 	[v addSubview:Label( T( @"This puts the game files where the game needs them. It takes about a minute. Your settings are never changed." ),
-		12, NO, C_DIM, NSMakeRect( 16, 78, 268, 64 ))];
+		12, NO, C_DIM, NSMakeRect( 16, 72, 268, 62 ))];
 
 	// right: where the game files come from
 	Face *panel = [[Face alloc] initWithFrame:NSMakeRect( 298, 60, W - 314, H - 76 )];
@@ -600,8 +845,11 @@ enum { SRC_STEAM, SRC_BUNDLED, SRC_ZIP, SRC_FOLDER, SRC_COUNT };
 	music.title = muted ? T( @"Music: off" ) : T( @"Music: on" );
 	if( lastTrack >= 0 && lastTrack < (NSInteger)tracks.count )
 		track.stringValue = [@"♫ " stringByAppendingString:[[tracks[lastTrack] lastPathComponent] stringByDeletingPathExtension]];
-	music.hidden = nextSong.hidden = tracks.count == 0;
+	music.hidden = tracks.count == 0;
+	nextSong.hidden = tracks.count < 2; // one song: no Next, it just plays again
+	{ NSRect tr = track.frame; CGFloat x = nextSong.hidden ? 120 : 196; tr.size.width += tr.origin.x - x; tr.origin.x = x; track.frame = tr; }
 	if( done ) [self showDone];
+	[v addSubview:[[Watermarks alloc] initWithFrame:v.bounds]]; // last: on top of everything
 }
 
 - (void)showZip
@@ -1155,7 +1403,9 @@ static NSString *AddShortcut( NSString *appPath, int *added )
 			[list addObject:[dir stringByAppendingPathComponent:f]];
 	tracks = list;
 	lastTrack = -1;
-	music.hidden = nextSong.hidden = tracks.count == 0;
+	music.hidden = tracks.count == 0;
+	nextSong.hidden = tracks.count < 2; // one song: no Next, it just plays again
+	{ NSRect tr = track.frame; CGFloat x = nextSong.hidden ? 120 : 196; tr.size.width += tr.origin.x - x; tr.origin.x = x; track.frame = tr; }
 	[self nextTrack];
 }
 

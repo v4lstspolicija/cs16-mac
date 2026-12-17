@@ -31,7 +31,7 @@ logged in with the account that owns the game.
 ## Download
 
 **[Counter-Strike-Mac.dmg](https://github.com/v4lstspolicija/cs16-mac/releases/latest/download/Counter-Strike-Mac.dmg)**
-(55 MB). All versions are on the [Releases](https://github.com/v4lstspolicija/cs16-mac/releases) page.
+(45 MB).
 
 ## Install
 

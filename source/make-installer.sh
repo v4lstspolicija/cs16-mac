@@ -84,6 +84,11 @@ make_dmg() { # $1: name, $2: folder with the app
 
 # the picture: the game's Options > Extras shows it too
 [ -f "$ART" ] && cp "$ART" "${SRC_DATA:-$HOME/Library/Application Support/Xash3D}/cstrike/resource/mac.png"
+# About's animated picture (installer/art/about: the pictures and about.txt)
+if [ -d "$R/installer/art/about" ]; then
+	AB="${SRC_DATA:-$HOME/Library/Application Support/Xash3D}/cstrike/resource/about"
+	rm -rf "$AB"; mkdir -p "$AB"; cp "$R/installer/art/about/"* "$AB/"
+fi
 
 "$R/make-dist.sh"
 D="$R/dist/Xash3D"
@@ -97,7 +102,8 @@ APP="$STAGE/app/$NAME.app"
 cp -R "$R/dist/"*.app(N[1]) "$APP"
 cp "$R/installer/cs16_setup" "$APP/Contents/MacOS/cs16_setup"
 mkdir -p "$APP/Contents/Resources/music" "$APP/Contents/Resources/setup"
-cp "$R/installer/music/"*(N) "$APP/Contents/Resources/music/" 2>/dev/null || true
+# the public (GitHub) download: only the free song (installer/music_public); the full one adds installer/music
+cp "$R/installer/music_public/"*(N) "$APP/Contents/Resources/music/" 2>/dev/null || true
 [ -f "$ART" ] && cp "$ART" "$APP/Contents/Resources/setup/mac.png"
 cp "$R/installer/content_url.txt"(N) "$APP/Contents/Resources/setup/" 2>/dev/null || true
 # the setup window's texts in the game's languages (lang/make_setup.py)
@@ -155,6 +161,7 @@ mkdir -p "$STAGE/pkg"; ln -s "$D" "$STAGE/pkg/Counter-Strike game files"
 mkdir -p "$STAGE/full"
 cp -R "$APP" "$STAGE/full/"
 rsync -a "$D/" "$STAGE/full/$NAME.app/Contents/Resources/gamefiles/"
+cp "$R/installer/music/"*(N) "$STAGE/full/$NAME.app/Contents/Resources/music/" 2>/dev/null || true
 sign_app "$STAGE/full/$NAME.app"
 make_dmg Counter-Strike-Mac-full "$STAGE/full"
 
