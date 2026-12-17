@@ -621,7 +621,9 @@ enum { SRC_STEAM, SRC_BUNDLED, SRC_ZIP, SRC_FOLDER, SRC_COUNT };
 	BOOL useFolder; // the .zip row: a folder was picked last
 	BOOL done, busy, muted;
 	NSPopUpButton *language;
-	NSTextField *warn; // Steam login's VAC risk, under the Steam row / on the Done page
+	NSTextField *warn; // Steam login's VAC risk, under the Steam login tick / on the Done page
+	CSRadio *loginTick; // "Log in with Steam": ticked for Steam's game files, unticked for others
+	BOOL loginTouched;  // the player set the tick by hand: it no longer follows the files
 	BOOL steamLogin;   // the files came from Steam: the game starts with Steam login on
 	int chosen; // the source row picked, kept when the window is made again
 }
@@ -783,6 +785,12 @@ enum { SRC_STEAM, SRC_BUNDLED, SRC_ZIP, SRC_FOLDER, SRC_COUNT };
 	}
 	warn.hidden = YES;
 	[panel addSubview:warn];
+	// Steam login on in the game from its first start (any game files): ticked, can be unticked
+	loginTick = [[CSRadio alloc] initWithFrame:NSMakeRect( 16, 164, 440, 22 )];
+	[loginTick setButtonType:NSButtonTypeSwitch];
+	loginTick.title = T( @"Log in with Steam when joining servers" ); loginTick.bordered = NO;
+	loginTick.state = NSControlStateValueOff; loginTick.target = self; loginTick.action = @selector(tick:);
+	[panel addSubview:loginTick];
 	status = [[FitLabel alloc] initWithFrame:NSMakeRect( 16, 38, 440, 20 )];
 	status.bezeled = NO; status.drawsBackground = NO; status.editable = NO; status.selectable = NO;
 	status.textColor = C_TEXT; status.cell.wraps = YES; status.lineBreakMode = NSLineBreakByWordWrapping;
@@ -824,7 +832,7 @@ enum { SRC_STEAM, SRC_BUNDLED, SRC_ZIP, SRC_FOLDER, SRC_COUNT };
 	install.keyEquivalent = @"\r";
 
 	// what is there
-	note[SRC_STEAM].stringValue = root[SRC_STEAM] ? T( @"Found. Counter-Strike is installed in Steam. Steam login gets turned on in the game." ) :
+	note[SRC_STEAM].stringValue = root[SRC_STEAM] ? T( @"Found. Counter-Strike is installed in Steam." ) :
 		T( @"Not found on this Mac. If you own Counter-Strike on Steam, Download… gets it from there." );
 	// Download… (DepotDownloader, a QR login) is always offered: also for a fresh copy when Steam's own
 	// is found (the player only saw two rows and no way to download)
@@ -874,6 +882,14 @@ enum { SRC_STEAM, SRC_BUNDLED, SRC_ZIP, SRC_FOLDER, SRC_COUNT };
 	return s == SRC_ZIP ? zipPath != nil : root[s] != nil;
 }
 
+- (void)tick:(id)sender
+{
+	if( busy || done ) return;
+	loginTouched = YES;
+	loginTick.needsDisplay = YES;
+	warn.hidden = loginTick.state != NSControlStateValueOn;
+}
+
 - (void)pick:(id)sender
 {
 	if( busy || done ) return;
@@ -882,7 +898,8 @@ enum { SRC_STEAM, SRC_BUNDLED, SRC_ZIP, SRC_FOLDER, SRC_COUNT };
 	for( int i = 0; i < SRC_COUNT; i++ ) radio[i].needsDisplay = YES;
 	install.enabled = [self ready];
 	install.needsDisplay = YES;
-	warn.hidden = [self selected] != SRC_STEAM || !root[SRC_STEAM];
+	if( !loginTouched ) { loginTick.state = [self selected] == SRC_STEAM ? NSControlStateValueOn : NSControlStateValueOff; loginTick.needsDisplay = YES; }
+	warn.hidden = loginTick.state != NSControlStateValueOn;
 	status.stringValue = [self ready] ? T( @"Ready. Click Install." ) : T( @"Pick where your game files are." );
 }
 
@@ -915,7 +932,7 @@ enum { SRC_STEAM, SRC_BUNDLED, SRC_ZIP, SRC_FOLDER, SRC_COUNT };
 	if( !r ) r = GameRoot( [p.URL.path stringByAppendingPathComponent:@"steamapps/common/Half-Life"] );
 	if( !r ) r = GameRoot( [p.URL.path stringByAppendingPathComponent:@"common/Half-Life"] );
 	root[SRC_STEAM] = r;
-	note[SRC_STEAM].stringValue = r ? [NSString stringWithFormat:T( @"Ready: %@. Steam login gets turned on in the game." ), r.lastPathComponent] :
+	note[SRC_STEAM].stringValue = r ? [NSString stringWithFormat:T( @"Ready: %@" ), r.lastPathComponent] :
 		T( @"No Counter-Strike there. Pick the Half-Life folder (it has \"cstrike\" and \"valve\" in it)." );
 	[self pick:radio[SRC_STEAM]];
 }
@@ -1080,7 +1097,8 @@ static NSString *AddShortcut( NSString *appPath, int *added )
 	pickSteam.hidden = fromSteam.hidden = on || root[SRC_STEAM] != nil;
 	install.enabled = !on && [self ready]; install.needsDisplay = YES;
 	heading.stringValue = on ? T( @"Download from Steam" ) : T( @"Where are your game files?" );
-	if( on ) warn.hidden = YES;
+	loginTick.hidden = on;
+	warn.hidden = on || loginTick.state != NSControlStateValueOn;
 }
 
 - (void)cancelSteam:(id)sender
@@ -1276,8 +1294,8 @@ static NSString *AddShortcut( NSString *appPath, int *added )
 			self->done = YES;
 			// the game files came from Steam: the game logs in with Steam (Options > Extras "Steam
 			// login"); the launcher passes it to the game's first start, once
-			self->steamLogin = s == SRC_STEAM;
-			if( s == SRC_STEAM )
+			self->steamLogin = self->loginTick.state == NSControlStateValueOn;
+			if( self->steamLogin )
 				[@"1\n" writeToFile:[s_base stringByAppendingPathComponent:@".steam_login_once"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
 			SetGameLanguage( s_lang );
 			[self showDone];
@@ -1292,6 +1310,7 @@ static NSString *AddShortcut( NSString *appPath, int *added )
 	for( int i = 0; i < SRC_COUNT; i++ ) { radio[i].hidden = YES; note[i].hidden = YES; }
 	for( NSView *b in @[ pickZip, download, pickFolder, pickSteam, fromSteam ] ) b.hidden = YES;
 	addSteam.hidden = steamNote.hidden = NO;
+	loginTick.hidden = YES;
 	warn.hidden = !steamLogin;
 	status.stringValue = T( @"Click Play to start. Next time just open Counter-Strike." );
 	install.title = T( @"Play" );
