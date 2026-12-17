@@ -1,10 +1,10 @@
-[English](README.md) | **Українська** | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md) | [Polski](README.pl.md) | [Türkçe](README.tr.md) | [Română](README.ro.md) | [Русский](README.ru.md)
+[English](../README.md) | **Українська** | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md) | [Polski](README.pl.md) | [Türkçe](README.tr.md) | [Română](README.ro.md) | [Русский](README.ru.md)
 
 # Counter-Strike 1.6 для Mac
 
 Counter-Strike 1.6, що працює на сучасних Mac напряму: Apple Silicon (M1 і новіші) та Intel. Класична гра зі старими меню в стилі Steam, вхід через Steam для серверів лише для Steam і список серверів, очищений від спаму та фейкових серверів: ви бачите лише справжні.
 
-<p align="center"><img src="screenshots/notepad.gif" width="268" alt="Counter-Strike - Notepad"></p>
+<p align="center"><img src="../screenshots/notepad.gif" width="268" alt="Counter-Strike - Notepad"></p>
 
 <p align="center">
   <b><a href="https://github.com/v4lstspolicija/cs16-mac/releases/latest/download/Counter-Strike-Mac.dmg">Завантажити Counter-Strike-Mac.dmg</a></b> (45 MB)
@@ -31,8 +31,8 @@ Counter-Strike 1.6, що працює на сучасних Mac напряму: 
 
 | | |
 |---|---|
-| ![](screenshots/choose-class.jpg) | ![](screenshots/chat-console.jpg) |
-| ![](screenshots/server-browser.jpg) | ![](screenshots/options.jpg) |
+| ![](../screenshots/choose-class.jpg) | ![](../screenshots/chat-console.jpg) |
+| ![](../screenshots/server-browser.jpg) | ![](../screenshots/options.jpg) |
 
 ## Що потрібно
 
@@ -87,9 +87,9 @@ Apple не перевіряла цю програму, тому macOS блоку
 
 ---
 
-Як усе влаштовано, вихідний код і подяки: в [англійському README](README.md#why-a-server-list-without-fake-servers).
+Як усе влаштовано, вихідний код і подяки: в [англійському README](../README.md#why-a-server-list-without-fake-servers).
 
-*Це переклад. Найновіша версія завжди в [англійському README](README.md).*
+*Це переклад. Найновіша версія завжди в [англійському README](../README.md).*
 
 ## Застереження
 

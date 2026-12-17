@@ -1,4 +1,4 @@
-**English** | [Українська](README.uk.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md) | [Polski](README.pl.md) | [Türkçe](README.tr.md) | [Română](README.ro.md) | [Русский](README.ru.md)
+**English** | [Українська](readme/README.uk.md) | [简体中文](readme/README.zh-CN.md) | [繁體中文](readme/README.zh-TW.md) | [Español](readme/README.es.md) | [Português (Brasil)](readme/README.pt-BR.md) | [Français](readme/README.fr.md) | [Polski](readme/README.pl.md) | [Türkçe](readme/README.tr.md) | [Română](readme/README.ro.md) | [Русский](readme/README.ru.md)
 
 # Counter-Strike 1.6 for Mac
 

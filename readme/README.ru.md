@@ -1,10 +1,10 @@
-[English](README.md) | [Українська](README.uk.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md) | [Polski](README.pl.md) | [Türkçe](README.tr.md) | [Română](README.ro.md) | **Русский**
+[English](../README.md) | [Українська](README.uk.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md) | [Polski](README.pl.md) | [Türkçe](README.tr.md) | [Română](README.ro.md) | **Русский**
 
 # Counter-Strike 1.6 для Mac
 
 Counter-Strike 1.6, который работает на современных Mac напрямую: Apple Silicon (M1 и новее) и Intel. Классическая игра со старыми меню в стиле Steam, вход через Steam для серверов только для Steam и список серверов, очищенный от спама и фейковых серверов: вы видите только настоящие.
 
-<p align="center"><img src="screenshots/notepad.gif" width="268" alt="Counter-Strike - Notepad"></p>
+<p align="center"><img src="../screenshots/notepad.gif" width="268" alt="Counter-Strike - Notepad"></p>
 
 <p align="center">
   <b><a href="https://github.com/v4lstspolicija/cs16-mac/releases/latest/download/Counter-Strike-Mac.dmg">Скачать Counter-Strike-Mac.dmg</a></b> (45 MB)
@@ -31,8 +31,8 @@ Counter-Strike 1.6, который работает на современных 
 
 | | |
 |---|---|
-| ![](screenshots/choose-class.jpg) | ![](screenshots/chat-console.jpg) |
-| ![](screenshots/server-browser.jpg) | ![](screenshots/options.jpg) |
+| ![](../screenshots/choose-class.jpg) | ![](../screenshots/chat-console.jpg) |
+| ![](../screenshots/server-browser.jpg) | ![](../screenshots/options.jpg) |
 
 ## Что нужно
 
@@ -87,9 +87,9 @@ Apple не проверяла это приложение, поэтому macOS 
 
 ---
 
-Как всё устроено, исходный код и благодарности: в [английском README](README.md#why-a-server-list-without-fake-servers).
+Как всё устроено, исходный код и благодарности: в [английском README](../README.md#why-a-server-list-without-fake-servers).
 
-*Это перевод. Самая свежая версия всегда в [английском README](README.md).*
+*Это перевод. Самая свежая версия всегда в [английском README](../README.md).*
 
 ## Отказ от ответственности
 

@@ -1,10 +1,10 @@
-[English](README.md) | [Українська](README.uk.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | **Español** | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md) | [Polski](README.pl.md) | [Türkçe](README.tr.md) | [Română](README.ro.md) | [Русский](README.ru.md)
+[English](../README.md) | [Українська](README.uk.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | **Español** | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md) | [Polski](README.pl.md) | [Türkçe](README.tr.md) | [Română](README.ro.md) | [Русский](README.ru.md)
 
 # Counter-Strike 1.6 para Mac
 
 Counter-Strike 1.6 funcionando de forma nativa en los Mac actuales, Apple Silicon (M1 o posterior) e Intel. El juego clásico con los menús del Steam de antes, inicio de sesión de Steam para servidores solo de Steam y una lista de servidores limpia de spam y servidores falsos, para que solo veas los reales.
 
-<p align="center"><img src="screenshots/notepad.gif" width="268" alt="Counter-Strike - Notepad"></p>
+<p align="center"><img src="../screenshots/notepad.gif" width="268" alt="Counter-Strike - Notepad"></p>
 
 <p align="center">
   <b><a href="https://github.com/v4lstspolicija/cs16-mac/releases/latest/download/Counter-Strike-Mac.dmg">Descargar Counter-Strike-Mac.dmg</a></b> (45 MB)
@@ -31,8 +31,8 @@ Necesitas tu propia copia de Counter-Strike 1.6 de Steam: mira «Qué necesitas�
 
 | | |
 |---|---|
-| ![](screenshots/choose-class.jpg) | ![](screenshots/chat-console.jpg) |
-| ![](screenshots/server-browser.jpg) | ![](screenshots/options.jpg) |
+| ![](../screenshots/choose-class.jpg) | ![](../screenshots/chat-console.jpg) |
+| ![](../screenshots/server-browser.jpg) | ![](../screenshots/options.jpg) |
 
 ## Qué necesitas
 
@@ -87,9 +87,9 @@ Arrastra Counter-Strike de Aplicaciones a la Papelera. Los archivos del juego y 
 
 ---
 
-Cómo funciona, código fuente y créditos: en el [README en inglés](README.md#why-a-server-list-without-fake-servers).
+Cómo funciona, código fuente y créditos: en el [README en inglés](../README.md#why-a-server-list-without-fake-servers).
 
-*Esto es una traducción. La versión más nueva está siempre en el [README en inglés](README.md).*
+*Esto es una traducción. La versión más nueva está siempre en el [README en inglés](../README.md).*
 
 ## Aviso legal
 
