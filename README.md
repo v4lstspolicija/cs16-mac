@@ -1,8 +1,8 @@
 # Counter-Strike 1.6 for Mac
 
-Counter-Strike 1.6 running natively on today's Macs, Apple Silicon and Intel. The classic game
-with the old Steam look, a server browser without fake servers, and Steam login for
-Steam-only servers.
+Counter-Strike 1.6 running natively on today's Macs, Apple Silicon (M1 and newer) and Intel.
+The classic game with old Steam style menus, Steam login for Steam-only servers, and a server
+list cleaned up from spam and fake servers, so you only see real ones.
 
 <p align="center"><img src="screenshots/notepad.gif" width="268" alt="Counter-Strike - Notepad"></p>
 
@@ -20,8 +20,9 @@ You need your own copy of Counter-Strike 1.6 from Steam: see [What you need](#wh
   game files from Steam right in the setup, or pick a folder or .zip (also one from a Windows PC).
 - **The old Steam look.** Main menu, Options, console and server browser look like Counter-Strike
   on Steam back in the day.
-- **Server browser without fake servers.** Copies, fake players and proxies are taken out of the
-  list every day. Tabs for Internet, Favorites, History, Spectate, LAN and your own Blacklist.
+- **A server list cleaned up from spam.** The usual Counter-Strike server list is full of spam:
+  copies of real servers, fake players and servers that send you somewhere else. Those are taken
+  out every day, so you only see real servers. Tabs for Internet, Favorites, History, Spectate, LAN and your own Blacklist.
   Filters for map, players, bots, countries and Xash3D servers.
 - **Steam login** for servers that only let in Steam players.
 - **Play offline with bots** or host your own game.
