@@ -1,3 +1,5 @@
+**English** | [Русский](README.ru.md) | [Українська](README.uk.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [Español](README.es.md) | [Português (Brasil)](README.pt-BR.md) | [Français](README.fr.md) | [Polski](README.pl.md) | [Türkçe](README.tr.md) | [Română](README.ro.md)
+
 # Counter-Strike 1.6 for Mac
 
 Counter-Strike 1.6 running natively on today's Macs, Apple Silicon (M1 and newer) and Intel.
