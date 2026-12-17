@@ -4,7 +4,7 @@
 
 Counter-Strike 1.6 funcionando de forma nativa en los Mac actuales, Apple Silicon (M1 o posterior) e Intel. El juego clásico con los menús del Steam de antes, inicio de sesión de Steam para servidores solo de Steam y una lista de servidores limpia de spam y servidores falsos, para que solo veas los reales.
 
-<p align="center"><img src="../screenshots/notepad.gif" width="268" alt="Counter-Strike - Notepad"></p>
+<p align="center"><img src="screenshots/notepad.gif" width="268" alt="Counter-Strike - Notepad"></p>
 
 <p align="center">
   <b><a href="https://github.com/v4lstspolicija/cs16-mac/releases/latest/download/Counter-Strike-Mac.dmg">Descargar Counter-Strike-Mac.dmg</a></b> (45 MB)
@@ -31,8 +31,8 @@ Necesitas tu propia copia de Counter-Strike 1.6 de Steam: mira «Qué necesitas�
 
 | | |
 |---|---|
-| ![](../screenshots/choose-class.jpg) | ![](../screenshots/chat-console.jpg) |
-| ![](../screenshots/server-browser.jpg) | ![](../screenshots/options.jpg) |
+| ![](screenshots/choose-class.jpg) | ![](screenshots/chat-console.jpg) |
+| ![](screenshots/server-browser.jpg) | ![](screenshots/options.jpg) |
 
 ## Qué necesitas
 

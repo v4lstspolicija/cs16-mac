@@ -4,7 +4,7 @@
 
 Bugünün Mac’lerinde yerel olarak çalışan Counter-Strike 1.6: Apple Silicon (M1 ve sonrası) ve Intel. Eski Steam tarzı menüleriyle klasik oyun, yalnızca Steam sunucuları için Steam girişi ve spam ile sahte sunuculardan temizlenmiş bir sunucu listesi: yalnızca gerçek sunucuları görürsünüz.
 
-<p align="center"><img src="../screenshots/notepad.gif" width="268" alt="Counter-Strike - Notepad"></p>
+<p align="center"><img src="screenshots/notepad.gif" width="268" alt="Counter-Strike - Notepad"></p>
 
 <p align="center">
   <b><a href="https://github.com/v4lstspolicija/cs16-mac/releases/latest/download/Counter-Strike-Mac.dmg">Counter-Strike-Mac.dmg indir</a></b> (45 MB)
@@ -31,8 +31,8 @@ Steam’den kendi Counter-Strike 1.6 kopyanız gerekir: “Neye ihtiyacınız va
 
 | | |
 |---|---|
-| ![](../screenshots/choose-class.jpg) | ![](../screenshots/chat-console.jpg) |
-| ![](../screenshots/server-browser.jpg) | ![](../screenshots/options.jpg) |
+| ![](screenshots/choose-class.jpg) | ![](screenshots/chat-console.jpg) |
+| ![](screenshots/server-browser.jpg) | ![](screenshots/options.jpg) |
 
 ## Neye ihtiyacınız var
 

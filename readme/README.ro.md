@@ -4,7 +4,7 @@
 
 Counter-Strike 1.6 rulând nativ pe Mac-urile de azi, Apple Silicon (M1 și mai noi) și Intel. Jocul clasic cu meniurile vechiului Steam, autentificare Steam pentru serverele doar cu Steam și o listă de servere curățată de spam și servere false, ca să le vezi doar pe cele reale.
 
-<p align="center"><img src="../screenshots/notepad.gif" width="268" alt="Counter-Strike - Notepad"></p>
+<p align="center"><img src="screenshots/notepad.gif" width="268" alt="Counter-Strike - Notepad"></p>
 
 <p align="center">
   <b><a href="https://github.com/v4lstspolicija/cs16-mac/releases/latest/download/Counter-Strike-Mac.dmg">Descarcă Counter-Strike-Mac.dmg</a></b> (45 MB)
@@ -31,8 +31,8 @@ Ai nevoie de propria copie de Counter-Strike 1.6 de pe Steam: vezi „De ce ai n
 
 | | |
 |---|---|
-| ![](../screenshots/choose-class.jpg) | ![](../screenshots/chat-console.jpg) |
-| ![](../screenshots/server-browser.jpg) | ![](../screenshots/options.jpg) |
+| ![](screenshots/choose-class.jpg) | ![](screenshots/chat-console.jpg) |
+| ![](screenshots/server-browser.jpg) | ![](screenshots/options.jpg) |
 
 ## De ce ai nevoie
 

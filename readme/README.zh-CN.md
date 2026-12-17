@@ -4,7 +4,7 @@
 
 在如今的 Mac 上原生运行的 Counter-Strike 1.6，支持 Apple Silicon（M1 及更新）和 Intel。经典游戏，带有旧版 Steam 风格的菜单、可登录 Steam 进入仅限 Steam 的服务器，服务器列表已清除垃圾和虚假服务器，只显示真实的服务器。
 
-<p align="center"><img src="../screenshots/notepad.gif" width="268" alt="Counter-Strike - Notepad"></p>
+<p align="center"><img src="screenshots/notepad.gif" width="268" alt="Counter-Strike - Notepad"></p>
 
 <p align="center">
   <b><a href="https://github.com/v4lstspolicija/cs16-mac/releases/latest/download/Counter-Strike-Mac.dmg">下载 Counter-Strike-Mac.dmg</a></b> (45 MB)
@@ -31,8 +31,8 @@
 
 | | |
 |---|---|
-| ![](../screenshots/choose-class.jpg) | ![](../screenshots/chat-console.jpg) |
-| ![](../screenshots/server-browser.jpg) | ![](../screenshots/options.jpg) |
+| ![](screenshots/choose-class.jpg) | ![](screenshots/chat-console.jpg) |
+| ![](screenshots/server-browser.jpg) | ![](screenshots/options.jpg) |
 
 ## 你需要什么
 
