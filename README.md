@@ -238,6 +238,14 @@ This game stands on the work of many people. Thank you:
 The engine and client are free software under their own licenses (Xash3D FWGS: GPL v3).
 The source code of every change is in [source](source).
 
+## License
+
+The Mac port (the changes in [source](source): the Steam-style menus and server browser, the
+launcher, the setup and everything else made for this version) is made by **v4lstspolicija** and
+is free software under the [GNU GPL v3](LICENSE). You may use, change and share it, but anything
+built on it must keep this credit and the license, say what was changed and publish its own
+source code under the same license.
+
 ## Disclaimer
 
 This is an unofficial fan project. It is not made by, supported by or connected to Valve.
